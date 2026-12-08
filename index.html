@@ -40,6 +40,14 @@
       touch-action: manipulation;
       -webkit-text-size-adjust: 100%;
     }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--foreground);
+      -webkit-font-smoothing: antialiased;
+    }
     body {
       padding-left: env(safe-area-inset-left);
       padding-right: env(safe-area-inset-right);
@@ -52,15 +60,6 @@
     }
     @media (max-width: 639px) {
       input, select, textarea { font-size: 16px !important; }
-    }
-
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background-color: var(--background);
-      color: var(--foreground);
-      -webkit-font-smoothing: antialiased;
     }
 
     .badge-hanja {
@@ -863,7 +862,7 @@
           <select id="setting-tts-rate" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
             <option value="0.72">0.72x 慢速清晰</option>
             <option value="0.88">0.88x 稍慢跟读</option>
-            <option value="1.0">1.0x 原声自然（推荐）</option>
+            <option value="1">1.0x 原声自然（推荐）</option>
           </select>
         </div>
 
@@ -3498,6 +3497,29 @@ function updateReadingMistakeBadges() {
   updateDrillMistakeLabel();
 }
 
+function isWordDue(p, now = Date.now()) {
+  if (!p) return false;
+  return (p.status === 'learning' && ((p.interval || 0) === 0 || (p.nextReview || 0) <= now))
+    || (p.status === 'known' && (p.nextReview || 0) <= now);
+}
+
+function rolloverDailyStatsIfNeeded(st) {
+  if (!st || !st.stats) return false;
+  const today = todayStr();
+  if (st.stats.lastDate === today) return false;
+  const prev = new Date(st.stats.lastDate || today);
+  const now = new Date(today);
+  const diffDays = Number.isFinite(prev.getTime()) ? Math.round((now - prev) / 86400000) : 0;
+  st.stats.streak = (diffDays === 1 && (st.stats.todayCount || 0) > 0)
+    ? ((st.stats.streak || 1) + 1)
+    : (diffDays === 0 ? (st.stats.streak || 1) : 1);
+  st.stats.todayCount = 0;
+  st.stats.todayNewCount = 0;
+  st.stats.extraNewToday = 0;
+  st.stats.lastDate = today;
+  return true;
+}
+
 let state = loadState();
 
 function loadState() {
@@ -3518,17 +3540,7 @@ function loadState() {
       settings: { ...defaultState().settings, ...(parsed.settings || {}) },
       stats: { ...defaultState().stats, ...(parsed.stats || {}) }
     };
-    const today = todayStr();
-    if (merged.stats.lastDate !== today) {
-      const prev = new Date(merged.stats.lastDate);
-      const now = new Date(today);
-      const diffDays = Math.round((now - prev) / 86400000);
-      merged.stats.streak = (diffDays === 1 && merged.stats.todayCount > 0) ? (merged.stats.streak + 1) : (diffDays === 0 ? merged.stats.streak : 1);
-      merged.stats.todayCount = 0;
-      merged.stats.todayNewCount = 0;
-      merged.stats.extraNewToday = 0;
-      merged.stats.lastDate = today;
-    }
+    rolloverDailyStatsIfNeeded(merged);
     return merged;
   } catch (e) {
     return defaultState();
@@ -3992,6 +4004,7 @@ function recordRating(id, quality) {
     p.nextReview = now + p.interval * DAY;
   }
 
+  rolloverDailyStatsIfNeeded(state);
   p.updatedAt = now;
   state.progress[id] = p;
   state.stats.todayCount = (state.stats.todayCount || 0) + 1;
@@ -4113,7 +4126,12 @@ function speakKorean(text, force = false) {
       el.onplay = applyRate;
       el.onerror = fallback;
       el.pause();
-      el.src = `./audio/${key.slice(0, 2)}/${key}.mp3`;
+      if (el.dataset && el.dataset.audioKey === key && el.readyState >= 2) {
+        try { el.currentTime = 0; } catch (e) {}
+      } else {
+        if (el.dataset) el.dataset.audioKey = key;
+        el.src = `./audio/${key.slice(0, 2)}/${key}.mp3`;
+      }
       applyRate();
       const p = el.play();
       if (p && typeof p.catch === 'function') {
@@ -4391,11 +4409,11 @@ function buildStudyQueue(reshuffle = false, opts = {}) {
   const prevConj = cardConjExpanded;
   const prevHint = cardHintLevel;
 
+  rolloverDailyStatsIfNeeded(state);
   const mode = document.getElementById('study-deck-select').value;
   const words = allWords();
   const now = Date.now();
-  const isDue = (p) => (p.status === 'learning' && ((p.interval || 0) === 0 || (p.nextReview || 0) <= now))
-    || (p.status === 'known' && (p.nextReview || 0) <= now);
+  const isDue = (p) => isWordDue(p, now);
   let list = [];
 
   if (mode === 'daily_srs') {
@@ -5024,7 +5042,7 @@ function renderReadingTab() {
   const mistake = mistakeMap[item.id];
   const ansMap = readingSessionAns[item.id] || {};
   const allAnswered = item.questions.every((_, qi) => ansMap[qi] !== undefined);
-  const showStudy = allAnswered || !!readingStudyRevealed[item.id];
+  const showStudy = readingStudyRevealed[item.id] !== undefined ? !!readingStudyRevealed[item.id] : allAnswered;
 
   indexStrip.innerHTML = list.map((r, i) => {
     const isAct = r.id === item.id;
@@ -5402,7 +5420,10 @@ function renderVocabList(resetPage = false) {
     btn.addEventListener('click', (e) => { e.stopPropagation(); toggleStar(btn.dataset.starId); renderVocabList(false); });
   });
   container.querySelectorAll('[data-open-id]').forEach(el => {
-    el.addEventListener('click', () => openWordDetail(el.dataset.openId));
+    el.addEventListener('click', (e) => {
+      if (e.target.closest?.('[data-speak], [data-star-id]')) return;
+      openWordDetail(el.dataset.openId);
+    });
   });
 }
 
@@ -5455,7 +5476,9 @@ function openWordDetail(id) {
   document.getElementById('detail-star-btn').addEventListener('click', () => { toggleStar(w.id); openWordDetail(w.id); renderVocabList(false); });
   document.getElementById('detail-delete-btn')?.addEventListener('click', () => {
     state.customWords = state.customWords.filter(x => x.id !== w.id);
+    if (state.progress && state.progress[w.id]) delete state.progress[w.id];
     saveState(); closeWordDetail(); renderVocabList(false); updateHeaderStats();
+    if (studyQueue.some(x => x.id === w.id)) buildStudyQueue(false, { preserveCurrent: true });
   });
 }
 
@@ -6193,6 +6216,7 @@ function encodeSyncCode(st) {
     rd: st.readingDone || {},
     rm: st.readingMistakes || {},
     cw: st.customWords || [],
+    sm: st.syncMeta || defaultSyncMeta(),
     s: st.settings || {},
     st: st.stats || {}
   };
@@ -6223,6 +6247,7 @@ function decodeSyncCode(code) {
         readingDone: parsed.rd || {},
         readingMistakes: parsed.rm || {},
         customWords: Array.isArray(parsed.cw) ? parsed.cw : [],
+        syncMeta: { ...defaultSyncMeta(), ...(parsed.sm || {}) },
         settings: { ...defaultState().settings, ...(parsed.s || {}) },
         stats: { ...defaultState().stats, ...(parsed.st || {}) }
       };
@@ -6239,6 +6264,7 @@ function decodeSyncCode(code) {
         readingDone: parsed.readingDone || {},
         readingMistakes: parsed.readingMistakes || {},
         customWords: Array.isArray(parsed.customWords) ? parsed.customWords : [],
+        syncMeta: { ...defaultSyncMeta(), ...(parsed.syncMeta || {}) },
         settings: { ...defaultState().settings, ...(parsed.settings || {}) },
         stats: { ...defaultState().stats, ...(parsed.stats || {}) }
       };
@@ -6248,6 +6274,7 @@ function decodeSyncCode(code) {
 }
 
 function updateHeaderStats() {
+  rolloverDailyStatsIfNeeded(state);
   const goal = state.settings.dailyGoal || 15;
   const count = state.stats.todayCount || 0;
   document.getElementById('header-today-count').textContent = `${count}/${goal}`;
@@ -6256,7 +6283,7 @@ function updateHeaderStats() {
   const words = allWords();
   const now = Date.now();
   const known = words.filter(w => getProg(w.id).status === 'known').length;
-  const due = words.filter(w => { const p = getProg(w.id); return p.status === 'learning' || (p.status === 'known' && p.nextReview <= now); }).length;
+  const due = words.filter(w => isWordDue(getProg(w.id), now)).length;
 
   document.getElementById('stat-due').textContent = due;
   document.getElementById('stat-known').textContent = known;
@@ -6376,8 +6403,8 @@ function initEvents() {
     const bVal = document.getElementById('reading-band')?.value || 'all';
     const dBand = document.getElementById('drill-reading-band');
     if (dBand) dBand.value = bVal;
+    currentQ = null;
     switchTab('drill');
-    nextDrillQuestion();
   });
 
   // Vocab controls
@@ -6413,7 +6440,10 @@ function initEvents() {
   document.getElementById('drill-reading-band')?.addEventListener('change', nextDrillQuestion);
   document.getElementById('drill-stage-filter').addEventListener('change', nextDrillQuestion);
   document.getElementById('drill-mistake-only')?.addEventListener('change', nextDrillQuestion);
-  document.getElementById('drill-typing-toggle').addEventListener('change', renderDrill);
+  document.getElementById('drill-typing-toggle').addEventListener('change', () => {
+    if (drillAnswered) nextDrillQuestion();
+    else renderDrill();
+  });
 
   // Detail modal
   document.getElementById('modal-detail').addEventListener('click', e => { if (e.target.id === 'modal-detail') closeWordDetail(); });
@@ -6539,7 +6569,7 @@ function initEvents() {
   const openSet = () => {
     document.getElementById('setting-daily-new').value = String(state.settings.dailyNew || 10);
     document.getElementById('setting-daily-goal').value = String(state.settings.dailyGoal || 15);
-    document.getElementById('setting-tts-rate').value = String(state.settings.ttsRate || 0.88);
+    document.getElementById('setting-tts-rate').value = String(Number(state.settings.ttsRate) || 1);
     document.getElementById('setting-show-ja-ex').checked = state.settings.showJaEx !== false;
     populateCloudForm();
     const syncBox = document.getElementById('sync-code-box');
@@ -6584,6 +6614,10 @@ function initEvents() {
     const cfg = readCloudForm();
     if (!isCloudConfigured(cfg)) {
       updateCloudStatusUI('配置不完整', '请先填好并保存云同步参数后再复制三端配置码。', true);
+      return;
+    }
+    if (cfg.provider === 'gist' && !cfg.gistId) {
+      updateCloudStatusUI('请先同步建表', '请先点一次「保存并立即同步」自动生成 Gist ID，再复制三端配置码（否则多台设备会建出不同的 Gist）。', true);
       return;
     }
     saveCloudCfg(cfg);
@@ -6692,9 +6726,11 @@ function initEvents() {
     }
     const blob = new Blob([jsonText], { type: 'application/json' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    const objUrl = URL.createObjectURL(blob);
+    a.href = objUrl;
     a.download = `hanteum-korean-backup-${todayStr()}.json`;
-    a.click(); URL.revokeObjectURL(a.href);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
     const t = document.getElementById('settings-toast');
     t.textContent = '已导出 JSON 备份文件。'; t.classList.remove('hidden');
   });
@@ -6715,6 +6751,7 @@ function initEvents() {
             readingDone: data.readingDone || {},
             readingMistakes: data.readingMistakes || {},
             customWords: Array.isArray(data.customWords) ? data.customWords : [],
+            syncMeta: { ...defaultSyncMeta(), ...(data.syncMeta || {}) },
             settings: { ...defaultState().settings, ...(data.settings || {}) },
             stats: { ...defaultState().stats, ...(data.stats || {}) }
           });
@@ -6726,6 +6763,7 @@ function initEvents() {
           t.textContent = '备份恢复并合并成功！'; t.classList.remove('hidden');
         }
       } catch (err) { showTinyNotice('JSON 文件格式无效'); }
+      finally { e.target.value = ''; }
     };
     reader.readAsText(file);
   });
@@ -6753,6 +6791,11 @@ function initEvents() {
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
+      if (rolloverDailyStatsIfNeeded(state)) {
+        saveState(true);
+        updateHeaderStats();
+        buildStudyQueue(false, { preserveCurrent: true });
+      }
       const cfg = loadCloudCfg();
       if (isCloudConfigured(cfg) && cfg.autoSync !== false) syncWithCloud({ silent: true, source: 'visibility' });
     }
@@ -6764,9 +6807,13 @@ function initEvents() {
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = (e.target?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     if (e.key === 'Escape') { closeWordDetail(); closeAdd(); closeBatch(); closeSet(); return; }
+    const anyModalOpen = ['modal-detail', 'modal-add', 'modal-batch', 'modal-settings']
+      .some(id => !document.getElementById(id)?.classList.contains('hidden'));
+    if (anyModalOpen) return;
     if (e.key.toLowerCase() === 'd') { state.settings.deskMode = !state.settings.deskMode; saveState(); applyDeskModeUI(); return; }
     if (e.key.toLowerCase() === 'm') { state.settings.audioEnabled = !state.settings.audioEnabled; saveState(); applyAudioUI(); return; }
 

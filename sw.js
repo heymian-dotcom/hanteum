@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hanteum-offline-v7';
+const CACHE_NAME = 'hanteum-offline-v8';
 const AUDIO_CACHE_NAME = 'hanteum-audio-v1';
 const ASSETS = [
   './',
