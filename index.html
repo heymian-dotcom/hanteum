@@ -859,11 +859,11 @@
         </div>
 
         <div class="flex items-center justify-between">
-          <span>韩语朗读语速（需开启声音）</span>
+          <span>韩语朗读语速（自然首尔人声）</span>
           <select id="setting-tts-rate" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
             <option value="0.72">0.72x 慢速清晰</option>
-            <option value="0.88">0.88x 适中推荐</option>
-            <option value="1.0">1.0x 原速</option>
+            <option value="0.88">0.88x 稍慢跟读</option>
+            <option value="1.0">1.0x 原声自然（推荐）</option>
           </select>
         </div>
 
@@ -965,6 +965,7 @@
     </div>
   </div>
 
+<script src="./audio/index.js"></script>
 <script>
 /* Standalone theme bootstrap: ONLY runs if opened outside Antigravity (e.g. phone Safari/Chrome) */
 (function ensureStandaloneTheme() {
@@ -3396,7 +3397,7 @@ function defaultState() {
       dailyNew: 10,
       dailyGoal: 15,
       audioEnabled: false,
-      ttsRate: 0.88,
+      ttsRate: 1.0,
       deskMode: false,
       showJaEx: true,
       vocabView: 'table'
@@ -4004,17 +4005,54 @@ function recordRating(id, quality) {
 /* ============================================================================
  * 6. AUDIO & TOAST HELPERS
  * ============================================================================ */
-function speakKorean(text, force = false) {
-  if (!text) return;
-  if (!state.settings.audioEnabled && !force) {
-    showTinyNotice('当前为办公静音模式，点击右上角「办公静音」(或按 M) 开启耳机朗读');
-    return;
+let hanteumAudioEl = null;
+let audioPlaySeq = 0;
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  try {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', () => {
+      try { window.speechSynthesis.getVoices(); } catch (e) {}
+    });
+  } catch (e) {}
+}
+
+function audioHashKey(text) {
+  const norm = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!norm) return '';
+  const bytes = new TextEncoder().encode(norm);
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    h1 = Math.imul(h1 ^ b, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (b + (i & 0xff)), 0x85ebca6b) >>> 0;
   }
+  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0').slice(0, 4);
+}
+
+function pickBestKoreanVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const koVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
+  if (!koVoices.length) return null;
+  const score = (v) => {
+    const name = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase();
+    if (/sunhi|injoon|hyunsu|natural|neural/.test(name)) return 100;
+    if (/google/.test(name)) return 85;
+    if (/premium|enhanced|sora|yuna/.test(name)) return 70;
+    if (/heami|compact/.test(name)) return 10;
+    return 40;
+  };
+  return koVoices.slice().sort((a, b) => score(b) - score(a))[0];
+}
+
+function speakWithBrowserTTS(text, rate) {
   if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.hanteumSpeak) {
     try {
       window.webkit.messageHandlers.hanteumSpeak.postMessage({
         text: String(text),
-        rate: Number(state.settings.ttsRate) || 0.88
+        rate
       });
       return;
     } catch (e) {}
@@ -4027,12 +4065,68 @@ function speakKorean(text, force = false) {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'ko-KR';
-    u.rate = Number(state.settings.ttsRate) || 0.88;
-    const voices = window.speechSynthesis.getVoices();
-    const koVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
+    u.rate = rate;
+    const koVoice = pickBestKoreanVoice();
     if (koVoice) u.voice = koVoice;
     window.speechSynthesis.speak(u);
   } catch (e) {}
+}
+
+function speakKorean(text, force = false) {
+  const norm = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!norm) return;
+  if (!state.settings.audioEnabled && !force) {
+    showTinyNotice('当前为办公静音模式，点击右上角「办公静音」(或按 M) 开启耳机朗读');
+    return;
+  }
+
+  const rate = Number(state.settings.ttsRate) || 1.0;
+  const mySeq = ++audioPlaySeq;
+  try { window.speechSynthesis?.cancel(); } catch (e) {}
+
+  const key = audioHashKey(norm);
+  const hasNeural = !!(key && window.HANTEUM_AUDIO_KEYS && window.HANTEUM_AUDIO_KEYS.has(key));
+
+  if (hasNeural && typeof Audio !== 'undefined') {
+    try {
+      if (!hanteumAudioEl) {
+        hanteumAudioEl = new Audio();
+        hanteumAudioEl.preload = 'auto';
+      }
+      const el = hanteumAudioEl;
+      let fellBack = false;
+      const fallback = () => {
+        if (fellBack || mySeq !== audioPlaySeq) return;
+        fellBack = true;
+        speakWithBrowserTTS(norm, rate);
+      };
+      const applyRate = () => {
+        if (mySeq !== audioPlaySeq) return;
+        try {
+          el.preservesPitch = true;
+          el.webkitPreservesPitch = true;
+          el.mozPreservesPitch = true;
+          el.playbackRate = rate;
+        } catch (e) {}
+      };
+      el.onloadedmetadata = applyRate;
+      el.onplay = applyRate;
+      el.onerror = fallback;
+      el.pause();
+      el.src = `./audio/${key.slice(0, 2)}/${key}.mp3`;
+      applyRate();
+      const p = el.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch((err) => {
+          if (err && err.name === 'AbortError') return;
+          fallback();
+        });
+      }
+      return;
+    } catch (e) {}
+  }
+
+  speakWithBrowserTTS(norm, rate);
 }
 
 let noticeTimer = null;
