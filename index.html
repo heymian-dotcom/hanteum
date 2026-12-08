@@ -3841,28 +3841,83 @@ async function pushRemoteState(cfg, st) {
   }
 }
 
-async function syncWithCloud({ silent = false } = {}) {
+let cloudSyncPending = false;
+let studySessionTouched = false;
+
+function canonicalJSON(val) {
+  if (val === null || typeof val !== 'object') return JSON.stringify(val);
+  if (Array.isArray(val)) return '[' + val.map(canonicalJSON).join(',') + ']';
+  const keys = Object.keys(val).sort();
+  return '{' + keys.map(k => JSON.stringify(k) + ':' + canonicalJSON(val[k])).join(',') + '}';
+}
+
+function stateSyncDigest(st) {
+  if (!st || typeof st !== 'object') return '';
+  const s = { ...defaultState().settings, ...(st.settings || {}) };
+  delete s.audioEnabled;
+  delete s.deskMode;
+  delete s.vocabView;
+  const sm = st.syncMeta || {};
+  return canonicalJSON({
+    progress: st.progress || {},
+    grammarDone: st.grammarDone || {},
+    grammarMistakes: st.grammarMistakes || {},
+    readingDone: st.readingDone || {},
+    readingMistakes: st.readingMistakes || {},
+    customWords: st.customWords || [],
+    settings: s,
+    stats: st.stats || {},
+    meta: {
+      grammarDoneAt: sm.grammarDoneAt || {},
+      gMistakeClearedAt: sm.gMistakeClearedAt || {},
+      rMistakeClearedAt: sm.rMistakeClearedAt || {}
+    }
+  });
+}
+
+async function syncWithCloud({ silent = false, source = 'manual' } = {}) {
   const cfg = loadCloudCfg();
   if (!isCloudConfigured(cfg)) {
     updateCloudStatusUI('云同步', '', false);
     return false;
   }
-  if (cloudSyncBusy) return false;
+  if (cloudSyncBusy) {
+    if (source === 'push' || source === 'manual') cloudSyncPending = true;
+    return false;
+  }
   cloudSyncBusy = true;
+  cloudSyncPending = false;
   updateCloudStatusUI('同步中...', silent ? '' : '正在连接云端并智能合并三端记录...', false);
 
   try {
     const remote = await pullRemoteState(cfg);
+    let remoteDigest = '';
     if (remote) {
-      state = mergeStates(state, remote);
-      saveState(true);
-      updateHeaderStats();
-      buildStudyQueue(false);
-      if (activeTab === 'grammar') renderGrammarList();
-      if (activeTab === 'reading') renderReadingTab();
-      if (activeTab === 'vocab') renderVocabList(false);
+      remoteDigest = stateSyncDigest(remote);
+      const beforeDigest = stateSyncDigest(state);
+      const merged = mergeStates(state, remote);
+      const afterDigest = stateSyncDigest(merged);
+      if (beforeDigest !== afterDigest) {
+        state = merged;
+        saveState(true);
+        updateHeaderStats();
+        renderStageRoadmap();
+        if (studyQueue.length === 0) {
+          buildStudyQueue(false);
+        } else if (source === 'boot' && !studySessionTouched && studyIndex === 0 && !cardRevealed && !cardHintLevel && !cardConjExpanded) {
+          buildStudyQueue(false);
+        } else if (source !== 'push') {
+          buildStudyQueue(false, { preserveCurrent: true });
+        }
+        if (activeTab === 'grammar') renderGrammarList();
+        if (activeTab === 'reading') renderReadingTab();
+        if (activeTab === 'vocab') renderVocabList(false);
+      }
     }
-    await pushRemoteState(cfg, state);
+    const needPush = !remote || (cfg.provider === 'gist' && !cfg.gistId) || source === 'push' || stateSyncDigest(state) !== remoteDigest;
+    if (needPush) {
+      await pushRemoteState(cfg, state);
+    }
     cfg.lastSyncAt = Date.now();
     saveCloudCfg(cfg);
     const tStr = fmtShortTime(cfg.lastSyncAt);
@@ -3876,6 +3931,10 @@ async function syncWithCloud({ silent = false } = {}) {
     return false;
   } finally {
     cloudSyncBusy = false;
+    if (cloudSyncPending) {
+      cloudSyncPending = false;
+      scheduleCloudPush();
+    }
   }
 }
 
@@ -3883,7 +3942,7 @@ function scheduleCloudPush() {
   const cfg = loadCloudCfg();
   if (!isCloudConfigured(cfg) || cfg.autoSync === false) return;
   clearTimeout(cloudSyncTimer);
-  cloudSyncTimer = setTimeout(() => { syncWithCloud({ silent: true }); }, 3500);
+  cloudSyncTimer = setTimeout(() => { syncWithCloud({ silent: true, source: 'push' }); }, 3500);
 }
 
 function allWords() {
@@ -4230,17 +4289,24 @@ function renderStageRoadmap() {
   });
 }
 
-function buildStudyQueue(reshuffle = false) {
+function buildStudyQueue(reshuffle = false, opts = {}) {
+  const preserveCurrent = !!opts.preserveCurrent;
+  const prevWordId = (preserveCurrent && studyQueue[studyIndex]) ? studyQueue[studyIndex].id : null;
+  const prevIndex = studyIndex;
+  const prevRevealed = cardRevealed;
+  const prevConj = cardConjExpanded;
+  const prevHint = cardHintLevel;
+
   const mode = document.getElementById('study-deck-select').value;
   const words = allWords();
   const now = Date.now();
+  const isDue = (p) => (p.status === 'learning' && ((p.interval || 0) === 0 || (p.nextReview || 0) <= now))
+    || (p.status === 'known' && (p.nextReview || 0) <= now);
   let list = [];
 
   if (mode === 'daily_srs') {
-    const due = words.filter(w => {
-      const p = getProg(w.id);
-      return p.status === 'learning' || (p.status === 'known' && p.nextReview <= now);
-    }).sort((a, b) => (getProg(a.id).nextReview || 0) - (getProg(b.id).nextReview || 0));
+    const due = words.filter(w => isDue(getProg(w.id)))
+      .sort((a, b) => (getProg(a.id).nextReview || 0) - (getProg(b.id).nextReview || 0));
 
     const quota = Math.max(0, (state.settings.dailyNew || 10) + (state.stats.extraNewToday || 0) - (state.stats.todayNewCount || 0));
     const unseen = words.filter(w => getProg(w.id).status === 'new').slice(0, quota);
@@ -4248,9 +4314,9 @@ function buildStudyQueue(reshuffle = false) {
   } else if (mode.startsWith('stage')) {
     const st = Number(mode.replace('stage', ''));
     const sw = words.filter(w => w.stage === st);
-    const due = sw.filter(w => { const p = getProg(w.id); return p.status === 'learning' || (p.status === 'known' && p.nextReview <= now); });
+    const due = sw.filter(w => isDue(getProg(w.id)));
     const fresh = sw.filter(w => getProg(w.id).status === 'new');
-    const rest = sw.filter(w => getProg(w.id).status === 'known' && getProg(w.id).nextReview > now);
+    const rest = sw.filter(w => { const p = getProg(w.id); return p.status !== 'new' && !isDue(p); });
     list = [...due, ...fresh, ...rest];
   } else if (mode === 'irregular') {
     list = words.filter(w => w.trapRegular || ['b_irreg','d_irreg','reu_irreg','eu_irreg','s_irreg','h_irreg','l_drop'].includes(w.rule));
@@ -4270,10 +4336,26 @@ function buildStudyQueue(reshuffle = false) {
   }
 
   studyQueue = list;
-  studyIndex = 0;
-  cardRevealed = false;
-  cardConjExpanded = false;
-  cardHintLevel = 0;
+  if (preserveCurrent && prevWordId) {
+    const keepIdx = list.findIndex(w => w.id === prevWordId);
+    if (keepIdx >= 0) {
+      studyIndex = keepIdx;
+      cardRevealed = prevRevealed;
+      cardConjExpanded = prevConj;
+      cardHintLevel = prevHint;
+    } else {
+      studyIndex = list.length ? Math.min(prevIndex, list.length - 1) : 0;
+      cardRevealed = false;
+      cardConjExpanded = false;
+      cardHintLevel = 0;
+    }
+  } else {
+    studyIndex = 0;
+    cardRevealed = false;
+    cardConjExpanded = false;
+    cardHintLevel = 0;
+    studySessionTouched = false;
+  }
   renderStageRoadmap();
   renderFlashcard();
 }
@@ -4413,12 +4495,12 @@ function renderFlashcard() {
   `;
 
   document.getElementById('btn-card-speak')?.addEventListener('click', () => speakKorean(w.ko));
-  document.getElementById('btn-card-star')?.addEventListener('click', () => { toggleStar(w.id); renderFlashcard(); });
-  document.getElementById('btn-reveal-card')?.addEventListener('click', () => { cardRevealed = true; renderFlashcard(); });
-  document.getElementById('btn-hint-1')?.addEventListener('click', () => { cardHintLevel = 1; renderFlashcard(); });
-  document.getElementById('btn-hint-2')?.addEventListener('click', () => { cardHintLevel = 2; renderFlashcard(); });
-  document.getElementById('btn-hint-3')?.addEventListener('click', () => { cardHintLevel = 3; renderFlashcard(); });
-  document.getElementById('btn-toggle-all-conj')?.addEventListener('click', () => { cardConjExpanded = !cardConjExpanded; renderFlashcard(); });
+  document.getElementById('btn-card-star')?.addEventListener('click', () => { studySessionTouched = true; toggleStar(w.id); renderFlashcard(); });
+  document.getElementById('btn-reveal-card')?.addEventListener('click', () => { studySessionTouched = true; cardRevealed = true; renderFlashcard(); });
+  document.getElementById('btn-hint-1')?.addEventListener('click', () => { studySessionTouched = true; cardHintLevel = 1; renderFlashcard(); });
+  document.getElementById('btn-hint-2')?.addEventListener('click', () => { studySessionTouched = true; cardHintLevel = 2; renderFlashcard(); });
+  document.getElementById('btn-hint-3')?.addEventListener('click', () => { studySessionTouched = true; cardHintLevel = 3; renderFlashcard(); });
+  document.getElementById('btn-toggle-all-conj')?.addEventListener('click', () => { studySessionTouched = true; cardConjExpanded = !cardConjExpanded; renderFlashcard(); });
   document.getElementById('btn-prev-card')?.addEventListener('click', () => moveCard(-1));
   document.getElementById('btn-next-card')?.addEventListener('click', () => moveCard(1));
   stage.querySelectorAll('.rate-btn').forEach(btn => {
@@ -4428,6 +4510,7 @@ function renderFlashcard() {
 
 function moveCard(delta) {
   if (!studyQueue.length) return;
+  studySessionTouched = true;
   studyIndex = (studyIndex + delta + studyQueue.length) % studyQueue.length;
   cardRevealed = false; cardConjExpanded = false; cardHintLevel = 0;
   renderFlashcard();
@@ -4435,6 +4518,7 @@ function moveCard(delta) {
 
 function rateCurrentCard(quality) {
   if (!studyQueue.length) return;
+  studySessionTouched = true;
   const w = studyQueue[studyIndex];
   const prevCount = state.stats.todayCount || 0;
   recordRating(w.id, quality);
@@ -6576,7 +6660,7 @@ function initEvents() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       const cfg = loadCloudCfg();
-      if (isCloudConfigured(cfg) && cfg.autoSync !== false) syncWithCloud({ silent: true });
+      if (isCloudConfigured(cfg) && cfg.autoSync !== false) syncWithCloud({ silent: true, source: 'visibility' });
     }
   });
 
@@ -6593,13 +6677,13 @@ function initEvents() {
     if (e.key.toLowerCase() === 'm') { state.settings.audioEnabled = !state.settings.audioEnabled; saveState(); applyAudioUI(); return; }
 
     if (activeTab === 'study') {
-      if (e.code === 'Space') { e.preventDefault(); cardRevealed = !cardRevealed; renderFlashcard(); }
+      if (e.code === 'Space') { e.preventDefault(); studySessionTouched = true; cardRevealed = !cardRevealed; renderFlashcard(); }
       else if (e.key === 'ArrowRight') moveCard(1);
       else if (e.key === 'ArrowLeft') moveCard(-1);
       else if (cardRevealed && ['1','2','3'].includes(e.key)) rateCurrentCard(Number(e.key));
-      else if (e.key.toLowerCase() === 'c' && cardRevealed) { cardConjExpanded = !cardConjExpanded; renderFlashcard(); }
+      else if (e.key.toLowerCase() === 'c' && cardRevealed) { studySessionTouched = true; cardConjExpanded = !cardConjExpanded; renderFlashcard(); }
       else if (e.key.toLowerCase() === 's' && studyQueue[studyIndex]) speakKorean(studyQueue[studyIndex].ko);
-      else if (e.key.toLowerCase() === 'f' && studyQueue[studyIndex]) { toggleStar(studyQueue[studyIndex].id); renderFlashcard(); }
+      else if (e.key.toLowerCase() === 'f' && studyQueue[studyIndex]) { studySessionTouched = true; toggleStar(studyQueue[studyIndex].id); renderFlashcard(); }
     } else if (activeTab === 'drill' && currentQ) {
       if (!drillAnswered && ['1','2','3','4'].includes(e.key)) {
         const idx = Number(e.key) - 1;
@@ -6625,7 +6709,7 @@ buildStudyQueue(false);
   const cfg = loadCloudCfg();
   if (isCloudConfigured(cfg)) {
     updateCloudStatusUI(cfg.lastSyncAt ? `已同步 ${fmtShortTime(cfg.lastSyncAt)}` : '已配置');
-    if (cfg.autoSync !== false) syncWithCloud({ silent: true });
+    if (cfg.autoSync !== false) syncWithCloud({ silent: true, source: 'boot' });
   }
 })();
 
@@ -6640,7 +6724,9 @@ buildStudyQueue(false);
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+      }).catch(() => {});
     });
   }
 })();
