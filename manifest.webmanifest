@@ -1,7 +1,7 @@
 {
   "name": "한틈 · 韩语长期微学",
   "short_name": "한틈韩语",
-  "description": "延世2/3册、KCC 3B、TOPIK 3/4 离线四语词库、语法手册与真题阅读",
+  "description": "延世1~3册、世宗2A/2B、KCC 3B、TOPIK 3/4 离线四语词库、语法手册与真题阅读",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
