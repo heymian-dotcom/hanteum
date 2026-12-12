@@ -6,8 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="한틈韩语" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>한틈 · 韩语办公长期微学 (延世1~3 · 世宗2A/2B · KCC 3B · TOPIK 3/4)</title>
-  <meta name="description" content="面向延世韩国语1~3册、世宗2A/2B、KCC 3B与TOPIK 3/4学习者的办公碎片韩语900词四语词库、78语法手册、语法错题本与变形学习程序。" />
+  <title>한틈 · 韩语学习 | TOPIK II 六级备考</title>
+  <meta name="description" content="从日常韩语到 TOPIK II 六级。分阶段学习，练习听力、写作与阅读，按纸笔试时长模拟考试。" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)" />
@@ -226,6 +226,8 @@
       outline-offset: 1px;
     }
   </style>
+  <link rel="stylesheet" href="./academy.css">
+  <link rel="stylesheet" href="./writing.css">
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] min-h-full">
 
@@ -235,8 +237,8 @@
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-8 h-8 rounded-lg bg-[var(--secondary)] border border-[var(--border)] flex items-center justify-center shrink-0 font-semibold text-sm tracking-tight" id="brand-mark">한</div>
         <div class="min-w-0">
-          <h1 id="app-title" class="text-sm sm:text-base font-semibold tracking-tight truncate">한틈 · 韩语长期微学</h1>
-          <p id="app-subtitle" class="text-xs text-[var(--muted-foreground)] truncate hidden sm:block">延世1~3 · 世宗2A/2B · KCC 3B · TOPIK 3/4 · 900词四语词库 · 78语法 · TOPIK II真题阅读</p>
+          <h1 id="app-title" class="text-sm sm:text-base font-semibold tracking-tight truncate">한틈 韩语</h1>
+          <p id="app-subtitle" class="text-xs text-[var(--muted-foreground)] truncate hidden sm:block">TOPIK II · 六级备考</p>
         </div>
       </div>
 
@@ -250,7 +252,7 @@
           </span>
         </button>
 
-        <button id="btn-audio-toggle" type="button" title="办公静音/耳机朗读开关 (快捷键 M)"
+        <button id="btn-audio-toggle" type="button" title="翻卡自动朗读开关 (快捷键 M)"
           class="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors text-xs">
           <span id="audio-icon" aria-hidden="true"></span>
           <span id="audio-label" class="hidden sm:inline">办公静音</span>
@@ -281,34 +283,30 @@
 
     <!-- Navigation Tabs -->
     <nav class="max-w-5xl mx-auto px-3 sm:px-5 flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-[var(--card-border)]" aria-label="主导航">
-      <button data-tab="study" class="nav-tab whitespace-nowrap px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors">
-        今日速学
-      </button>
-      <button data-tab="grammar" class="nav-tab whitespace-nowrap px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors">
-        语法手册 <span id="tab-grammar-count" class="text-xs text-[var(--muted-foreground)] ml-0.5 tabular-nums"></span>
-      </button>
-      <button data-tab="reading" class="nav-tab whitespace-nowrap px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors">
-        TOPIK阅读 <span id="tab-reading-count" class="text-xs text-[var(--muted-foreground)] ml-0.5 tabular-nums"></span>
-      </button>
-      <button data-tab="vocab" class="nav-tab whitespace-nowrap px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors">
-        四语词库 <span id="tab-vocab-count" class="text-xs text-[var(--muted-foreground)] ml-0.5 tabular-nums"></span>
-      </button>
-      <button data-tab="conjugator" class="nav-tab whitespace-nowrap px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors">
-        变形实验室
-      </button>
-      <button data-tab="drill" class="nav-tab whitespace-nowrap px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors">
-        TOPIK练习
-      </button>
+      <button data-tab="home" class="nav-tab">学习首页</button>
+      <button data-tab="study" class="nav-tab">单词</button>
+      <button data-tab="grammar" class="nav-tab">语法<span hidden id="tab-grammar-count"></span></button>
+      <button data-tab="listening" class="nav-tab">听力</button>
+      <button data-tab="reading" class="nav-tab">阅读<span hidden id="tab-reading-count"></span></button>
+      <button data-tab="writing" class="nav-tab">写作</button>
+      <button data-tab="exam" class="nav-tab">模考</button>
+      <button data-tab="drill" class="nav-tab">专项练习</button>
+      <button data-tab="vocab" class="nav-tab">词库<span hidden id="tab-vocab-count"></span></button>
+      <button data-tab="conjugator" class="nav-tab">变形</button>
     </nav>
   </header>
 
   <!-- Main Workspace -->
   <main class="max-w-5xl mx-auto px-3 sm:px-5 py-4 sm:py-6 pb-12">
 
+    <section id="panel-home" class="tab-panel hidden"></section>
+    <section id="panel-listening" class="tab-panel hidden"></section>
+    <section id="panel-writing" class="tab-panel hidden"></section>
+    <section id="panel-exam" class="tab-panel hidden"></section>
     <!-- ==================== TAB 1: 今日速学 (SRS CONTINUOUS STUDY) ==================== -->
     <section id="panel-study" class="tab-panel space-y-4">
-      <!-- 8-Stage Long-Term Roadmap Bar (3 Foundation + 5 Intermediate/TOPIK) -->
-      <div id="stage-roadmap-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+      <details class="deck-list"><summary>分阶段词卡 · 切换教材</summary>
+      <div id="stage-roadmap-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div></details>
 
       <!-- Session Control Strip -->
       <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl px-3.5 py-2.5">
@@ -418,21 +416,21 @@
       <div id="grammar-list-container" class="space-y-3"></div>
     </section>
 
-    <!-- ==================== TAB 3: TOPIK II 真题阅读 (READING HUB) ==================== -->
+    <!-- ==================== TAB 3: TOPIK II 模拟题阅读 (READING HUB) ==================== -->
     <section id="panel-reading" class="tab-panel hidden space-y-4">
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 sm:p-4 space-y-3">
         <div class="flex flex-wrap items-center gap-2">
           <input id="reading-search" type="search" placeholder="搜索 TOPIK II 阅读：题号 / 关键词 / 主题 / 语法..."
             class="flex-1 min-w-[180px] px-3 py-1.5 text-sm rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
           <select id="reading-band" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
-            <option value="all">全部题型 (1~31번)</option>
+            <option value="all">全部题型 (1~50번)</option>
             <option value="q1_2">[1~2번] 语法填空</option>
             <option value="q3_4">[3~4번] 划线近义替换</option>
             <option value="q5_8">[5~8번] 广告·标语主题</option>
             <option value="q9_12">[9~12번] 通知·图表一致</option>
             <option value="q13_15">[13~15번] 句子排序 (가~라)</option>
             <option value="q16_18">[16~18번] 短文语境填空</option>
-            <option value="q19_31">[19~31번] 中长篇双题精读</option>
+            <option value="q19_31">综合加练 · 中长篇</option>
           </select>
           <select id="reading-level" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
             <option value="all">全部级别</option>
@@ -453,15 +451,16 @@
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)] text-xs">
           <div class="flex flex-wrap items-center gap-3">
-            <span id="reading-progress-text" class="tabular-nums text-[var(--muted-foreground)]">已完成 0/30 篇</span>
+            <span id="reading-progress-text" class="tabular-nums text-[var(--muted-foreground)]">已完成 0/55 篇</span>
             <label class="flex items-center gap-1.5 cursor-pointer text-[var(--foreground)]">
               <input id="reading-exam-mode" type="checkbox" class="accent-[var(--primary)]" />
               <span>考场模式（隐藏中文题干提示）</span>
             </label>
           </div>
           <div class="flex items-center gap-2">
+            <button type="button" class="ac-btn" onclick="switchTab('exam','reading')">70 分钟模考</button>
             <button id="btn-reading-go-drill" type="button" class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90">
-              去随机刷 TOPIK 限时模考 →
+              随机练习 →
             </button>
           </div>
         </div>
@@ -504,7 +503,7 @@
 
         <div id="vocab-filters-wrap" class="hidden sm:flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--card-border)] text-xs">
           <select id="filter-stage" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs">
-            <option value="all">阶段：全部 (900+)</option>
+            <option value="all">阶段：全部</option>
             <option value="6">夯基 1 · 延世 1 册</option>
             <option value="7">夯基 2 · 世宗 2A</option>
             <option value="8">夯基 3 · 世宗 2B</option>
@@ -635,7 +634,7 @@
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 sm:p-4 space-y-3">
         <div class="flex flex-wrap items-center gap-1.5">
           <button data-drill-mode="topik_read" class="drill-mode-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors">
-            TOPIK阅读真题
+            TOPIK阅读模拟题
           </button>
           <button data-drill-mode="topik_1_4" class="drill-mode-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors">
             TOPIK [1~4] 语法·近义
@@ -657,7 +656,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[var(--card-border)] text-xs">
           <div class="flex flex-wrap items-center gap-2.5">
             <select id="drill-reading-band" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs">
-              <option value="all">题型：全部 (1~31번)</option>
+              <option value="all">题型：全部 (1~50번)</option>
               <option value="q1_2">[1~2번] 语法填空</option>
               <option value="q3_4">[3~4번] 划线近义替换</option>
               <option value="q5_8">[5~8번] 广告·标语主题</option>
@@ -849,12 +848,12 @@
 
       <div class="space-y-3 text-xs sm:text-sm">
         <div class="flex items-center justify-between">
-          <span>每日新词配额（600 词循序解锁）</span>
+          <span>每日新词配额</span>
           <select id="setting-daily-new" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
-            <option value="5">5 新词/天（约 120 天）</option>
-            <option value="10">10 新词/天（约 60 天）</option>
-            <option value="15">15 新词/天（约 40 天）</option>
-            <option value="20">20 新词/天（约 30 天）</option>
+            <option value="5">5 新词/天</option>
+            <option value="10">10 新词/天</option>
+            <option value="15">15 新词/天</option>
+            <option value="20">20 新词/天</option>
           </select>
         </div>
 
@@ -869,7 +868,7 @@
         </div>
 
         <div class="flex items-center justify-between">
-          <span>韩语朗读语速（自然首尔人声）</span>
+          <span>韩语朗读速度</span>
           <select id="setting-tts-rate" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
             <option value="0.72">0.72x 慢速清晰</option>
             <option value="0.88">0.88x 稍慢跟读</option>
@@ -882,6 +881,12 @@
           <input id="setting-show-ja-ex" type="checkbox" class="accent-[var(--primary)]" />
         </div>
 
+        <div id="voice-settings"></div>
+        <div class="ac-flex">
+          <button class="ac-btn" id="cache-course" type="button">下载全部内置语音</button>
+          <span id="course-status" class="ac-muted" role="status">约 75 MB · 建议使用 Wi-Fi</span>
+        </div>
+        <p class="ac-muted">云同步与 JSON 备份包含单词、语法和精读进度。听力、写作草稿与模考记录只在本机保存，清除网站数据会丢失。</p>
         <!-- Automatic Cloud Sync (Windows + iPhone + iPad) -->
         <div class="pt-3 border-t border-[var(--card-border)] space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -892,14 +897,14 @@
 
           <select id="cloud-provider" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
             <option value="none">关闭云同步（仅本地保存）</option>
-            <option value="gist">GitHub 私有 Gist（免费 · 零建表 · 推荐）</option>
-            <option value="supabase">Supabase 免费云库（亚太节点 · 国内直连稳）</option>
+            <option value="gist">GitHub 非公开 Gist（知道链接者可读）</option>
+            <option value="supabase">Supabase（需自行配置权限）</option>
           </select>
 
           <div id="cloud-gist-fields" class="hidden space-y-2">
             <input id="cloud-gist-token" type="password" autocomplete="off" placeholder="GitHub Token (仅需勾选 gist 权限)"
               class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono" />
-            <input id="cloud-gist-id" type="text" autocomplete="off" placeholder="Gist ID（首次留空，同步时会自动创建私密 Gist）"
+            <input id="cloud-gist-id" type="text" autocomplete="off" placeholder="Gist ID（首次留空，同步时会自动创建非公开 Gist）"
               class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono" />
           </div>
 
@@ -911,7 +916,7 @@
             <input id="cloud-sb-id" type="text" autocomplete="off" placeholder="同步标识名（三端填相同，如 my-korean-sync）"
               class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono" />
             <details class="text-xs text-[var(--muted-foreground)] surface-subtle p-2 rounded-lg border border-[var(--card-border)]">
-              <summary class="cursor-pointer font-medium">查看 Supabase 一次建表 SQL（复制粘贴运行）</summary>
+              <summary class="cursor-pointer font-medium">查看 Supabase 表结构（须另配访问权限）</summary>
               <pre class="mt-1.5 font-mono text-xs whitespace-pre-wrap select-all">create table if not exists hanteum_sync (
   id text primary key,
   payload jsonb not null,
@@ -921,6 +926,7 @@
           </div>
 
           <div id="cloud-actions-wrap" class="hidden space-y-2">
+            <p class="surface-warn p-2 text-xs">配置码含访问密钥，只可转移至自己的设备。非公开 Gist 持链接可读。Supabase 表结构不含身份验证，请先配置访问权限。</p>
             <label class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer">
               <input id="cloud-auto-sync" type="checkbox" class="accent-[var(--primary)]" checked />
               <span>打开 App 自动合并 &amp; 学习后自动静默同步</span>
@@ -976,6 +982,14 @@
   </div>
 
 <script src="./audio/index.js"></script>
+<script src="./voice.js"></script>
+<script src="./advanced.js"></script>
+<script src="./reading-plus.js"></script>
+<script src="./listening-data.js"></script>
+<script src="./writing.js"></script>
+<script src="./papers.js"></script>
+<script src="./exam.js"></script>
+<script src="./academy.js"></script>
 <script>
 /* Standalone theme bootstrap: ONLY runs if opened outside Antigravity (e.g. phone Safari/Chrome) */
 (function ensureStandaloneTheme() {
@@ -1048,7 +1062,7 @@ const KNOWN_RULE_MAP = {
   '뜨겁다':'b_irreg','차갑다':'b_irreg','싱겁다':'b_irreg','미끄럽다':'b_irreg','그립다':'b_irreg',
   '두렵다':'b_irreg','답답하다':'hada','놀랍다':'b_irreg','안타깝다':'b_irreg','까다롭다':'b_irreg',
   '지혜롭다':'b_irreg','평화롭다':'b_irreg','효율적이다':'regular','줍다':'b_irreg','밉다':'b_irreg',
-  '우습다':'b_irreg','고되다':'regular','수줍다':'b_irreg','가렵다':'b_irreg','더럽다':'b_irreg',
+  '우습다':'b_irreg','고되다':'regular','수줍다':'regular','가렵다':'b_irreg','더럽다':'b_irreg',
   '사납다':'b_irreg','날카롭다':'b_irreg','해롭다':'b_irreg','이롭다':'b_irreg','풍요롭다':'b_irreg',
   '두껍다':'b_irreg','어둡다':'b_irreg','무덥다':'b_irreg',
   // ㄷ irregular
@@ -1119,10 +1133,16 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
   const isSpecialB = (dictForm === '돕다' || dictForm === '곱다');
   const isItEop = (dictForm.endsWith('있다') || dictForm.endsWith('없다'));
 
+  // N + 이다 behaves differently from ordinary ㅣ-final verbs such as 보이다.
+  const copula = (pos === 'adj' && dictForm.endsWith('적이다')) || ['인상적이다', '효율적이다'].includes(dictForm);
+  if (copula) pos = 'adj';
   let aeoStem = '';
   let aeoFormula = '';
 
-  if (rule === 'hada' || lastChar === '하') {
+  if (copula) {
+    aeoStem = stem + '어';
+    aeoFormula = `${stem.slice(0, -1)} + 이에요 → ${stem}에요（名词 + 이다，过去式用 이었어요）`;
+  } else if (rule === 'hada' || lastChar === '하') {
     aeoStem = stem.slice(0, -1) + '해';
     aeoFormula = `${stem} + 여요 → 하+여 缩略为 해 → ${aeoStem}요`;
   } else if (rule === 'b_irreg' && last.jong === 'ㅂ') {
@@ -1197,7 +1217,7 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
   }
 
   const isHonorificSi = ['드시다', '주무시다', '계시다', '편찮으시다'].includes(dictForm);
-  const present = isHonorificSi ? (stem.slice(0, -1) + '세요') : (aeoStem + '요');
+  const present = copula ? stem + '에요' : isHonorificSi ? (stem.slice(0, -1) + '세요') : (aeoStem + '요');
   const pastStem = addJong(aeoStem, 'ㅆ');
   const past = pastStem + '어요';
   const aeoSeo = aeoStem + '서';
@@ -1241,8 +1261,12 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
     myeon = stem + '면'; nikka = stem + '니까'; seyo = stem + '세요'; eunMod = addJong(stem, 'ㄴ'); ryeogo = stem + '려고';
   }
 
+  if (isHonorificSi) {
+    seyo = present;
+    aeoFormula = `${stem} + 어요 → ${present}（已含敬语 시，无需再加一次）`;
+  }
   const neunMod = (rule === 'l_drop' && last.jong === 'ㄹ') ? stripJong(stem) + '는' : stem + '는';
-  const become = aeoStem + '지다';
+  const become = copula ? stem.slice(0, -1) + '으로 변하다' : aeoStem + '지다';
   const neg = stem + '지 않아요';
   const neunde = (pos === 'adj' && !isItEop) ? (eunMod + '데') : (neunMod + '데');
   const myeonseo = myeon + '서';
@@ -1255,7 +1279,9 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
 
   // Indirect speech statement (연세 2 핵심!)
   let indirectStmt = '';
-  if (pos === 'adj' || isItEop) {
+  if (copula) {
+    indirectStmt = stem + '라고 해요';
+  } else if (pos === 'adj' || isItEop) {
     indirectStmt = dictForm + '고 해요';
   } else if (rule === 'l_drop' && last.jong === 'ㄹ') {
     indirectStmt = addJong(stripJong(stem), 'ㄴ') + '다고 해요';
@@ -1264,6 +1290,7 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
   } else {
     indirectStmt = addJong(stem, 'ㄴ') + '다고 해요';
   }
+  const indirectShort = indirectStmt.replace(/다고 해요$/, '대요').replace(/라고 해요$/, '래요');
   const indirectPast = pastStem + '다고 해요';
 
   let modPresent = '', modPast = null;
@@ -1271,6 +1298,7 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
     modPresent = eunMod;
   } else if (isItEop) {
     modPresent = neunMod;
+    modPast = pastStem + '던';
   } else {
     modPresent = neunMod;
     modPast = eunMod;
@@ -1283,7 +1311,7 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
     modPresent, modPast, modFuture: eulMod,
     neunde, ryeogo, myeonseo, aeoNota, aeoBeorida,
     geodeunyo, janayo, eulTtae, eulPpeon,
-    indirectStmt, indirectPast,
+    indirectStmt, indirectShort, indirectPast, copula,
     aeoFormula
   };
 }
@@ -1309,7 +1337,7 @@ function conjugateNoun(word) {
 }
 
 /* ============================================================================
- * 2. 900-WORD GRADED FOUR-LANGUAGE VOCABULARY CORPUS (3 FOUNDATION + 5 INTERMEDIATE/TOPIK STAGES)
+ * 2. 1000-CARD GRADED FOUR-LANGUAGE VOCABULARY CORPUS (3 FOUNDATION + 5 INTERMEDIATE/TOPIK STAGES)
  * Tuple format:
  * [id, ko, pron, pos, origin, hanja, stage, rule, trap, zh, ja, en, bridge, exKo, exHi, exZh, exJa, collocs?]
  * ============================================================================ */
@@ -1323,7 +1351,9 @@ const STAGE_META = {
   4: { name:'阶段 4 · TOPIK 4 拓展', short:'S4 TOPIK 4', desc:'逻辑议论、新闻书面、高级汉字与固有词' },
   5: { name:'阶段 5 · 延世 3 册深化', short:'S5 延世3', desc:'居住租房、文化艺术、求职理财与细腻表达' }
 };
-const STAGE_ORDER = [6, 7, 8, 1, 2, 3, 4, 5];
+STAGE_META[9] = {name:'阶段 6 · TOPIK 5 高级', short:'S6 TOPIK 5', desc:'社会政策、统计与图表描述'};
+STAGE_META[10] = {name:'阶段 7 · TOPIK 6 冲刺', short:'S7 TOPIK 6', desc:'学术推理、评价与论证'};
+const STAGE_ORDER = [6, 7, 8, 1, 2, 3, 4, 5, 9, 10];
 
 function hydrateRows(rows) {
   return rows.map(r => ({
@@ -1332,7 +1362,7 @@ function hydrateRows(rows) {
     zh: r[9], ja: r[10], en: r[11], bridge: r[12],
     exKo: r[13], exHighlight: r[14], exZh: r[15], exJa: r[16],
     collocations: r[17] || []
-  }));
+  })).map(window.KoreanAudio.correct);
 }
 
 // ---------- STAGE 6 (B1): 延世韩国语 1 册核心打底 (100 词) ----------
@@ -2307,12 +2337,24 @@ const BUILTIN_VOCAB = hydrateRows([
   ...STAGE2_RAW,
   ...STAGE3_RAW,
   ...STAGE4_RAW,
-  ...STAGE5_RAW
+  ...STAGE5_RAW,
+  ...advanced.rows
 ]);
 
 /* ============================================================================
- * 3. GRAMMAR BANK (78 CORE PATTERNS: YONSEI 1 + SEJONG 2A/2B + YONSEI 2 + KCC 3B + TOPIK 3-4)
+ * 3. GRAMMAR BANK (98 CORE PATTERNS: YONSEI 1 + SEJONG 2A/2B + YONSEI 2 + KCC 3B + TOPIK 3-4)
  * ============================================================================ */
+// Split only noun + 하다 verbs whose noun can stand alone as the object.
+function negativeDemo(c, adverb) {
+  const long = adverb === '안' ? c.neg : c.stem + '지 못해요';
+  if (c.copula || /[있없]다$/.test(c.dictForm)) return long;
+  if (c.dictForm.endsWith('하다') && c.dictForm !== '하다') {
+    if (c.pos !== 'verb' || !/^(공부|운동|일|요리|전화|청소|산책|복습|연습|여행|숙제|준비|쇼핑|예약)하다$/.test(c.dictForm)) return long;
+    return `${c.dictForm.slice(0, -2)} ${adverb} 해요 / ${long}`;
+  }
+  return `${adverb} ${c.present} / ${long}`;
+}
+
 const GRAMMAR_BANK = [
   // ========== 延世 1 册打底核心 (yonsei1) — 14 条 ==========
   {
@@ -2331,7 +2373,7 @@ const GRAMMAR_BANK = [
     zh:'에(存在地点/目的地/时间点) vs 에서(动作发生场所/起点)', ja:'〜に vs 〜で・〜から', en:'at/to (static/destination) vs in/at/from (action place)',
     attach:'直接接在地点/时间名词后（如 집에 있어요 / 학교에 가요 / 카페에서 공부해요）。',
     compare:'口诀：静存在(있다/없다/살다)和去向(가다/오다)用 에；在某地干活/吃饭/学习(动作)用 에서！完美对应日语「に vs で」。',
-    apply:(c) => `静/去向：집에 ${c.present} · 动作场所：도서관에서 ${c.present}`,
+    apply:() => '집에 있어요 · 집에 가요 · 도서관에서 공부해요',
     examples:[
       { ko:'주말에는 주로 도서관에서 한국어를 공부해요.', hi:'도서관에서', zh:'周末主要在图书馆学韩语。', ja:'週末は主に図書館で韓国語を勉強します。' },
       { ko:'지금 집에 있어요, 이따가 명동에 갈 거예요.', hi:'집에', zh:'我现在在家，一会儿要去明洞。', ja:'今うちにいます、あとで明洞へ行くつもりです。' }
@@ -2386,7 +2428,7 @@ const GRAMMAR_BANK = [
     zh:'不…，没…（主观意愿或客观状态否定）', ja:'〜ない（否定）', en:'not / do not',
     attach:'短否定：안 放在谓词前（注意 명사+하다 要拆开：공부 안 해요）；长否定：词干 + 지 않아요（不触发不规则）。',
     compare:'长否定 -지 않다 偏正式柔和，短否定 안 更口语；形容词如 예쁘다/크다 两者通用，注意 없다 本身就是否定不能加 안！',
-    apply:(c) => `안 ${c.present} / ${c.neg}`,
+    apply:(c) => negativeDemo(c, '안'),
     examples:[
       { ko:'속이 안 좋아서 오늘은 커피를 안 마셨어요.', hi:'안 마셨어요', zh:'胃不太舒服，今天没喝咖啡。', ja:'胃の調子が良くないので今日はコーヒーを飲みませんでした。' },
       { ko:'이 식당은 음식이 많이 맵지 않아서 먹기 좋아요.', hi:'맵지 않아서', zh:'这家餐厅菜不太辣，吃起来很舒服。', ja:'この食堂は料理があまり辛くないので食べやすいです。' }
@@ -2397,7 +2439,7 @@ const GRAMMAR_BANK = [
     zh:'不能…，没法…（因能力不足或客观条件受限）', ja:'〜できない（能力・事情）', en:'cannot / unable to',
     attach:'短否定：못 + 动词（명사+하다 拆开：운동 못 해요）；长否定：动词词干 + 지 못해요。',
     compare:'极重要辨析：안 먹어요(我不想吃/故意不吃) vs 못 먹어요(过敏/太辣/没时间导致吃不了)！形容词一般不用 못，仅可用 -지 못하다。',
-    apply:(c, p) => p === 'verb' ? `못 ${c.present} / ${c.stem}지 못해요` : `${c.stem}지 못해요`,
+    apply:(c, p) => p === 'verb' ? negativeDemo(c, '못') : `${c.stem}지 못해요`,
     examples:[
       { ko:'어제 야근이 늦게 끝나서 운동을 못 했어요.', hi:'못 했어요', zh:'昨天加班结束太晚没能去运动。', ja:'昨日残業が遅く終わったので運動できませんでした。' },
       { ko:'저는 매운 음식을 잘 먹지 못해서 안 맵게 주문해요.', hi:'먹지 못해서', zh:'我吃不了辣所以点餐都会要不辣的。', ja:'私は辛い食べ物が食べられないので辛くなく注文します。' }
@@ -2718,9 +2760,9 @@ const GRAMMAR_BANK = [
   {
     id:'g07', pattern:'-는 길에', level:'延世 2 册', cat:'yonsei2',
     zh:'在去/回…的路上，顺路', ja:'〜する途中で・〜するついでに', en:'on the way to',
-    attach:'移动类动词(가다/오다/출근하다/퇴근하다/들어가다) + -는 길에（ㄹ脱落：나가는 길에）。',
+    attach:'移动类动词(가다/오다/출근하다/퇴근하다/들어가다) + -는 길에（如 나가는 길에）。',
     compare:'只与移动动词连用；也可直接接名词「출근길에 / 퇴근길에」。',
-    apply:(c, p) => p === 'verb' ? `${c.modPresent} 길에` : '仅接移动动词',
+    apply:(c, p) => p === 'verb' && /(가다|오다|출근하다|퇴근하다|등교하다|하교하다|돌아다니다|다녀오다)$/.test(c.dictForm) ? `${c.modPresent} 길에` : '仅接移动动词，如 집에 가는 길에',
     examples:[
       { ko:'퇴근하는 길에 마트에 들러서 과일을 샀어요.', hi:'퇴근하는 길에', zh:'下班顺路去超市买了水果。', ja:'退勤する途中でスーパーに寄って果物を買いました。' },
       { ko:'카페에 가는 길에 우연히 옛날 동료를 만났어요.', hi:'가는 길에', zh:'去咖啡馆的路上偶遇了以前的同事。', ja:'カフェへ行く途中で偶然昔の同僚に会いました。' }
@@ -2753,7 +2795,7 @@ const GRAMMAR_BANK = [
     zh:'变得…(状态渐变)', ja:'〜くなる・〜になる', en:'to become / get (more ...)',
     attach:'形容词 -아/어 词干 + 지다（触发所有元音不规则：무거워지다 / 빨라지다 / 익숙해지다 / 길어지다）。',
     compare:'接形容词表状态渐变（日语 忙しくなる = 바빠지다）；接部分动词时则表被动(켜지다/깨지다)。',
-    apply:(c) => `${c.become} (${c.aeoStem}져요)`,
+    apply:(c, p) => !c.copula && p === 'adj' ? `${c.become} (${c.aeoStem}져요)` : '状态变化接形容词，如 따뜻해지다',
     examples:[
       { ko:'날씨가 따뜻해져서 산책하기 아주 좋아졌어요.', hi:'좋아졌어요', zh:'天气变暖了，变得非常适合散步。', ja:'暖かくなって散歩するのにとても良くなりました。' },
       { ko:'계속 연습하니까 불규칙 변형도 금방 익숙해졌어요.', hi:'익숙해졌어요', zh:'一直练习后不规则变形也很快变熟练了。', ja:'続けて練習したら不規則活用もすぐ慣れました。' }
@@ -2788,7 +2830,7 @@ const GRAMMAR_BANK = [
     zh:'听说…，(某人)说…', ja:'〜と言っている・〜そうだ', en:'says that ... (statement)',
     attach:'动词现在: 无收音/ㄹ脱落 + ㄴ다고, 有收音 + 는다고；形容词: 原形 + 고；过去: -았/었다고；名词: (이)라고。口语缩略为「-대요」！',
     compare:'延世2核心难点！务必记清“动词现时加 ㄴ/는(간다/먹는다)，形容词直接用原形(바쁘다)”！',
-    apply:(c) => `${c.indirectStmt} (缩略: ${c.indirectStmt.replace('다고 해요','대요')})`,
+    apply:(c) => `${c.indirectStmt} (缩略: ${c.indirectShort})`,
     examples:[
       { ko:'일기예보에서 내일 오후에 비가 온다고 했어요.', hi:'온다고 했어요', zh:'天气预报说明天下午会下雨。', ja:'天気予報で明日の午後に雨が降ると言っていました。' },
       { ko:'팀장님이 이번 주에는 일정이 많이 바쁘다고 하셨어요.', hi:'바쁘다고 하셨어요', zh:'组长说这周日程非常忙。', ja:'チーム長が今週は予定がとても忙しいとおっしゃいました。' }
@@ -2832,7 +2874,7 @@ const GRAMMAR_BANK = [
     zh:'据说… / 问… / 让… / 叫一起…(日常口语高频缩略)', ja:'〜んだって・〜らしいよ', en:'I heard that ... (casual reported speech)',
     attach:'-다고 해요 → -대요 ｜ -냐고 해요 → -냬요 ｜ -(으)라고 해요 → -래요 ｜ -자고 해요 → -재요 ｜ 名词 (이)래요。',
     compare:'真实韩国生活和韩剧中 90% 都说缩略形！听懂 -대요 就能瞬间听懂传闻和转述。',
-    apply:(c) => `${c.indirectStmt.replace('다고 해요', '대요')} / 过:${c.indirectPast.replace('다고 해요', '대요')}`,
+    apply:(c) => `${c.indirectShort} / 过:${c.indirectPast.replace('다고 해요', '대요')}`,
     examples:[
       { ko:'그 카페 커피가 정말 맛있대요. 점심에 같이 가요!', hi:'맛있대요', zh:'听说那家咖啡馆的咖啡超级好喝，中午一起去吧！', ja:'あのカフェのコーヒーすごく美味しいらしいですよ。昼に一緒に行きましょう！' },
       { ko:'팀장님이 회의가 30분 연기됐대요.', hi:'연기됐대요', zh:'听说组长说会议推迟了30分钟。', ja:'チーム長が会議は30分延期になったって言っていました。' }
@@ -3126,7 +3168,7 @@ const GRAMMAR_BANK = [
     zh:'看来好像…，大概是…吧(凭线索推测)', ja:'〜ようだ・〜みたいだ（根拠あり推測）', en:'it seems / looks like (based on clues)',
     attach:'动词及 있다/없다: +나 보다（ㄹ脱落：사나 보다）；形容词: +-(으)ㄴ가 보다（바쁜가 보다 / 무거운가 보다）；过去一律 -았/었나 보다。',
     compare:'比 -(으)ㄴ/는 것 같다 更强调“看到具体现象/线索后作出的猜测”。',
-    apply:(c, p) => p === 'verb' ? `${c.rule === 'l_drop' ? stripJong(c.stem) : c.stem}나 봐요` : `${c.modPresent}가 봐요`,
+    apply:(c, p) => p === 'verb' || /[있없]다$/.test(c.dictForm) ? `${c.rule === 'l_drop' ? stripJong(c.stem) : c.stem}나 봐요` : `${c.modPresent}가 봐요`,
     examples:[
       { ko:'밖에서 사람들이 우산을 쓰고 있어요. 비가 오나 봐요.', hi:'오나 봐요', zh:'外面人们都打着伞呢，看来是在下雨吧。', ja:'外でみんな傘を差しています。雨が降っているみたいですね。' },
       { ko:'전화를 안 받는 걸 보니 아직 회의 중인가 봐요.', hi:'중인가 봐요', zh:'看对方没接电话，大概还在开会吧。', ja:'電話に出ないところを見ると、まだ会議中みたいですね。' }
@@ -3254,16 +3296,19 @@ const GRAMMAR_CLOZE = [
 ];
 
 /* ============================================================================
- * 3B. TOPIK II READING BANK (30 AUTHENTIC PASSAGES / 35 QUESTIONS, 1~31번)
+ * 3B. TOPIK II READING BANK (30 AUTHENTIC PASSAGES / 35 QUESTIONS, 1~50번)
  * ============================================================================ */
+GRAMMAR_BANK.push(...advanced.grammar);
+GRAMMAR_CLOZE.push(...advanced.cloze);
 const TOPIK_BAND_META = {
+  ...readingPlus.bands,
   q1_2:   { label: '[1~2번] 语法填空', short: '1~2 语法', rubricKo: '※ [1~2] (      )에 들어갈 가장 알맞은 것을 고르십시오.', rubricZh: '选出填入括号中最恰当的语法表达' },
   q3_4:   { label: '[3~4번] 划线近义替换', short: '3~4 近义', rubricKo: '※ [3~4] 다음 밑줄 친 부분과 의미가 비슷한 것을 고르십시오.', rubricZh: '选出与划线部分意思最相近的表达' },
   q5_8:   { label: '[5~8번] 广告·标语主题', short: '5~8 主题', rubricKo: '※ [5~8] 다음은 무엇에 대한 글인지 고르십시오.', rubricZh: '判断以下广告/标语是关于什么的' },
   q9_12:  { label: '[9~12번] 通知·图表一致', short: '9~12 一致', rubricKo: '※ [9~12] 다음 글 또는 그래프의 내용과 같은 것을 고르십시오.', rubricZh: '选出与通知/图表/短文内容一致的一项' },
   q13_15: { label: '[13~15번] 句子排序', short: '13~15 排序', rubricKo: '※ [13~15] 다음을 순서대로 맞게 배열한 것을 고르십시오.', rubricZh: '将 (가)(나)(다)(라) 按正确逻辑顺序排列' },
   q16_18: { label: '[16~18번] 短文语境填空', short: '16~18 填空', rubricKo: '※ [16~18] 다음을 읽고 (      )에 들어갈 내용으로 가장 알맞은 것을 고르십시오.', rubricZh: '阅读短文，选出填入括号中最恰当的内容' },
-  q19_31: { label: '[19~31번] 中长篇双题精读', short: '19~31 精读', rubricKo: '※ [19~31] 다음을 읽고 물음에 답하십시오.', rubricZh: '阅读中长篇短文，回答下列真题' }
+  q19_31: { label: '综合加练 · 中长篇', short: '综合加练', rubricKo: '※ 다음을 읽고 물음에 답하십시오.', rubricZh: '阅读中长篇短文，回答下列模拟题' }
 };
 
 const TOPIK_READING_BANK = [
@@ -3642,7 +3687,7 @@ const TOPIK_READING_BANK = [
     },
     questions:[{
       num:'13', promptKo:'다음을 순서대로 맞게 배열한 것을 고르십시오.', promptZh:'选出正确的逻辑排列顺序',
-      options:['(나)-(가)-(라)-(다)','(나)-(라)-(가)-(다)','(라)-(나)-(가)-(다)','(라)-(가)-(나)-(다)'],
+      options:['(나)-(다)-(라)-(가)','(나)-(라)-(가)-(다)','(라)-(나)-(가)-(다)','(라)-(가)-(나)-(다)'],
       answer:1,
       explain:'抓连接词秒杀 TOPIK 13~15번！①「먼저(首先)」→ (나) 开头；②「그다음에는(接着)」→ (라) 实地看房；③「계약서를 쓰기 전에(签合同前)」→ (가) 核对细节；④「이러한 기본 사항을(把这些基本事项)」总结收尾 → (다)。顺序为 ② (나)-(라)-(가)-(다)！'
     }],
@@ -3696,7 +3741,7 @@ const TOPIK_READING_BANK = [
     },
     questions:[{
       num:'15', promptKo:'다음을 순서대로 맞게 배열한 것을 고르십시오.', promptZh:'选出正确的逻辑排列顺序',
-      options:['(나)-(가)-(다)-(라)','(나)-(다)-(가)-(라)','(나)-(다)-(라)-(가)','(다)-(라)-(나)-(가)'],
+      options:['(나)-(라)-(다)-(가)','(나)-(다)-(가)-(라)','(나)-(다)-(라)-(가)','(다)-(라)-(나)-(가)'],
       answer:2,
       explain:'① (나) 提出问题：睡眠不足导致专注力下降；② (다)「그래서」提出建议：专家建议15~20分钟短午睡；③ (라)「이 정도의 짧은 휴식만으로도 ~ 기 때문이다」紧跟解释为什么15~20分钟有效；④ (가)「그렇다고(即便如此也不意味着)」补充反面警示：睡超1小时反而更累。正确顺序 ③ (나)-(다)-(라)-(가)！'
     }],
@@ -3831,7 +3876,7 @@ const TOPIK_READING_BANK = [
     grammarIds:['g27']
   },
 
-  /* ---- [19~31번] 中长篇双题精读 (每篇2道TOPIK真题!) ---- */
+  /* ---- 综合加练 · 中长篇 (每篇2道TOPIK模拟题!) ---- */
   {
     id:'r26', band:'q19_31', qRange:'19~20번', level:'TOPIK 3', title:'韩国职场的「눈치」文化',
     passage:'한국에서 직장 생활을 할 때 자주 듣는 말 중 하나가 \'눈치\'이다. 눈치는 상대방이 말로 직접 표현하지 않아도 표정이나 분위기를 보고 속마음을 빠르게 알아차리는 능력을 뜻한다. 회식 자리나 회의에서 눈치가 빠르면 동료들과 원만하게 어울릴 수 있고 오해도 줄어든다. ___ 지나치게 남의 눈치만 살피다 보면 자신의 의견을 솔직하게 말하지 못해 스트레스가 쌓이기도 한다. 따라서 상황을 세심하게 읽되 필요한 말은 예의 바르게 전하는 균형이 중요하다.',
@@ -4011,6 +4056,8 @@ const TOPIK_READING_BANK = [
 /* ============================================================================
  * 4. IRREGULAR GUIDES & TRANSITIVE/INTRANSITIVE PAIRS
  * ============================================================================ */
+TOPIK_READING_BANK.push(...readingPlus.items);
+TOPIK_READING_BANK.sort((a,b) => parseInt(a.qRange) - parseInt(b.qRange));
 const IRREGULAR_GUIDES = [
   {
     code:'b_irreg', title:'ㅂ 不规则', trigger:'元音开头词尾 (-아/어, -(으)면, -(으)ㄴ/ㄹ)',
@@ -4210,7 +4257,7 @@ function updateReadingMistakeBadges() {
 
 function isWordDue(p, now = Date.now()) {
   if (!p) return false;
-  return (p.status === 'learning' && ((p.interval || 0) === 0 || (p.nextReview || 0) <= now))
+  return (p.status === 'learning' && (p.nextReview || 0) <= now)
     || (p.status === 'known' && (p.nextReview || 0) <= now);
 }
 
@@ -4441,6 +4488,7 @@ function mergeStates(local, remote) {
   const settings = {
     ...defaultState().settings,
     ...newerStudySettings,
+    ttsVoiceURI: L.settings.ttsVoiceURI || '',
     audioEnabled: L.settings.audioEnabled,
     deskMode: L.settings.deskMode,
     vocabView: L.settings.vocabView
@@ -4579,6 +4627,7 @@ function stateSyncDigest(st) {
   if (!st || typeof st !== 'object') return '';
   const s = { ...defaultState().settings, ...(st.settings || {}) };
   delete s.audioEnabled;
+  delete s.ttsVoiceURI;
   delete s.deskMode;
   delete s.vocabView;
   const sm = st.syncMeta || {};
@@ -4729,135 +4778,6 @@ function recordRating(id, quality) {
 /* ============================================================================
  * 6. AUDIO & TOAST HELPERS
  * ============================================================================ */
-let hanteumAudioEl = null;
-let audioPlaySeq = 0;
-
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  try {
-    window.speechSynthesis.getVoices();
-    window.speechSynthesis.addEventListener?.('voiceschanged', () => {
-      try { window.speechSynthesis.getVoices(); } catch (e) {}
-    });
-  } catch (e) {}
-}
-
-function audioHashKey(text) {
-  const norm = String(text || '').replace(/\s+/g, ' ').trim();
-  if (!norm) return '';
-  const bytes = new TextEncoder().encode(norm);
-  let h1 = 0x811c9dc5;
-  let h2 = 0x01000193;
-  for (let i = 0; i < bytes.length; i++) {
-    const b = bytes[i];
-    h1 = Math.imul(h1 ^ b, 0x01000193) >>> 0;
-    h2 = Math.imul(h2 ^ (b + (i & 0xff)), 0x85ebca6b) >>> 0;
-  }
-  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0').slice(0, 4);
-}
-
-function pickBestKoreanVoice() {
-  if (!('speechSynthesis' in window)) return null;
-  const voices = window.speechSynthesis.getVoices() || [];
-  const koVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
-  if (!koVoices.length) return null;
-  const score = (v) => {
-    const name = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase();
-    if (/sunhi|injoon|hyunsu|natural|neural/.test(name)) return 100;
-    if (/google/.test(name)) return 85;
-    if (/premium|enhanced|sora|yuna/.test(name)) return 70;
-    if (/heami|compact/.test(name)) return 10;
-    return 40;
-  };
-  return koVoices.slice().sort((a, b) => score(b) - score(a))[0];
-}
-
-function speakWithBrowserTTS(text, rate) {
-  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.hanteumSpeak) {
-    try {
-      window.webkit.messageHandlers.hanteumSpeak.postMessage({
-        text: String(text),
-        rate
-      });
-      return;
-    } catch (e) {}
-  }
-  if (!('speechSynthesis' in window)) {
-    showTinyNotice('当前浏览器不支持语音朗读');
-    return;
-  }
-  try {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ko-KR';
-    u.rate = rate;
-    const koVoice = pickBestKoreanVoice();
-    if (koVoice) u.voice = koVoice;
-    window.speechSynthesis.speak(u);
-  } catch (e) {}
-}
-
-function speakKorean(text, force = false) {
-  const norm = String(text || '').replace(/\s+/g, ' ').trim();
-  if (!norm) return;
-  if (!state.settings.audioEnabled && !force) {
-    showTinyNotice('当前为办公静音模式，点击右上角「办公静音」(或按 M) 开启耳机朗读');
-    return;
-  }
-
-  const rate = Number(state.settings.ttsRate) || 1.0;
-  const mySeq = ++audioPlaySeq;
-  try { window.speechSynthesis?.cancel(); } catch (e) {}
-
-  const key = audioHashKey(norm);
-  const hasNeural = !!(key && window.HANTEUM_AUDIO_KEYS && window.HANTEUM_AUDIO_KEYS.has(key));
-
-  if (hasNeural && typeof Audio !== 'undefined') {
-    try {
-      if (!hanteumAudioEl) {
-        hanteumAudioEl = new Audio();
-        hanteumAudioEl.preload = 'auto';
-      }
-      const el = hanteumAudioEl;
-      let fellBack = false;
-      const fallback = () => {
-        if (fellBack || mySeq !== audioPlaySeq) return;
-        fellBack = true;
-        speakWithBrowserTTS(norm, rate);
-      };
-      const applyRate = () => {
-        if (mySeq !== audioPlaySeq) return;
-        try {
-          el.preservesPitch = true;
-          el.webkitPreservesPitch = true;
-          el.mozPreservesPitch = true;
-          el.playbackRate = rate;
-        } catch (e) {}
-      };
-      el.onloadedmetadata = applyRate;
-      el.onplay = applyRate;
-      el.onerror = fallback;
-      el.pause();
-      if (el.dataset && el.dataset.audioKey === key && el.readyState >= 2) {
-        try { el.currentTime = 0; } catch (e) {}
-      } else {
-        if (el.dataset) el.dataset.audioKey = key;
-        el.src = `./audio/${key.slice(0, 2)}/${key}.mp3`;
-      }
-      applyRate();
-      const p = el.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch((err) => {
-          if (err && err.name === 'AbortError') return;
-          fallback();
-        });
-      }
-      return;
-    } catch (e) {}
-  }
-
-  speakWithBrowserTTS(norm, rate);
-}
-
 let noticeTimer = null;
 function showTinyNotice(msg) {
   let el = document.getElementById('floating-notice');
@@ -5132,7 +5052,9 @@ function buildStudyQueue(reshuffle = false, opts = {}) {
       .sort((a, b) => (getProg(a.id).nextReview || 0) - (getProg(b.id).nextReview || 0));
 
     const quota = Math.max(0, (state.settings.dailyNew || 10) + (state.stats.extraNewToday || 0) - (state.stats.todayNewCount || 0));
-    const unseen = words.filter(w => getProg(w.id).status === 'new').slice(0, quota);
+    const priority = Academy.stage();
+    const unseen = words.filter(w => getProg(w.id).status === 'new')
+      .sort((a,b) => Number(b.stage === priority) - Number(a.stage === priority)).slice(0, quota);
     list = [...due, ...unseen];
   } else if (mode.startsWith('stage')) {
     const st = Number(mode.replace('stage', ''));
@@ -5214,6 +5136,7 @@ function renderFlashcard() {
 
   const w = studyQueue[studyIndex];
   const p = getProg(w.id);
+  if (activeTab === 'study' && state.settings.audioEnabled && !cardRevealed && !cardHintLevel) speakKorean(w.ko);
   const statusMap = { new:'新词', learning:'复习中', known:`已掌握 (间隔${p.interval || 1}天)` };
   const isVerbAdj = w.pos === 'verb' || w.pos === 'adj';
   const conjQuick = isVerbAdj ? conjugate(w.ko, w.pos, w.rule) : null;
@@ -5317,7 +5240,7 @@ function renderFlashcard() {
     </article>
   `;
 
-  document.getElementById('btn-card-speak')?.addEventListener('click', () => speakKorean(w.ko));
+  document.getElementById('btn-card-speak')?.addEventListener('click', () => speakKorean(w.ko, true));
   document.getElementById('btn-card-star')?.addEventListener('click', () => { studySessionTouched = true; toggleStar(w.id); renderFlashcard(); });
   document.getElementById('btn-reveal-card')?.addEventListener('click', () => { studySessionTouched = true; cardRevealed = true; renderFlashcard(); });
   document.getElementById('btn-hint-1')?.addEventListener('click', () => { studySessionTouched = true; cardHintLevel = 1; renderFlashcard(); });
@@ -5361,7 +5284,9 @@ function rateCurrentCard(quality) {
     renderFlashcard();
   } else {
     if (quality === 1 && studyQueue.length > 2) {
-      studyQueue.splice(Math.min(studyIndex + 3, studyQueue.length), 0, w);
+      studyQueue.splice(studyIndex, 1);
+      studyQueue.splice(Math.min(studyIndex + 2, studyQueue.length), 0, w);
+      studyIndex--;
     }
     moveCard(1);
   }
@@ -5420,13 +5345,13 @@ function renderGrammarList() {
     container.innerHTML = mFilter === 'mistakes'
       ? `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center space-y-2">
           <div class="text-sm font-medium">语法错题本目前是空的</div>
-          <p class="text-xs text-[var(--muted-foreground)] max-w-md mx-auto">在「1 分钟快测 → 语法造句填空 / 语法辨析实战」中答错的语法会自动收集到这里，也可以手动点击任意语法卡片右上角的「+ 错题本」加入重点复习。</p>
+          <p class="text-xs text-[var(--muted-foreground)] max-w-md mx-auto">在「专项练习 → 语法造句填空 / 语法辨析实战」中答错的语法会自动收集到这里，也可以手动点击任意语法卡片右上角的「+ 错题本」加入重点复习。</p>
         </div>`
       : `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-sm text-[var(--muted-foreground)]">没有匹配的语法点。</div>`;
     return;
   }
 
-  const catLabels = { yonsei1:'延世1打底', sejong2:'世宗2A/2B', yonsei2:'延世2高频', indirect:'间接引语', reason:'原因/条件', contrast:'转折/对比', time:'时间/顺序', attitude:'推测/态度' };
+  const catLabels = { topik5:'TOPIK 5', topik6:'TOPIK 6', yonsei1:'延世1打底', sejong2:'世宗2A/2B', yonsei2:'延世2高频', indirect:'间接引语', reason:'原因/条件', contrast:'转折/对比', time:'时间/顺序', attitude:'推测/态度' };
 
   container.innerHTML = list.map(g => {
     const done = !!state.grammarDone[g.id];
@@ -5575,7 +5500,7 @@ function renderTopikVisual(item) {
                 <span class="font-bold tabular-nums text-[var(--primary)]">${b.pct}%</span>
               </div>
               <div class="w-full h-3 rounded-full bg-[var(--secondary)] overflow-hidden">
-                <div class="h-full bg-[var(--primary)] rounded-full transition-all duration-300" style="width:${Math.min(100, b.pct * 1.8)}%"></div>
+                <div class="h-full bg-[var(--primary)] rounded-full transition-all duration-300" style="width:${Math.min(100, b.pct)}%"></div>
               </div>
             </div>
           `).join('')}
@@ -5740,7 +5665,7 @@ function renderReadingTab() {
     stage.innerHTML = statusVal === 'mistakes'
       ? `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center space-y-2">
           <div class="text-sm font-medium">阅读错题本目前是空的</div>
-          <p class="text-xs text-[var(--muted-foreground)] max-w-md mx-auto">在「TOPIK阅读」或「TOPIK练习 → TOPIK阅读真题」中做错的阅读题会自动收入这里，也可以手动点击文章右上角的「+ 错题本」。</p>
+          <p class="text-xs text-[var(--muted-foreground)] max-w-md mx-auto">在「阅读」或「专项练习 → TOPIK阅读模拟题」中做错的阅读题会自动收入这里，也可以手动点击文章右上角的「+ 错题本」。</p>
         </div>`
       : `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-sm text-[var(--muted-foreground)]">没有匹配的 TOPIK 阅读文章。</div>`;
     return;
@@ -5776,7 +5701,9 @@ function renderReadingTab() {
     });
   });
 
-  const cleanSpeakText = item.passage.replace(/___/g, ' ').replace(/\[\[|\]\]/g, '');
+  const selected = indexStrip.querySelector('[data-pick-read="' + item.id + '"]');
+  if (selected) indexStrip.scrollLeft = selected.offsetLeft - indexStrip.offsetLeft - (indexStrip.clientWidth - selected.offsetWidth)/2;
+  const cleanSpeakText = KoreanAudio.passage(item, allAnswered || showStudy);
   const linkedGrammars = (item.grammarIds || []).map(gid => GRAMMAR_BANK.find(g => g.id === gid)).filter(Boolean);
 
   stage.innerHTML = `
@@ -6153,6 +6080,7 @@ function openWordDetail(id) {
             <h3 class="text-2xl font-bold">${esc(w.ko)}</h3>
             <button type="button" data-speak="${esc(w.ko)}" class="px-2 py-0.5 rounded-md bg-[var(--secondary)] border border-[var(--border)] text-xs">▶ 朗读</button>
             ${w.pron ? `<span class="text-xs font-mono text-[var(--muted-foreground)]">${esc(w.pron)}</span>` : ''}
+            <a class="ac-link" href="${KoreanAudio.dictionaryUrl(w.ko)}" target="_blank" rel="noopener noreferrer">国立国语院词典 ↗</a>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
             ${stageBadge(w)}
@@ -6281,11 +6209,11 @@ function stopDrillTimer() {
   if (drillTimerId) { clearInterval(drillTimerId); drillTimerId = null; }
 }
 
-function startDrillTimer() {
+function startDrillTimer(resume=false) {
   stopDrillTimer();
-  drillElapsedSec = 0;
+  if (!resume) drillElapsedSec = 0;
   const el = document.getElementById('drill-timer');
-  if (el) el.textContent = formatDrillTime(0);
+  if (el) el.textContent = formatDrillTime(drillElapsedSec);
   drillTimerId = setInterval(() => {
     drillElapsedSec++;
     const tEl = document.getElementById('drill-timer');
@@ -6406,6 +6334,7 @@ function nextDrillQuestion() {
   const stageFilter = document.getElementById('drill-stage-filter').value;
   const bandFilter = document.getElementById('drill-reading-band')?.value || 'all';
   const mistakeOnly = !!document.getElementById('drill-mistake-only')?.checked;
+  const inStage = id => stageFilter === 'all' || mistakeOnly || Academy.inStage(+stageFilter,id);
   const gMistakes = state.grammarMistakes || {};
   const rMistakes = state.readingMistakes || {};
   let words = allWords();
@@ -6442,14 +6371,15 @@ function nextDrillQuestion() {
       answerIdx: pick.sq.answer,
       options: [...pick.sq.options],
       explanation: pick.sq.explain,
-      fullSentence: pick.item.passage.replace(/___/g, ' ').replace(/\[\[|\]\]/g, ''),
+      fullSentence: KoreanAudio.passage(pick.item, true),
       grammar: (pick.item.grammarIds || []).length ? GRAMMAR_BANK.find(g => g.id === pick.item.grammarIds[0]) : null
     };
   } else if (drillMode === 'topik_1_4') {
     let pool = [];
-    // Include official r01-r08 ([1~2] & [3~4])
+    // Include original r01-r08 ([1~2] & [3~4])
     for (const item of TOPIK_READING_BANK.filter(r => r.band === 'q1_2' || r.band === 'q3_4')) {
       const gid = item.grammarIds?.[0] || null;
+      if (!inStage(gid)) continue;
       if (mistakeOnly && (!gid || !gMistakes[gid])) continue;
       const sq = item.questions[0];
       pool.push({
@@ -6470,9 +6400,9 @@ function nextDrillQuestion() {
         keepOrder: true
       });
     }
-    // Include all 36 GRAMMAR_CLOZE rendered as official TOPIK [1~2]
+    // Include GRAMMAR_CLOZE rendered as TOPIK [1~2]
     for (const c of GRAMMAR_CLOZE) {
-      if (mistakeOnly && !gMistakes[c.gid]) continue;
+      if (!inStage(c.gid) || (mistakeOnly && !gMistakes[c.gid])) continue;
       const g = GRAMMAR_BANK.find(x => x.id === c.gid);
       pool.push({
         key: 't14c_' + c.sentence,
@@ -6480,7 +6410,7 @@ function nextDrillQuestion() {
         qRange: '1~2번',
         level: g?.level || 'TOPIK 3',
         rubricKo: TOPIK_BAND_META.q1_2.rubricKo,
-        rubricZh: TOPIK_BAND_META.q1_2.rubricZh,
+        rubricZh: TOPIK_BAND_META.q1_2.rubricZh + ' · ' + c.cueMeaning,
         passage: c.sentence,
         promptKo: '(      )에 들어갈 가장 알맞은 것을 고르십시오.',
         options: [c.answer, ...c.distractors].sort(() => Math.random() - 0.5),
@@ -6539,7 +6469,7 @@ function nextDrillQuestion() {
       highlightPart: pick.isUnderline ? (pick.passage.match(/\[\[([^\]]+)\]\]/)?.[1] || '') : pick.answer
     };
   } else if (drillMode === 'cloze') {
-    let pool = [...GRAMMAR_CLOZE];
+    let pool = GRAMMAR_CLOZE.filter(c => inStage(c.gid));
     if (mistakeOnly) {
       const mIds = Object.keys(gMistakes);
       if (!mIds.length) {
@@ -6585,7 +6515,11 @@ function nextDrillQuestion() {
     let pool = drillMode === 'trap'
       ? words.filter(w => w.trapRegular || ['b_irreg','d_irreg','reu_irreg','eu_irreg','s_irreg','h_irreg','l_drop'].includes(w.rule))
       : words.filter(w => w.pos === 'verb' || w.pos === 'adj');
-    if (!pool.length) pool = allWords().filter(w => w.pos === 'verb' || w.pos === 'adj');
+    if (!pool.length) {
+      currentQ = { type:'empty_mistakes', scope:'no_irregular' };
+      renderDrill();
+      return;
+    }
     const w = pool[Math.floor(Math.random() * pool.length)];
     const c = conjugate(w.ko, w.pos, w.rule);
 
@@ -6612,8 +6546,9 @@ function nextDrillQuestion() {
     };
   } else {
     const w = words[Math.floor(Math.random() * words.length)];
-    const others = words.filter(x => x.id !== w.id).sort(() => Math.random() - 0.5).slice(0, 3);
-    const fmt = x => `${x.zh}（日: ${x.ja.split('（')[0]}）`;
+    const fmt = x => `${x.zh}（日: ${(x.ja||'—').split('（')[0]}）`;
+    const unique = new Map(words.filter(x => x.ko !== w.ko && fmt(x)!==fmt(w)).map(x=>[fmt(x),x]));
+    const others = [...unique.values()].sort(() => Math.random() - 0.5).slice(0, 3);
     const answer = fmt(w);
     currentQ = {
       type: 'meaning',
@@ -6645,7 +6580,7 @@ function renderDrill() {
   const bandSel = document.getElementById('drill-reading-band');
   if (bandSel) bandSel.classList.toggle('hidden', !isReadMode);
   const stageSel = document.getElementById('drill-stage-filter');
-  if (stageSel) stageSel.classList.toggle('hidden', !isVocabMode);
+  if (stageSel) stageSel.classList.toggle('hidden', !isVocabMode && (isReadMode || document.getElementById('drill-mistake-only').checked));
   const typeWrap = document.getElementById('drill-input-mode-wrap');
   if (typeWrap) { typeWrap.classList.toggle('hidden', !canType); typeWrap.classList.toggle('flex', canType); }
   const mWrap = document.getElementById('drill-mistake-only-wrap');
@@ -6659,6 +6594,10 @@ function renderDrill() {
   if (currentQ.type === 'empty_mistakes') {
     stopDrillTimer();
     const isReadingScope = currentQ.scope === 'reading';
+    if(currentQ.scope==='no_irregular'){
+      stage.innerHTML='<div class="ac-sheet ex-box">本阶段没有对应的变形练习，请选择其他阶段或全部阶段。</div>';
+      return;
+    }
     stage.innerHTML = `
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center space-y-3 animate-fade">
         <div class="text-base font-semibold">${isReadingScope ? '当前筛选下没有阅读错题' : '语法错题本目前是空的'}</div>
@@ -7006,6 +6945,7 @@ function updateHeaderStats() {
   if (readCnt) readCnt.textContent = `(${TOPIK_READING_BANK.length})`;
   updateGrammarMistakeBadges();
   updateReadingMistakeBadges();
+  if (activeTab === 'home') Academy.home();
 }
 
 function applyAudioUI() {
@@ -7013,35 +6953,46 @@ function applyAudioUI() {
   document.getElementById('audio-icon').innerHTML = on
     ? `<svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`
     : `<svg class="w-3.5 h-3.5 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
-  document.getElementById('audio-label').textContent = on ? '耳机朗读' : '办公静音';
+  document.getElementById('audio-label').textContent = on ? '自动朗读' : '手动朗读';
 }
 
 function applyDeskModeUI() {
   const desk = !!state.settings.deskMode;
   document.body.classList.toggle('desk-mode', desk);
-  document.getElementById('app-title').textContent = desk ? 'Notes · Multilingual Reference' : '한틈 · 韩语长期微学';
+  document.getElementById('app-title').textContent = desk ? 'Notes · Multilingual Reference' : '한틈 韩语';
   document.getElementById('brand-mark').textContent = desk ? 'N' : '한';
   document.getElementById('desk-label').textContent = desk ? '还原' : '极简';
 }
 
-let activeTab = 'study';
-function switchTab(tab) {
+let activeTab = '';
+function switchTab(tab, target) {
+  if (activeTab === 'writing') Writing.leave();
+  if (activeTab === 'listening' || activeTab === 'exam') Exam.leave();
+  KoreanAudio.stop();
+  if (activeTab !== tab) window.scrollTo(0,0);
   if (tab !== 'drill') stopDrillTimer();
   activeTab = tab;
   document.querySelectorAll('.nav-tab').forEach(btn => {
     const on = btn.dataset.tab === tab;
+    btn.setAttribute('aria-current', on ? 'page' : 'false');
+    if (on && btn.parentElement.scrollWidth > btn.parentElement.clientWidth)
+      btn.parentElement.scrollLeft = btn.offsetLeft - (btn.parentElement.clientWidth - btn.offsetWidth) / 2;
     btn.className = `nav-tab whitespace-nowrap px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors ${on ? 'border-[var(--primary)] text-[var(--foreground)]' : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
   });
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
   document.getElementById(`panel-${tab}`).classList.remove('hidden');
 
+  if (tab === 'home') { rolloverDailyStatsIfNeeded(state); Academy.home(); }
+  if (tab === 'listening') Exam.listen(target);
+  if (tab === 'writing') Writing.open(target);
+  if (tab === 'exam') Exam.open(target);
   if (tab === 'grammar') renderGrammarList();
   if (tab === 'reading') renderReadingTab();
   if (tab === 'vocab') renderVocabList(false);
   if (tab === 'conjugator') renderLiveConjugator();
   if (tab === 'drill') {
     if (!currentQ) nextDrillQuestion();
-    else if (!drillAnswered && currentQ.type !== 'empty_mistakes') startDrillTimer();
+    else if (!drillAnswered && currentQ.type !== 'empty_mistakes') startDrillTimer(true);
   }
 }
 
@@ -7049,9 +7000,9 @@ function initEvents() {
   document.querySelectorAll('.nav-tab').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
 
   document.getElementById('btn-audio-toggle').addEventListener('click', () => {
-    state.settings.audioEnabled = !state.settings.audioEnabled;
+    state.settings.audioEnabled = !state.settings.audioEnabled; if (!state.settings.audioEnabled) KoreanAudio.stop();
     saveState(); applyAudioUI();
-    showTinyNotice(state.settings.audioEnabled ? '已开启耳机朗读（点击发音按钮触发）' : '已切换为办公静音模式');
+    showTinyNotice(state.settings.audioEnabled ? '已开启耳机朗读（翻卡时自动读词）' : '已关闭自动朗读，仍可手动播放');
   });
   document.getElementById('btn-desk-toggle').addEventListener('click', () => {
     state.settings.deskMode = !state.settings.deskMode; saveState(); applyDeskModeUI();
@@ -7134,7 +7085,7 @@ function initEvents() {
     document.getElementById(id).addEventListener('input', renderLiveConjugator);
     document.getElementById(id).addEventListener('change', renderLiveConjugator);
   });
-  document.getElementById('conj-speak-btn').addEventListener('click', () => speakKorean((document.getElementById('conj-input').value || '').trim()));
+  document.getElementById('conj-speak-btn').addEventListener('click', () => speakKorean((document.getElementById('conj-input').value || '').trim(), true));
   document.querySelectorAll('.conj-preset').forEach(btn => {
     btn.addEventListener('click', () => {
       document.getElementById('conj-input').value = btn.dataset.w;
@@ -7497,7 +7448,7 @@ function initEvents() {
     saveState(true); updateHeaderStats(); buildStudyQueue(false); renderVocabList(false);
     if (activeTab === 'grammar') renderGrammarList();
     if (activeTab === 'reading') renderReadingTab();
-    showTinyNotice('本地学习进度与错题本已清空（自建词包与云端配置已保留）');
+    showTinyNotice('已清空词卡、语法和阅读进度。听写、模考及自建词包已保留');
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -7514,7 +7465,7 @@ function initEvents() {
 
   document.addEventListener('click', (e) => {
     const btn = e.target.closest?.('[data-speak]');
-    if (btn) { e.stopPropagation(); speakKorean(btn.dataset.speak); }
+    if (btn) { e.stopPropagation(); speakKorean(btn.dataset.speak, true); }
   });
 
   document.addEventListener('keydown', (e) => {
@@ -7524,17 +7475,18 @@ function initEvents() {
     if (e.key === 'Escape') { closeWordDetail(); closeAdd(); closeBatch(); closeSet(); return; }
     const anyModalOpen = ['modal-detail', 'modal-add', 'modal-batch', 'modal-settings']
       .some(id => !document.getElementById(id)?.classList.contains('hidden'));
-    if (anyModalOpen) return;
+    if (anyModalOpen || document.querySelector('dialog[open]')) return;
     if (e.key.toLowerCase() === 'd') { state.settings.deskMode = !state.settings.deskMode; saveState(); applyDeskModeUI(); return; }
-    if (e.key.toLowerCase() === 'm') { state.settings.audioEnabled = !state.settings.audioEnabled; saveState(); applyAudioUI(); return; }
+    if (e.key.toLowerCase() === 'm') { state.settings.audioEnabled = !state.settings.audioEnabled; if (!state.settings.audioEnabled) KoreanAudio.stop(); saveState(); applyAudioUI(); return; }
 
     if (activeTab === 'study') {
+      if (e.code === 'Space' && tag === 'button') return;
       if (e.code === 'Space') { e.preventDefault(); studySessionTouched = true; cardRevealed = !cardRevealed; renderFlashcard(); }
       else if (e.key === 'ArrowRight') moveCard(1);
       else if (e.key === 'ArrowLeft') moveCard(-1);
       else if (cardRevealed && ['1','2','3'].includes(e.key)) rateCurrentCard(Number(e.key));
       else if (e.key.toLowerCase() === 'c' && cardRevealed) { studySessionTouched = true; cardConjExpanded = !cardConjExpanded; renderFlashcard(); }
-      else if (e.key.toLowerCase() === 's' && studyQueue[studyIndex]) speakKorean(studyQueue[studyIndex].ko);
+      else if (e.key.toLowerCase() === 's' && studyQueue[studyIndex]) speakKorean(studyQueue[studyIndex].ko, true);
       else if (e.key.toLowerCase() === 'f' && studyQueue[studyIndex]) { studySessionTouched = true; toggleStar(studyQueue[studyIndex].id); renderFlashcard(); }
     } else if (activeTab === 'drill' && currentQ) {
       if (!drillAnswered && ['1','2','3','4'].includes(e.key)) {
@@ -7555,7 +7507,8 @@ applyDeskModeUI();
 updateHeaderStats();
 renderIrregularGuides();
 initEvents();
-switchTab('study');
+Academy.init();
+switchTab('home');
 buildStudyQueue(false);
 (function initCloudBootSync() {
   const cfg = loadCloudCfg();
@@ -7577,7 +7530,22 @@ buildStudyQueue(false);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').then((reg) => {
-        if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+        const offerUpdate = () => {
+          if (!reg.waiting || !navigator.serviceWorker.controller || document.getElementById('app-update')) return;
+          const banner = document.createElement('div');
+          banner.id = 'app-update';
+          banner.className = 'ac-sheet ac-flex';
+          banner.innerHTML = '新版已准备好<button class="ac-btn solid">刷新更新</button><button class="ac-link">稍后</button>';
+          banner.firstElementChild.onclick = () => {
+            navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {once:true});
+            reg.waiting?.postMessage({type:'SKIP_WAITING'});
+          };
+          banner.lastElementChild.onclick = () => banner.remove();
+          document.body.append(banner);
+        };
+        offerUpdate();
+        reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange',offerUpdate));
+        reg.update().catch(() => {});
       }).catch(() => {});
     });
   }

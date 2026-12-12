@@ -1,13 +1,13 @@
 {
-  "name": "한틈 · 韩语长期微学",
+  "name": "한틈 · TOPIK II 韩语学习",
   "short_name": "한틈韩语",
-  "description": "延世1~3册、世宗2A/2B、KCC 3B、TOPIK 3/4 离线四语词库、语法手册与真题阅读",
+  "description": "十阶段韩语学习与 TOPIK II 六级听读写训练",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#f7f7f5",
-  "theme_color": "#1e2e4a",
+  "orientation": "any",
+  "background_color": "#f6f8f7",
+  "theme_color": "#126859",
   "icons": [
     {
       "src": "./icon-180.png",

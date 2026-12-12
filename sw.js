@@ -1,92 +1,83 @@
-const CACHE_NAME = 'hanteum-offline-v9';
+// Bump this version whenever a shell file changes. Installation is atomic. A new
+// shell waits until existing tabs close or the user accepts the update.
+const SHELL_PREFIX = 'hanteum-shell:' + self.registration.scope + ':';
+const CACHE_NAME = SHELL_PREFIX + 'v10';
 const AUDIO_CACHE_NAME = 'hanteum-audio-v1';
 const ASSETS = [
-  './',
-  './index.html',
-  './audio/index.js',
-  './manifest.webmanifest',
-  './icon-180.png',
-  './icon-512.png'
+  './', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png',
+  './seoul.svg', './audio/index.js', './voice.js', './academy.js', './academy.css',
+  './advanced.js', './reading-plus.js', './listening-data.js', './writing.js',
+  './writing.css', './papers.js', './exam.js', './sw.js'
 ];
+const shell = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
-      .then(() => self.skipWaiting())
-  );
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE_NAME).then(cache =>
+    cache.addAll([...shell].map(url => new Request(url, {cache:'reload'})))
+  ));
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== AUDIO_CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+self.addEventListener('message', event => {
+  if (event.data === 'SKIP_WAITING' || event.data?.type === 'SKIP_WAITING') {
+    event.waitUntil(self.skipWaiting());
+  }
 });
 
-function fetchWithTimeout(req, ms) {
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const timer = setTimeout(() => {
-      if (!settled) { settled = true; reject(new Error('timeout')); }
-    }, ms);
-    fetch(req).then((resp) => {
-      clearTimeout(timer);
-      if (resp && resp.status === 200 && resp.type === 'basic') {
-        const copy = resp.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-      }
-      if (!settled) { settled = true; resolve(resp); }
-    }).catch((err) => {
-      clearTimeout(timer);
-      if (!settled) { settled = true; reject(err); }
-    });
-  });
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const old = (await caches.keys()).filter(key =>
+      /^hanteum-offline-v[1-9]$/.test(key) ||
+      (key.startsWith(SHELL_PREFIX) && key !== CACHE_NAME));
+    await Promise.all(old.map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return;
+  const url = new URL(req.url);
+  // A launcher can append tracking parameters to the app's navigation URL.
+  if (req.mode === 'navigate') url.search = '';
+  if (shell.has(url.href)) {
+    event.respondWith(caches.open(CACHE_NAME).then(cache =>
+      cache.match(url.href)).then(cached => cached || fetch(req)));
+    return;
+  }
+  const path = req.url.slice(self.registration.scope.length);
+  if (/^audio\/(?:m\/)?[a-f0-9]{2}\/[a-f0-9]{12}\.mp3$/.test(path)) {
+    event.respondWith(audioResponse(req));
+  }
+});
+
+// Both Chrome and Safari can request MP3 byte ranges, including Safari's initial
+// bytes=0-1 format probe. Cache a complete 200 response and return only the
+// requested bytes. The Cache API rejects attempts to store a 206 response.
+async function audioResponse(req) {
+  let cache, response;
+  try {
+    cache = await caches.open(AUDIO_CACHE_NAME);
+    response = await cache.match(req.url);
+  } catch { /* Private mode may disable Cache Storage. */ }
+  if (!response) {
+    response = await fetch(req.url);
+    if (response.status !== 200 || !response.headers.get('content-type')?.startsWith('audio/')) return response;
+    if (cache) {
+      try { await cache.put(req.url, response.clone()); } catch { /* Still play if the cache is full. */ }
+    }
+  }
+  const range = /^bytes=(\d*)-(\d*)$/i.exec(req.headers.get('range') || '');
+  if (!range || (!range[1] && !range[2])) return response;
+  const blob = await response.blob();
+  const size = blob.size;
+  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+  if (start > end || start >= size) {
+    return new Response(null, {status:416, headers:{'Content-Range':'bytes */' + size}});
+  }
+  return new Response(blob.slice(start, end + 1), {status:206, headers:{
+    'Accept-Ranges':'bytes', 'Content-Type':'audio/mpeg',
+    'Content-Length':String(end - start + 1),
+    'Content-Range':'bytes ' + start + '-' + end + '/' + size
+  }});
 }
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  const reqUrl = new URL(event.request.url);
-  if (reqUrl.origin !== self.location.origin) return;
-
-  if (reqUrl.pathname.includes('/audio/') && reqUrl.pathname.endsWith('.mp3')) {
-    event.respondWith(
-      caches.open(AUDIO_CACHE_NAME).then((cache) =>
-        cache.match(event.request).then((cached) => {
-          if (cached) return cached;
-          return fetch(event.request).then((resp) => {
-            if (resp && resp.status === 200 && resp.type === 'basic') {
-              cache.put(event.request, resp.clone());
-            }
-            return resp;
-          });
-        })
-      )
-    );
-    return;
-  }
-
-  if (event.request.mode === 'navigate' || reqUrl.pathname.endsWith('/index.html') || reqUrl.pathname.endsWith('/')) {
-    event.respondWith(
-      fetchWithTimeout(event.request, 3000)
-        .catch(() => caches.match(event.request).then((c) => c || caches.match('./index.html')))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request)
-        .then((resp) => {
-          if (resp && resp.status === 200 && resp.type === 'basic') {
-            const copy = resp.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return resp;
-        })
-        .catch(() => caches.match('./index.html'));
-    })
-  );
-});
