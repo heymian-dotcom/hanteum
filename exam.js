@@ -49,8 +49,13 @@ window.Exam = (() => {
     groups=list.length?list:listeningBank;
     if(!list.length) filter='all';
     const at=target?groups.findIndex(g=>g.id===target):groups.findIndex(g=>!passed(g));
+    const reviewing=typeof target==='object' && target?.review;
     run={kind:'listening',answers:{},at:Math.max(0,at),flags:{},plays:{}};
-    practice();
+    if(reviewing){
+      run.at=Math.max(0,groups.findIndex(g=>g.id===target.review));
+      run.answers=target.answers||{};
+      shown=true;draw();
+    }else practice();
   }
   function practice(){
     shown=false;
@@ -68,6 +73,10 @@ window.Exam = (() => {
     mount('panel-exam');
     mode='lobby';
     if(db.active&&Date.now()>=db.active.end){run=db.active;finish(true);return}
+    if(Number.isInteger(target?.historyIndex) && db.history[target.historyIndex]){
+      run=db.history[target.historyIndex];groups=paper(run.kind);
+      mode='review';draw();return;
+    }
     const ws=Writing.summary();
     const active=db.active;
     const instructions='内置原创模拟题与精练共用题库。限时结束自动交卷，切换页面或刷新不会暂停。建议首次闭卷完成，再用未做过的历届卷检验水平。';
@@ -204,7 +213,7 @@ window.Exam = (() => {
     if(auto)waitForNext(g);
   }
   function transcript(g){
-    return `<div class="ex-notes"><h3>听力原文 · 点句跟读</h3>${g.lines.map(([sex,t],i)=>`<button lang="ko" data-ex="line:${i}"><b>▶ ${sex==='m'?'남':'여'}</b>${esc(t)}</button>`).join('')}<p>${esc(g.zh)}</p></div>`;
+    return `<div class="ex-notes"><h3>听力原文 · 点句跟读</h3>${g.lines.map(([sex,t],i)=>`<div class="sp-listen-line"><button lang="ko" data-ex="line:${i}"><b>▶ ${sex==='m'?'남':'여'}</b>${esc(t)}</button>${t.length<=70?Speaking.link(t,'','',sex,g.id):''}</div>`).join('')}<p>${esc(g.zh)}</p></div>`;
   }
   function draw(){
     const g=groups[run.at],timed=mode==='mock',learn=mode==='learn',reveal=mode==='review'||learn&&shown;
@@ -330,5 +339,9 @@ window.Exam = (() => {
     finally{b.disabled=false}
   }
   const active=()=>db.active ? labels[db.active.kind] + (db.active.end<=Date.now()?'已到时':'进行中') : '';
-  return {active,open,listen,leave,summary,paper,passed,misses,download};
+  function returnPoint(){
+    if(mode==='review')return {historyIndex:db.history.indexOf(run)};
+    return mode==='learn'?{review:groups[run.at].id,answers:{...run.answers}}:null;
+  }
+  return {returnPoint,active,open,listen,leave,summary,paper,passed,misses,download};
 })();

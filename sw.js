@@ -1,12 +1,14 @@
 // Bump this version whenever a shell file changes. Installation is atomic. A new
 // shell waits until existing tabs close or the user accepts the update.
 const SHELL_PREFIX = 'hanteum-shell:' + self.registration.scope + ':';
-const CACHE_NAME = SHELL_PREFIX + 'v10';
+const CACHE_NAME = SHELL_PREFIX + 'v11';
 const AUDIO_CACHE_NAME = 'hanteum-audio-v1';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png',
   './seoul.svg', './audio/index.js', './voice.js', './academy.js', './academy.css',
   './advanced.js', './reading-plus.js', './listening-data.js', './writing.js',
+  './speaking-data.js', './recorder.js', './mic-worklet.js', './acoustic.js',
+  './pronunciation.js', './speaking.js', './speaking.css',
   './writing.css', './papers.js', './exam.js', './sw.js'
 ];
 const shell = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
@@ -38,7 +40,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return;
   const url = new URL(req.url);
   // A launcher can append tracking parameters to the app's navigation URL.
-  if (req.mode === 'navigate') url.search = '';
+  if (req.mode === 'navigate') { url.search = ''; url.hash = ''; }
   if (shell.has(url.href)) {
     event.respondWith(caches.open(CACHE_NAME).then(cache =>
       cache.match(url.href)).then(cached => cached || fetch(req)));

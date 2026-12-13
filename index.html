@@ -228,6 +228,7 @@
   </style>
   <link rel="stylesheet" href="./academy.css">
   <link rel="stylesheet" href="./writing.css">
+  <link rel="stylesheet" href="./speaking.css">
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] min-h-full">
 
@@ -285,6 +286,7 @@
     <nav class="max-w-5xl mx-auto px-3 sm:px-5 flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-[var(--card-border)]" aria-label="主导航">
       <button data-tab="home" class="nav-tab">学习首页</button>
       <button data-tab="study" class="nav-tab">单词</button>
+      <button data-tab="speaking" class="nav-tab">发音纠正</button>
       <button data-tab="grammar" class="nav-tab">语法<span hidden id="tab-grammar-count"></span></button>
       <button data-tab="listening" class="nav-tab">听力</button>
       <button data-tab="reading" class="nav-tab">阅读<span hidden id="tab-reading-count"></span></button>
@@ -300,6 +302,7 @@
   <main class="max-w-5xl mx-auto px-3 sm:px-5 py-4 sm:py-6 pb-12">
 
     <section id="panel-home" class="tab-panel hidden"></section>
+    <section id="panel-speaking" class="tab-panel hidden"></section>
     <section id="panel-listening" class="tab-panel hidden"></section>
     <section id="panel-writing" class="tab-panel hidden"></section>
     <section id="panel-exam" class="tab-panel hidden"></section>
@@ -990,6 +993,11 @@
 <script src="./papers.js"></script>
 <script src="./exam.js"></script>
 <script src="./academy.js"></script>
+<script src="./speaking-data.js"></script>
+<script src="./acoustic.js"></script>
+<script src="./pronunciation.js"></script>
+<script src="./recorder.js"></script>
+<script src="./speaking.js"></script>
 <script>
 /* Standalone theme bootstrap: ONLY runs if opened outside Antigravity (e.g. phone Safari/Chrome) */
 (function ensureStandaloneTheme() {
@@ -4978,6 +4986,7 @@ function renderExampleBox(w) {
     <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1.5">
       <div class="flex items-start justify-between gap-2">
         <p class="text-sm sm:text-base leading-relaxed font-medium">${highlightExample(w.exKo, w.exHighlight)}</p>
+        ${Speaking.link(w.exKo, w.exZh)}
         <button type="button" data-speak="${esc(w.exKo)}" title="朗读整句"
           class="shrink-0 px-2 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
           ▶ 读句
@@ -5164,6 +5173,7 @@ function renderFlashcard() {
       <div class="px-4 sm:px-6 py-6 sm:py-7 text-center space-y-3">
         <div class="flex items-center justify-center gap-2.5 flex-wrap">
           <h2 class="text-3xl sm:text-4xl font-bold tracking-tight">${esc(w.ko)}</h2>
+          ${Speaking.link(w.ko, cardRevealed ? w.zh : '', w.pron)}
           <button id="btn-card-speak" type="button" title="朗读韩语发音 (S)"
             class="w-8 h-8 rounded-full bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center justify-center text-xs transition-colors">
             ▶
@@ -5416,6 +5426,7 @@ function renderGrammarList() {
             <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1">
               <div class="flex items-start justify-between gap-2">
                 <p class="text-xs sm:text-sm font-medium leading-relaxed">${highlightExample(ex.ko, ex.hi)}</p>
+                ${Speaking.link(ex.ko, ex.zh)}
                 <button type="button" data-speak="${esc(ex.ko)}" class="shrink-0 px-1.5 py-0.5 rounded bg-[var(--secondary)] text-xs text-[var(--muted-foreground)] hover:text-[var(--primary)]">▶</button>
               </div>
               <p class="text-xs text-[var(--muted-foreground)]">${esc(ex.zh)}</p>
@@ -6070,6 +6081,7 @@ function openWordDetail(id) {
   if (!w) return;
   const p = getProg(w.id);
   const modal = document.getElementById('modal-detail');
+  modal.dataset.word = w.id;
   const body = document.getElementById('modal-detail-body');
 
   body.innerHTML = `
@@ -6080,6 +6092,7 @@ function openWordDetail(id) {
             <h3 class="text-2xl font-bold">${esc(w.ko)}</h3>
             <button type="button" data-speak="${esc(w.ko)}" class="px-2 py-0.5 rounded-md bg-[var(--secondary)] border border-[var(--border)] text-xs">▶ 朗读</button>
             ${w.pron ? `<span class="text-xs font-mono text-[var(--muted-foreground)]">${esc(w.pron)}</span>` : ''}
+            ${Speaking.link(w.ko,w.zh,w.pron)}
             <a class="ac-link" href="${KoreanAudio.dictionaryUrl(w.ko)}" target="_blank" rel="noopener noreferrer">国立国语院词典 ↗</a>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
@@ -6966,6 +6979,12 @@ function applyDeskModeUI() {
 
 let activeTab = '';
 function switchTab(tab, target) {
+  if (activeTab === 'speaking') {
+    Speaking.leave();
+    if (tab !== 'speaking' && location.hash === '#speaking') {
+      try {history.replaceState(history.state, '', location.pathname + location.search)} catch {}
+    }
+  }
   if (activeTab === 'writing') Writing.leave();
   if (activeTab === 'listening' || activeTab === 'exam') Exam.leave();
   KoreanAudio.stop();
@@ -6984,6 +7003,7 @@ function switchTab(tab, target) {
 
   if (tab === 'home') { rolloverDailyStatsIfNeeded(state); Academy.home(); }
   if (tab === 'listening') Exam.listen(target);
+  if (tab === 'speaking') Speaking.open(target);
   if (tab === 'writing') Writing.open(target);
   if (tab === 'exam') Exam.open(target);
   if (tab === 'grammar') renderGrammarList();
@@ -7464,6 +7484,14 @@ function initEvents() {
   });
 
   document.addEventListener('click', (e) => {
+    const practice = e.target.closest?.('[data-practice-ko]');
+    if (practice) {
+      const {practiceKo:ko, zh, pron, gender, sourceId} = practice.dataset;
+      const modalWord = practice.closest('#modal-detail')?.dataset.word;
+      if (modalWord) closeWordDetail();
+      switchTab('speaking', {ko, zh, pron, gender, sourceId, modalWord, from:activeTab, listening:['listening','exam'].includes(activeTab)?Exam.returnPoint():null, scroll:window.scrollY});
+      return;
+    }
     const btn = e.target.closest?.('[data-speak]');
     if (btn) { e.stopPropagation(); speakKorean(btn.dataset.speak, true); }
   });
@@ -7508,7 +7536,10 @@ updateHeaderStats();
 renderIrregularGuides();
 initEvents();
 Academy.init();
-switchTab('home');
+switchTab(location.hash === '#speaking' ? 'speaking' : 'home');
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#speaking' && activeTab !== 'speaking') switchTab('speaking');
+});
 buildStudyQueue(false);
 (function initCloudBootSync() {
   const cfg = loadCloudCfg();

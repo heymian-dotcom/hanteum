@@ -19,6 +19,7 @@ window.Academy = (() => {
     words:'M6 16H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v2M9 9h11q2 0 2 2v8q0 2-2 2H9q-2 0-2-2v-8q0-2 2-2Zm3 9 2.5-6 2.5 6m-4-2h3',
     pen:'M14 5l5 5M3 21l5-1L21 7q1-1 0-2l-2-2q-1-1-2 0L4 16zM13 21h8',
     ear:'M3 14v-3a9 9 0 0 1 18 0v3M3 13h4v7H5q-2 0-2-2zm18 0h-4v7h2q2 0 2-2z',
+    mic:'M8 6a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0ZM4 11a8 8 0 0 0 16 0m-8 8v3m-4 0h8',
     message:'M9 17H5q-2 0-2-2V5q0-2 2-2h14q2 0 2 2v10q0 2-2 2h-4l-6 5Zm-1-9h8m-8 4h5',
     arrow:'M4 12h16m-6-6 6 6-6 6',next:'M9 6l6 6-6 6',swap:'M3 8h17l-4-4M21 16H4l4 4',
     clock:'M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
@@ -137,6 +138,7 @@ window.Academy = (() => {
     const start=due+fresh?'daily':done<grammar.length?'grammar':'listen';
     const tasks=[
       ['words','daily','单词复习',`到期 ${due} 词 · 今日还可学 ${fresh} 个新词`,due+fresh?known+' / '+words.length:'已完成'],
+      ['mic','speaking','发音纠正',Speaking.summary().label,Speaking.summary().count],
       ['message','grammar','语法辨析',g.pattern,`${done} / ${grammar.length}`],
       ['ear','listen','听力精练',listening.type,`第 ${lo}–${hi} 题`],
       ['book','read','阅读精练',reading.title,`第 ${ro}–${rh} 题`],
@@ -201,6 +203,7 @@ window.Academy = (() => {
       case 'grammar': jumpToGrammar(g.id);break;
       case 'read': jumpToReading(reading.id);break;
       case 'write': switchTab('writing',writing);break;
+      case 'speaking': switchTab('speaking');break;
       case 'listen': switchTab('listening',listening.id);break;
       case 'exam': switchTab('exam');break;
       case 'writing': switchTab('writing');break;

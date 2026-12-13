@@ -7,7 +7,7 @@ const local = file => path.resolve(__dirname, '..', file);
 const read = file => readFileSync(local(file), 'utf8');
 const scope = vm.createContext({TextEncoder});
 scope.window = scope;
-for (const file of ['voice.js', 'audio/index.js', 'advanced.js', 'listening-data.js', 'reading-plus.js']) {
+for (const file of ['voice.js', 'speaking-data.js', 'audio/index.js', 'advanced.js', 'listening-data.js', 'reading-plus.js']) {
   vm.runInContext(read(file), scope, {filename:file});
 }
 const html = read('index.html');
@@ -21,6 +21,11 @@ const clips = [];
 function add(text, voice = 'f', spoken = text) {
   assert(text.trim() && spoken.trim(), 'Empty recording');
   clips.push([voice, text, spoken]);
+}
+for (const group of scope.speakingLessons) for (const item of group.items) {
+  add(item.ko);
+  assert(item.ko.includes(item.focus) && item.pron.includes(item.sound.slice(1,-1)), item.ko);
+  if (item.ko !== item.focus) add(item.focus);
 }
 for (const group of scope.listeningBank) {
   for (const [voice, text, spoken] of group.lines) add(text, voice, spoken);
