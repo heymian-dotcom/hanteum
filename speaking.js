@@ -92,7 +92,7 @@ window.Speaking = (() => {
   function back(){
     if(!external)return;
     const {from,modalWord,listening,scroll}=external;
-    switchTab(from,listening);
+    switchTab(from,external.scope||listening);
     if(modalWord)openWordDetail(modalWord);
     window.scrollTo(0,scroll);
   }

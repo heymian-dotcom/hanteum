@@ -1,0 +1,271 @@
+window.DailyUI=(()=>{
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const icon=name=>Academy.icon(name);
+  const names={study:'单词',grammar:'语法',reading:'阅读'};
+  const unit={study:'次',grammar:'题',reading:'篇'};
+  const tabs=Object.keys(names);
+  const quota=(day,s)=>s==='study'?day.goal:day[s].length;
+  const lessonRoot=s=>$('today-'+s);
+  const view={grammar:{},reading:{}};
+  let calendar,alarm;
+  function header(){
+    const day=Daily.today(), progress=Daily.progress(day), words=activeTab==='study';
+    const done=words?progress.study:progress.complete, goal=words?day.goal:3;
+    const label=words?'今日刷词':'今日计划';
+    const chip=$('btn-goal-chip');
+    chip.title=label+' · 点按调整每日份量';
+    chip.setAttribute('aria-label',label+' '+done+'/'+goal+'，调整每日份量');
+    $('header-today-count').textContent=goal?done+'/'+goal:'完成';
+    $('header-progress-fill').style.width=(goal?Math.min(100,Math.round(done/goal*100)):100)+'%';
+  }
+  const resume=rows=>rows.find(t=>!t.graded&&Daily.started(t))||rows.find(t=>!t.graded);
+  function title(r,show=false){
+    // Do not give away the answer to the subject of an advert, slogan or headline.
+    return !show && r.band!=='daily' ? TOPIK_BAND_META[r.band].short : r.title;
+  }
+  function overview(day){
+    const done=Daily.progress(day), {due,fresh}=Daily.remainingWords();
+    const pending=s=>resume(day[s]);
+    const g=pending('grammar'), r=pending('reading');
+    const info=[
+      ['study','words','daily',done.study>=day.goal?'已达目标 · 可自由加练':`到期 ${due} 词 · 新词 ${fresh} 个`],
+      ['grammar','message','grammar',g?Daily.grammar(g.id).pattern:'已完成 · 回看例句与解析'],
+      ['reading','book','read',r?(Daily.started(r)?'继续作答 · 已选 '+r.answers.filter(Number.isInteger).length+'/'+r.answers.length+' 题':title(Daily.reading(r.id))):'已完成 · 回看原文与解析']
+    ];
+    return `<div class="ac-heading dy-heading"><h2>今日计划 <span>${done.complete} / 3</span></h2>
+        <button type="button" class="ac-link" data-act="settings">调整份量 ${icon('next')}</button></div>
+      <div class="ac-sheet ac-tasks dy-tasks">${info.map(([s,mark,act,detail])=>{
+        const n=quota(day,s), reached=done[s]>=n;
+        return `<button type="button" class="ac-task" data-act="${act}" data-complete="${reached}">
+          <span class="ac-tile ${mark}">${icon(reached?'check':mark)}</span>
+          <span><b>${names[s]}</b><small>${esc(detail)}</small></span>
+          <span class="dy-count">${reached?'已完成 · ':''}${done[s]}/${n} ${unit[s]}</span>${icon('next')}
+          </button>`;
+      }).join('')}</div>`;
+  }
+  function week(){
+    const key=todayStr();
+    const rows=Array.from({length:7},(_,i)=>{
+      const date=Daily.previous(key,6-i);
+      const p=Daily.progress(state.daily[date]);
+      const label=`${date} · ${state.daily[date]?.legacy?'旧版刷词 '+p.study+' 次':p.active?p.complete+' 项完成':'无练习记录'}`;
+      return `<button data-act="history" data-date="${date}" aria-label="${label}" title="${label}" ${i===6?'aria-current="date"':''}>
+        <span>${i===6?'今':+date.slice(-2)}</span><i class="dy-day" style="--amount:${p.complete*120}deg">${p.complete===3?icon('check'):p.active?p.complete:''}</i></button>`;
+    });
+    const dates=Object.keys(state.daily).filter(d=>d>=Daily.previous(key,6)&&d<=key);
+    const attended=dates.filter(d=>Daily.progress(state.daily[d]).active).length;
+    const complete=dates.filter(d=>Daily.progress(state.daily[d]).complete===3).length;
+    return `<div class="ac-heading dy-week-heading"><h2>近七天</h2><button class="ac-link" data-act="history">学习记录 ${icon('next')}</button></div>
+      <div class="ac-sheet dy-week"><div>${rows.join('')}</div>
+      <p>已学 <b>${attended}</b> 天　·　三项全完成 <b>${complete}</b> 天</p></div>`;
+  }
+  function history(date=todayStr()){
+    const dialog=document.createElement('dialog');
+    dialog.className='ac-sheet dy-history';
+    dialog.setAttribute('aria-label','学习记录');
+    document.body.append(dialog);
+    dialog.onclose=()=>dialog.remove();
+    function draw(){
+      const day=state.daily[date],done=Daily.progress(day);
+      const now=todayStr(),oldest=Object.keys(state.daily).sort()[0]||now;
+      dialog.innerHTML=`<div class="ac-spread"><h2>学习记录</h2><button type="button" data-close class="ac-link">关闭</button></div>
+        <div class="ac-spread dy-dates"><button class="ac-btn" data-days="1" ${date<=oldest?'disabled':''}>前一天</button>
+        <b>${date}</b><button class="ac-btn" data-days="-1" ${date>=now?'disabled':''}>后一天</button></div>
+        ${!day?'<p class="ac-muted">当天没有每日计划记录。</p>':day.legacy?`
+          <section class="dy-sum"><section><b>单词</b>${day.words} 次</section></section>
+          <p>旧版只保留了这一天的刷词次数，当时没有每日语法和阅读记录。</p>`:`<div class="dy-sum">${tabs.map(s=>
+          `<section><b>${names[s]}</b> ${done[s]}/${quota(day,s)} ${unit[s]}</section>`).join('')}</div>
+          ${['grammar','reading'].map(s=>`<section><h3>${names[s]}</h3>
+            ${day[s].map((t,i)=>{
+              const name=s==='grammar'?Daily.grammar(t.id).pattern:title(Daily.reading(t.id),t.graded);
+              const result=t.graded?'答对 '+Daily.correct(s,t)+'/'+t.answers.length:Daily.started(t)?'进行中':'未作答';
+              return `<button class="dy-log" data-log="${s}" data-index="${i}" ${date!==now&&!t.graded?'disabled':''}>
+                <span>${esc(name)}</span><b>${result} ${date===now||t.graded?icon('next'):''}</b></button>`;
+            }).join('')}</section>`).join('')}`}
+        <p class="ac-muted">按本地日期统计。三项完成只看练习量，答对数按首次提交计算。</p>`;
+    }
+    dialog.onclick=e=>{
+      const b=e.target.closest('button');
+      if(!b)return;
+      if(b.dataset.days){date=Daily.previous(date,+b.dataset.days);draw();return}
+      dialog.close();
+      if(b.dataset.log)switchTab(b.dataset.log,{date,index:+b.dataset.index});
+    };
+    draw();dialog.showModal();
+  }
+  function nextButton(except){
+    const next=Daily.next(except);
+    return `<button type="button" class="ac-btn solid" data-dy-go="${next}">${next==='home'?'回到今日计划':'继续学'+names[next]} ${icon('arrow')}</button>`;
+  }
+  function returnPoint(){
+    if(!view[activeTab])return null;
+    const {library,index,date}=view[activeTab];
+    return library?'library':{date,index};
+  }
+  function open(s,target){
+    const panel=$('panel-'+s), lib=target==='library';
+    const date=state.daily[target?.date]?target.date:todayStr();
+    const day=date===todayStr()?Daily.today():state.daily[date];
+    const rows=day[s];
+    const pending=rows.indexOf(resume(rows));
+    const index=rows[target?.index]?target.index:Math.max(0,pending);
+    view[s]={library:lib,date,index};
+    panel.querySelectorAll('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.scope==='library')===lib)));
+    lessonRoot(s).hidden=lib;
+    panel.querySelector('.dy-library').hidden=!lib;
+    if(lib){
+      lessonRoot(s).replaceChildren();
+      if(s==='reading')renderReadingTab();else renderGrammarList();
+    }else draw(s);
+  }
+  function refresh(){
+    const v=view[activeTab];
+    if(!v||v.library)return;
+    if(!state.daily[v.date]?.[activeTab]?.[v.index])open(activeTab);
+    else draw(activeTab);
+  }
+  const listen=text=>`<button type="button" data-speak="${esc(text)}" class="ac-link dy-audio">▶ 朗读</button>`;
+  function note(item,q){
+    const g=Daily.grammar(item.id),ex=g.examples.find(e=>e.ko!==q.full)||g.examples[0];
+    return `<details class="dy-note" ${item.reason==='new'||item.graded?'open':''}>
+        <summary>${item.reason==='new'?'今天的用法':'回顾用法'}</summary>
+        <h3>${esc(g.pattern)}</h3><p>${esc(g.zh)}</p><p>${esc(g.attach)}</p>
+        <div class="dy-example"><b lang="ko">${highlightExample(ex.ko,ex.hi)}</b>
+          <p>${esc(ex.zh)}</p><div class="ac-flex">${listen(ex.ko)}${Speaking.link(ex.ko,ex.zh)}</div>
+        </div></details>`;
+  }
+  function choices(s,t,q,i){
+    const a=t.answers[i], checked=!!t.graded, selected=Number.isInteger(a);
+    return `<div class="dy-question">
+      ${s==='grammar'?`<h3>选出合适的表达</h3><p class="dy-prompt" lang="ko">${formatTopikPassage(q.sentence)}</p><p class="ac-muted">${esc(q.zh)}</p>`:
+        `<p class="dy-prompt" lang="ko">${i+1}. ${esc(q.promptKo)}</p>${$('reading-exam-mode').checked?'':`<span class="ac-muted">${esc(q.promptZh)}</span>`}`}
+      <div class="ex-options">${q.options.map((opt,j)=>{
+        const good=checked&&q.answer===j,bad=checked&&a===j&&!good;
+        return `<button type="button" data-answer="${j}" data-question="${i}" class="${good?'right':bad?'wrong':a===j?'chosen':''}"
+          aria-pressed="${a===j}" ${checked?'disabled':''}><span lang="ko">${CIRCLED_NUMS[j]}　${esc(opt)}</span>${good?'✓':bad?'×':''}</button>`;
+      }).join('')}</div>
+      ${checked&&selected?`<div class="dy-feedback ${a===q.answer?'':'dy-error'}" role="status">
+        <b>${a===q.answer?'答对了':'你选了 '+CIRCLED_NUMS[a]+' · 正确答案 '+CIRCLED_NUMS[q.answer]}</b>
+        <p>${esc(s==='grammar'?(q.why||q.cueMeaning+'。'+Daily.grammar(t.id).attach):q.explain)}</p>
+        ${s==='grammar'?`<p lang="ko">${esc(q.full)}</p><div class="ac-flex">${listen(q.full)}${Speaking.link(q.full,q.zh)}</div>`:''}
+      </div>`:''}</div>`;
+  }
+  function draw(s){
+    const {date,index,retry}=view[s];
+    const root=lessonRoot(s),isGrammar=s==='grammar',archive=date!==todayStr();
+    const plan=state.daily[date], rows=plan[s];
+    const item=rows[index],t=retry||item,qs=Daily.questions(s,t),done=Daily.progress(plan)[s];
+    const reading=isGrammar?null:Daily.reading(item.id);
+    if(reading)activeReadingId=item.id;
+    const reason=retry?'重练':({review:'间隔复习',mistake:'错题重温',resume:'接着上次',new:isGrammar?'新用法':'新文章'})[t.reason];
+    const pending=rows.indexOf(resume(rows));
+    const exam=$('reading-exam-mode').checked;
+    const extra=reading&&t.graded?`<details class="dy-translation">
+        <summary>中文翻译与精读</summary><p>${esc(reading.zh)}</p>
+        ${reading.vocab?.length?`<p>${reading.vocab.map(w=>'<b lang="ko">'+esc(w.ko)+'</b> '+esc(w.zh)).join('　')}</p>`:''}
+        <button type="button" data-more="reading" class="ac-link">查看全文与笔记 ${icon('next')}</button>
+      </details>`:'';
+    root.innerHTML=`
+      <div class="ac-spread dy-title"><h2>${archive?date+' · ':''}${archive?'':'今日'}${names[s]} <small>${done} / ${rows.length} ${unit[s]}</small></h2>
+        ${archive?'<button class="ac-link" data-today>回到今天</button>':'<button class="ac-link" data-settings>调整份量</button>'}</div>
+      <div class="dy-pager">${rows.map((row,i)=>`<button data-lesson="${i}" type="button" aria-pressed="${index===i}" ${archive&&!row.graded?'disabled':''}>
+        第 ${i+1} ${isGrammar?'课':'篇'} ${row.graded?icon('check'):''}</button>`).join('')}</div>
+      <article class="ac-sheet ex-box dy-main">
+        <div class="ac-spread"><span class="dy-label">${reason}</span>
+          <span class="ac-muted">${isGrammar?'学一个用法 · 做一道题':esc(reading.level)+' · 共 '+qs.length+' 题'}</span></div>
+        ${isGrammar?note(t,qs[0]):`
+          <div class="ac-spread">${exam?'':`<h3>${esc(title(reading,t.graded))}</h3>`}
+            ${listen(KoreanAudio.passage(reading,!!t.graded))}</div>
+          ${reading.rubricKo?`<p lang="ko">${esc(reading.rubricKo)}</p>`:''}
+          <div class="dy-text" lang="ko">${renderTopikVisual(reading)}</div>`}
+        ${qs.map((q,i)=>choices(s,t,q,i)).join('')}
+        ${!isGrammar&&!t.graded?`<div class="ac-spread"><span class="ac-muted" role="status">已选 ${t.answers.filter(Number.isInteger).length} / ${qs.length} ${retry?'':'· 自动保存'}</span>
+          <button type="button" class="ac-btn solid" data-submit ${t.answers.every(Number.isInteger)?'':'disabled'}>提交本篇</button></div>`:''}
+        ${extra}
+        ${t.graded?`<div class="dy-footer">
+          <p>${archive?'历史记录':retry?'重练不改变首次成绩':pending<0?'今日'+names[s]+'已完成':'已保存本题进度'}${!Daily.passed(s,t)&&!retry&&!archive?' · 已收进错题本':''}</p>
+          <div class="ac-spread">
+            <div class="ac-flex">
+              ${!archive?'<button type="button" class="ac-link" data-again>再练一次</button>':''}
+              ${isGrammar?'<button type="button" class="ac-link" data-more="grammar">查看语法手册</button>':''}
+            </div>
+            ${archive?'<button class="ac-btn" data-today>回到今天</button>':pending<0?nextButton(s):`<button type="button" class="ac-btn solid" data-lesson="${pending}">继续第 ${pending+1} ${isGrammar?'课':'篇'} ${icon('arrow')}</button>`}
+          </div>
+        </div>`:''}
+      </article>
+      <div class="dy-home-link"><button type="button" class="ac-link" data-dy-go="home">← 今日计划</button></div>`;
+  }
+  function interact(s,e){
+    const b=e.target.closest('button');
+    if(!b||b.disabled||activeTab!==s)return;
+    if(b.dataset.scope){open(s,b.dataset.scope);window.scrollTo(0,0);return}
+    if(!lessonRoot(s).contains(b)||checkDate())return;
+    const v=view[s], real=state.daily[v.date][s][v.index], t=v.retry||real;
+    if(b.hasAttribute('data-settings')){$('btn-settings').click();return}
+    if(b.hasAttribute('data-today')){open(s);window.scrollTo(0,0);return}
+    if(b.dataset.more){
+      if(s==='grammar')jumpToGrammar(real.id);else jumpToReading(real.id);
+      return;
+    }
+    if('lesson' in b.dataset){
+      KoreanAudio.stop();
+      open(s,{date:v.date,index:+b.dataset.lesson});window.scrollTo(0,0);return;
+    }
+    if(v.date!==todayStr())return;
+    if('again' in b.dataset){
+      v.retry={...real,answers:real.answers.map(()=>null),graded:0,reason:'review'};
+      KoreanAudio.stop();draw(s);window.scrollTo(0,0);return;
+    }
+    if(t.graded)return;
+    if('answer' in b.dataset){
+      const i=+b.dataset.question,j=+b.dataset.answer;
+      if(v.retry){
+        t.answers[i]=j;
+        if(s==='grammar')t.graded=Date.now();
+      }else Daily.answer(s,t,i,j);
+    }else if('submit' in b.dataset){
+      if(v.retry)t.graded=Date.now();else Daily.grade(s,t);
+    }else return;
+    draw(s);
+    if(t.graded){
+      const result=lessonRoot(s).querySelector('.dy-feedback');
+      const footer=lessonRoot(s).querySelector('.dy-footer');
+      const fits=footer&&result&&footer.getBoundingClientRect().bottom-result.getBoundingClientRect().top<innerHeight-160;
+      (fits?footer:result)?.scrollIntoView({block:'nearest'});
+    }
+  }
+  function arm(){
+    clearTimeout(alarm);
+    const next=new Date(); next.setHours(24,0,0,100);
+    alarm=setTimeout(()=>{if(!document.hidden)checkDate();arm()},Math.max(50,next-Date.now()));
+  }
+  function checkDate(){
+    const now=todayStr();
+    if(!calendar||calendar===now)return false;
+    calendar=now;
+    rolloverDailyStatsIfNeeded(state);
+    Daily.today();
+    if(view[activeTab]&&!view[activeTab].library)open(activeTab);
+    buildStudyQueue(false);
+    updateHeaderStats();
+    arm();
+    return true;
+  }
+  function init(){
+    calendar=todayStr();
+    for(const s of ['grammar','reading'])$('panel-'+s).addEventListener('click',e=>interact(s,e));
+    document.addEventListener('click',e=>{
+      const b=e.target.closest('[data-dy-go]');
+      if(!b||checkDate())return;
+      const tab=b.dataset.dyGo;
+      if(tab==='study')$('study-deck-select').value='daily_srs';
+      switchTab(tab);
+      if(tab==='study')buildStudyQueue();
+    });
+    window.addEventListener('pageshow',checkDate);
+    window.addEventListener('focus',checkDate);
+    arm();
+  }
+  return {init,checkDate,header,overview,week,history,nextButton,open,refresh,returnPoint};
+})();

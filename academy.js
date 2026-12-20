@@ -47,6 +47,7 @@ window.Academy = (() => {
     for(const id of ['reading-band','drill-reading-band']){
       const extra=$(id).querySelector('[value=q19_31]');
       for(const [key,b] of Object.entries(readingPlus.bands)) extra.before(new Option(b.label,key));
+      $(id).add(new Option('分级短文','daily'));
       extra.textContent='综合加练 · 中长篇';
     }
     $('panel-home').addEventListener('click', click);
@@ -117,31 +118,27 @@ window.Academy = (() => {
     };
     draw();dialog.showModal();
   }
+  function readingsFor(s){
+    const index=STAGE_ORDER.indexOf(s),[,,,,,,lo,hi]=paths[index];
+    const core=TOPIK_READING_BANK.filter(r=>+r.questions[0].num>=lo&&+r.questions[0].num<=hi);
+    const added=DailyContent.readings.filter(r=>r.step===index+1);
+    return index<5?[...added,...core]:[...core,...added];
+  }
   function lesson(){
-    const index=STAGE_ORDER.indexOf(stage());
-    const [book,title,objective,gids,lo,hi,ro,rh,writing,tip]=paths[index];
-    const grammar=gids.map(n=>GRAMMAR_BANK.find(g=>g.id==='g'+pad(n))).filter(Boolean);
-    const g=grammar.find(g=>!state.grammarDone[g.id])||grammar[0];
-    const reads=Exam.paper('reading').filter(r=>+r.questions[0].num>=ro&&+r.questions[0].num<=rh);
-    const reading=reads.find(r=>!state.readingDone[r.id]?.correct)||reads[0];
+    const index=STAGE_ORDER.indexOf(Daily.today().stage);
+    const [book,title,objective,,lo,hi,,,writing,tip]=paths[index];
     const listens=listeningBank.filter(l=>l.questions[0].num>=lo&&l.questions[0].num<=hi);
     const listening=listens.find(l=>!Exam.passed(l))||listens[0];
-    return {index,book,title,objective,grammar,g,reading,listening,writing,tip,lo,hi,ro,rh};
+    return {index,book,title,objective,listening,writing,tip,lo,hi};
   }
   function home(){
-    const {index,book,title,objective,grammar,g,reading,listening,writing,tip,lo,hi,ro,rh}=lesson();
-    const words=BUILTIN_VOCAB.filter(w=>w.stage===stage());
-    const known=words.filter(w=>getProg(w.id).status==='known').length;
-    const due=allWords().filter(w=>isWordDue(getProg(w.id))).length;
-    const fresh=Math.min(allWords().filter(w=>getProg(w.id).status==='new').length, Math.max(0,state.settings.dailyNew + (state.stats.extraNewToday||0) - state.stats.todayNewCount));
-    const done=grammar.filter(x=>state.grammarDone[x.id]).length;
-    const start=due+fresh?'daily':done<grammar.length?'grammar':'listen';
+    const {index,book,title,objective,listening,writing,tip,lo,hi}=lesson();
+    const plan=Daily.today(), progress=Daily.progress(plan);
+    const start={study:'daily',grammar:'grammar',reading:'read',home:'history'}[Daily.next()];
+    const action=progress.complete===3?'查看学习记录':progress.active?'继续学习':'开始学习';
     const tasks=[
-      ['words','daily','单词复习',`到期 ${due} 词 · 今日还可学 ${fresh} 个新词`,due+fresh?known+' / '+words.length:'已完成'],
-      ['mic','speaking','发音纠正',Speaking.summary().label,Speaking.summary().count],
-      ['message','grammar','语法辨析',g.pattern,`${done} / ${grammar.length}`],
       ['ear','listen','听力精练',listening.type,`第 ${lo}–${hi} 题`],
-      ['book','read','阅读精练',reading.title,`第 ${ro}–${rh} 题`],
+      ['mic','speaking','发音纠正',Speaking.summary().label,Speaking.summary().count],
       ['pen','write','写作训练',tip,'第 '+writing+' 题']
     ];
     const summary=Exam.summary(), ws=Writing.summary();
@@ -154,18 +151,20 @@ window.Academy = (() => {
         <div class="ac-kicker"><span>阶段 ${pad(index+1)} / 10</span> ${book}</div>
         <h2>${title}</h2>
         <p>${objective}</p>
-        <div class="ac-flex"><button class="ac-btn solid" data-act="${start}">${state.stats.todayCount?'继续学习':'开始学习'} ${icon('arrow')}</button>
+        <div class="ac-flex"><button class="ac-btn solid" data-act="${start}">${action} ${icon('arrow')}</button>
           <button class="ac-link" data-act="path">${icon('swap')} 切换阶段</button></div>
       </article>
       <div class="ac-columns">
         <div>
-          <div class="ac-heading"><h2>本阶段训练</h2><button class="ac-link" data-act="mistakes">错题复习 · ${mistakes} ${icon('next')}</button></div>
-          <div class="ac-sheet ac-tasks">${tasks.map(([symbol,act,label,detail,tag])=>`
+          ${DailyUI.overview(plan)}
+          <div class="ac-heading"><h2>自由练习</h2><button class="ac-link" data-act="mistakes">错题复习 · ${mistakes} ${icon('next')}</button></div>
+          <div class="ac-sheet ac-tasks ac-free">${tasks.map(([symbol,act,label,detail,tag])=>`
             <button class="ac-task" data-act="${act}"><span class="ac-tile ${symbol}">${icon(symbol)}</span>
               <span><b>${label}</b><small>${esc(detail)}</small></span><span class="ac-meta">${tag}</span>${icon('next')}</button>`).join('')}
           </div>
         </div>
         <div>
+          ${DailyUI.week()}
           <div class="ac-heading"><h2>六级目标</h2><button class="ac-link" data-act="papers">历届真题 ${icon('next')}</button></div>
           <div class="ac-sheet ac-target">
             <div class="ac-flex">${icon('goal')} TOPIK II · 纸笔试</div>
@@ -192,16 +191,18 @@ window.Academy = (() => {
     const b=e.target.closest('button');
     if(!b) return;
     if(b.dataset.step){
-      state.settings.path=STAGE_ORDER[+b.dataset.step];saveState();home();window.scrollTo(0,0);
+      state.settings.path=STAGE_ORDER[+b.dataset.step];Daily.today();saveState();updateHeaderStats();window.scrollTo(0,0);
       $('study-deck-select').value='daily_srs';buildStudyQueue();return;
     }
-    const {g,reading,listening,writing}=lesson();
+    const {listening,writing}=lesson();
     switch(b.dataset.act){
       case 'diagnose': diagnose();break;
       case 'daily': $('study-deck-select').value='daily_srs';switchTab('study');buildStudyQueue();break;
       case 'path': $('path-selector').scrollIntoView({block:'center'});$('path-selector').querySelector('[aria-pressed=true]').focus({preventScroll:true});break;
-      case 'grammar': jumpToGrammar(g.id);break;
-      case 'read': jumpToReading(reading.id);break;
+      case 'grammar': switchTab('grammar');break;
+      case 'read': switchTab('reading');break;
+      case 'history': DailyUI.history(b.dataset.date);break;
+      case 'settings': $('btn-settings').click();break;
       case 'write': switchTab('writing',writing);break;
       case 'speaking': switchTab('speaking');break;
       case 'listen': switchTab('listening',listening.id);break;
@@ -217,12 +218,12 @@ window.Academy = (() => {
       case 'g': case 'r': {
         const gram=b.dataset.act==='g';
         $(gram?'grammar-mastery':'reading-status').value='all';
-        switchTab(gram?'grammar':'reading');
+        switchTab(gram?'grammar':'reading','library');
         $(gram?'btn-grammar-mistake-chip':'btn-reading-mistake-chip').click();break;
       }
       case 'l': switchTab('listening','mistakes');break;
     }
   }
   const inStage=(s,gid)=>paths[STAGE_ORDER.indexOf(s)]?.[3].includes(Number(gid?.slice(1)));
-  return {init,home,icon,stage,inStage};
+  return {init,home,icon,stage,inStage,readingsFor};
 })();

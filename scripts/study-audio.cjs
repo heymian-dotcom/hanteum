@@ -7,7 +7,7 @@ const local = file => path.resolve(__dirname, '..', file);
 const read = file => readFileSync(local(file), 'utf8');
 const scope = vm.createContext({TextEncoder});
 scope.window = scope;
-for (const file of ['voice.js', 'speaking-data.js', 'audio/index.js', 'advanced.js', 'listening-data.js', 'reading-plus.js']) {
+for (const file of ['daily-material.js', 'daily-readings.js', 'voice.js', 'speaking-data.js', 'audio/index.js', 'advanced.js', 'listening-data.js', 'reading-plus.js']) {
   vm.runInContext(read(file), scope, {filename:file});
 }
 const html = read('index.html');
@@ -40,8 +40,8 @@ for (const w of vocab) {
   }
 }
 for (const g of grammars) for (const example of g.examples) add(example.ko);
-for (const q of cloze) add(q.sentence.replace('___', q.answer));
-for (const item of reading) {
+for (const q of [...cloze,...scope.DailyContent.cloze]) add(q.sentence.replace('___', q.answer));
+for (const item of [...reading,...scope.DailyContent.readings]) {
   const prompt = scope.KoreanAudio.passage(item);
   add(prompt, 'f', prompt.replace(/[㉠-㉣]/g, ' '));
   if (item.passage.includes('___')) add(scope.KoreanAudio.passage(item, true));
