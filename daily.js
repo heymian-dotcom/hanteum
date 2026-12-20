@@ -9,9 +9,27 @@ window.Daily = (() => {
   const previous=(key,n=1)=>new Date((dayNum(key)-n)*86400000).toISOString().slice(0,10);
   const limit=(s,settings=state.settings)=>s==='grammar'
     ?integer(settings.dailyGrammar,3)||2:integer(settings.dailyReading,2)||1;
-  const grammar=id=>GRAMMAR_BANK.find(g=>g.id===id);
-  const reading=id=>READING_LIBRARY.find(r=>r.id===id);
-  const variants=id=>GRAMMAR_PRACTICE.filter(q=>q.gid===id);
+  let byGrammar,byReading,byVariant;
+  const grammar=id=>(byGrammar??=new Map(GRAMMAR_BANK.map(g=>[g.id,g]))).get(id);
+  const reading=id=>(byReading??=new Map(READING_LIBRARY.map(r=>[r.id,r]))).get(id);
+  function variants(id){
+    if(!byVariant){
+      byVariant=new Map();
+      for(const q of GRAMMAR_PRACTICE){
+        if(!byVariant.has(q.gid))byVariant.set(q.gid,[]);
+        byVariant.get(q.gid).push(q);
+      }
+    }
+    return byVariant.get(id)||[];
+  }
+  function sequence(stage){
+    // Keep the textbook's first lesson, then alternate with the graded course.
+    const all=GRAMMAR_BANK.filter(g=>Academy.inStage(stage,g.id));
+    const track=all.filter(g=>!g.grade), extra=all.filter(g=>g.grade);
+    const result=track.splice(0,3);
+    while(track.length||extra.length)result.push(...extra.splice(0,2),...track.splice(0,2));
+    return result.map(g=>g.id);
+  }
   const started=item=>item.graded || item.answers.some(Number.isInteger);
   function questions(s,item){
     if(s==='reading')return reading(item.id).questions;
@@ -137,7 +155,7 @@ window.Daily = (() => {
   }
   function fresh(s,day,stage,held,quantity){
     const {log,seen}=issued(s,day);
-    const ids=s==='grammar'?GRAMMAR_BANK.filter(g=>Academy.inStage(stage,g.id)).map(g=>g.id):Academy.readingsFor(stage).map(r=>r.id);
+    const ids=s==='grammar'?sequence(stage):Academy.readingsFor(stage).map(r=>r.id);
     const pool=ids.filter(id=>!held.some(item=>item.id===id));
     const unseen=pool.filter(id=>!log.has(id)).sort((a,b)=>(seen.get(b)??9999)-(seen.get(a)??9999));
     const old=pool.filter(id=>log.has(id));
@@ -256,5 +274,5 @@ window.Daily = (() => {
     }
     updateHeaderStats();
   }
-  return {merge,migrate,today,progress,previous,remainingWords,noteWords,next,grammar,reading,questions,started,correct,passed,answer,grade};
+  return {merge,migrate,today,progress,previous,remainingWords,noteWords,next,grammar,reading,variants,questions,started,correct,passed,answer,grade};
 })();

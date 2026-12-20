@@ -310,33 +310,8 @@ window.Exam = (() => {
       }
     }
   }
-  async function download(b,all=false){
-    const status=$(all?"course-status":"ex-download");
-    if(!window.caches||location.protocol==='file:'){status.textContent='请在 HTTPS 安装版下载。';return}
-    b.disabled=true;
-    try{
-      const cache=await caches.open('hanteum-audio-v1');
-      const lines=listeningBank.flatMap(g=>g.lines);
-      const files=all ? [[HANTEUM_AUDIO_KEYS,""],[HANTEUM_MALE_KEYS,"m/"]].flatMap(([set,prefix])=>Array.from(set,k=>"./audio/"+prefix+k.slice(0,2)+"/"+k+".mp3")) : [...new Set(lines.map(([sex,t])=>KoreanAudio.url(t,sex)))];
-      let next=0,ok=0;
-      const worker=async()=>{
-        while(next<files.length){
-          const file=files[next++];
-          try{
-            if(!file)continue;
-            if(!await cache.match(file)){
-              const r=await fetch(file);
-              if(r.status!==200||!r.headers.get('content-type')?.startsWith('audio/'))continue;
-              await cache.put(file,r);
-            }
-            status.textContent='已保存 '+(++ok)+' / '+files.length;
-          }catch{}
-        }
-      };
-      await Promise.all(Array.from({length:4},worker));
-      status.textContent+=ok===files.length?' · 可离线播放':' · 部分未保存，请联网重试';
-    }catch{status.textContent='无法访问离线存储，请检查浏览器权限。'}
-    finally{b.disabled=false}
+  function download(b){
+    return AudioPacks.download(b,$("ex-download"),AudioPacks.files("listening"));
   }
   const active=()=>db.active ? labels[db.active.kind] + (db.active.end<=Date.now()?'已到时':'进行中') : '';
   function returnPoint(){

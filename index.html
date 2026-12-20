@@ -231,6 +231,7 @@
   <link rel="stylesheet" href="./writing.css">
   <link rel="stylesheet" href="./speaking.css">
   <link rel="stylesheet" href="./daily.css">
+  <link rel="stylesheet" href="./course.css">
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] min-h-full">
 
@@ -288,6 +289,7 @@
     <nav class="max-w-5xl mx-auto px-3 sm:px-5 flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-[var(--card-border)]" aria-label="主导航">
       <button data-tab="home" class="nav-tab">学习首页</button>
       <button data-tab="study" class="nav-tab">单词</button>
+      <button data-tab="course" class="nav-tab">分级课程</button>
       <button data-tab="speaking" class="nav-tab">发音纠正</button>
       <button data-tab="grammar" class="nav-tab">语法<span hidden id="tab-grammar-count"></span></button>
       <button data-tab="listening" class="nav-tab">听力</button>
@@ -303,7 +305,9 @@
   <!-- Main Workspace -->
   <main class="max-w-5xl mx-auto px-3 sm:px-5 py-4 sm:py-6 pb-12">
 
+    <p id="cr-save-warning" class="cr-save-warning" hidden role="alert">本机存储不足或被禁用。新进度未保存，请在关闭前到设置导出 JSON 备份。</p>
     <section id="panel-home" class="tab-panel hidden"></section>
+    <section id="panel-course" class="tab-panel hidden"></section>
     <section id="panel-speaking" class="tab-panel hidden"></section>
     <section id="panel-listening" class="tab-panel hidden"></section>
     <section id="panel-writing" class="tab-panel hidden"></section>
@@ -345,7 +349,7 @@
         <div class="flex items-center gap-2.5 text-xs tabular-nums">
           <span class="text-[var(--muted-foreground)]">待复习 <strong id="stat-due" class="text-[var(--foreground)]">0</strong></span>
           <span class="text-[var(--border)]">·</span>
-          <span class="text-[var(--muted-foreground)]">已掌握 <strong id="stat-known" class="text-[var(--foreground)]">0</strong>/<span id="stat-total">0</span></span>
+          <span class="text-[var(--muted-foreground)]">记得 <strong id="stat-known" class="text-[var(--foreground)]">0</strong>/<span id="stat-total">0</span></span>
           <span class="text-[var(--border)] hidden sm:inline">·</span>
           <span class="text-[var(--muted-foreground)] hidden sm:inline">连续 <strong id="stat-streak" class="text-[var(--foreground)]">1</strong> 天</span>
         </div>
@@ -420,7 +424,7 @@
             <button type="button" class="gdemo-btn px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]" data-w="모르다" data-pos="verb">모르다(르)</button>
             <button type="button" class="gdemo-btn px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]" data-w="바쁘다" data-pos="adj">바쁘다(형)</button>
           </div>
-          <span class="text-[var(--muted-foreground)] hidden md:inline ml-auto">下方每条语法都会用此词自动演练变形</span>
+          <span class="text-[var(--muted-foreground)] hidden md:inline ml-auto">教材语法支持自动套词，分级语法配有两道例句练习</span>
         </div>
       </div>
 
@@ -442,6 +446,7 @@
             class="flex-1 min-w-[180px] px-3 py-1.5 text-sm rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
           <select id="reading-band" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
             <option value="all">全部题型</option>
+            <option value="exam">仅 TOPIK 模拟题</option>
             <option value="q1_2">[1~2번] 语法填空</option>
             <option value="q3_4">[3~4번] 划线近义替换</option>
             <option value="q5_8">[5~8번] 广告·标语主题</option>
@@ -493,13 +498,13 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: 四语词库 (600+ VOCAB + BATCH IMPORT) ==================== -->
+    <!-- ==================== TAB 4: 四语词库 (GRADED VOCAB + BATCH IMPORT) ==================== -->
     <section id="panel-vocab" class="tab-panel hidden space-y-4">
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3">
         <div class="flex flex-wrap items-center gap-2">
           <div class="relative flex-1 min-w-[200px]">
             <svg class="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="vocab-search" type="search" placeholder="搜索 600+ 词库：韩语 / 汉字 / 中文 / 日本語 / English / 变形..."
+            <input id="vocab-search" type="search" placeholder="搜韩语、繁简中文、日英译名、变形或搭配"
               class="w-full pl-8 pr-3 py-1.5 text-sm rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
           </div>
 
@@ -535,6 +540,7 @@
             <option value="custom">我导入的自建词包</option>
           </select>
 
+          <select id="filter-topic" aria-label="按主题筛选" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs"><option value="all">主题：全部</option></select>
           <select id="filter-origin" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs">
             <option value="all">词源：全部</option>
             <option value="hanja">汉字词 (한자어)</option>
@@ -572,10 +578,15 @@
             <option value="known">已掌握</option>
           </select>
 
+          <button id="cr-reset" class="ac-link" type="button">清空筛选</button>
           <span id="vocab-result-count" class="ml-auto text-[var(--muted-foreground)] tabular-nums"></span>
         </div>
       </div>
 
+      <div class="ac-spread cr-tools">
+        <button class="ac-link" data-cr-nav="dictionary" type="button">韩中词典 · 56,555 项</button>
+        <button class="ac-btn" id="cr-study-filtered" type="button">练习筛选结果</button>
+      </div>
       <div id="vocab-list-container" class="min-w-0"></div>
       <div id="vocab-pagination" class="flex items-center justify-center gap-2 pt-1 text-xs"></div>
     </section>
@@ -669,14 +680,15 @@
             不规则排雷战
           </button>
           <button data-drill-mode="meaning" class="drill-mode-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors">
-            四语词义速配
+            词义速配
           </button>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[var(--card-border)] text-xs">
           <div class="flex flex-wrap items-center gap-2.5">
             <select id="drill-reading-band" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs">
-              <option value="all">题型：全部 (1~50번)</option>
+              <option value="exam">TOPIK 模拟题 (1~50번)</option>
+              <option value="all">全部阅读与语境</option>
               <option value="q1_2">[1~2번] 语法填空</option>
               <option value="q3_4">[3~4번] 划线近义替换</option>
               <option value="q5_8">[5~8번] 广告·标语主题</option>
@@ -684,6 +696,9 @@
               <option value="q13_15">[13~15번] 句子排序 (가~라)</option>
               <option value="q16_18">[16~18번] 短文语境填空</option>
               <option value="q19_31">[19~31번] 中长篇精读</option>
+            </select>
+            <select id="drill-reading-level" aria-label="阅读难度" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs">
+              <option value="all">全部级别</option>
             </select>
             <select id="drill-stage-filter" class="hidden bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs">
               <option value="all">范围：全部阶段</option>
@@ -874,16 +889,25 @@
             <option value="10">10 新词/天</option>
             <option value="15">15 新词/天</option>
             <option value="20">20 新词/天</option>
+            <option value="30">30 新词/天</option>
+            <option value="40">40 新词/天</option>
+            <option value="50">50 新词/天</option>
           </select>
         </div>
 
+        <div class="flex items-center justify-between">
+          <label for="setting-track">每日新词优先范围</label>
+          <select id="setting-track" class="ac-btn"></select>
+        </div>
         <div class="flex items-center justify-between">
           <span>每日刷词目标（含复习）</span>
           <select id="setting-daily-goal" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
             <option value="10">10 词（约 4 分钟）</option>
             <option value="15">15 词（约 6 分钟）</option>
             <option value="25">25 词（约 10 分钟）</option>
-            <option value="40">40 词（深度复习）</option>
+            <option value="40">40 次</option>
+            <option value="60">60 次</option>
+            <option value="100">100 次</option>
           </select>
         </div>
 
@@ -918,11 +942,19 @@
         </div>
 
         <div id="voice-settings"></div>
-        <div class="ac-flex">
-          <button class="ac-btn" id="cache-course" type="button">下载全部内置语音</button>
-          <span id="course-status" class="ac-muted" role="status">约 84 MB · 建议使用 Wi-Fi</span>
-        </div>
-        <p class="ac-muted">云同步与 JSON 备份包含单词、语法和精读进度。听力、写作草稿与模考记录只在本机保存，清除网站数据会丢失。</p>
+        <section class="cr-audio">
+          <label for="cr-pack">离线语音包</label>
+          <div class="ac-flex">
+            <select class="ac-btn" id="cr-pack"></select>
+            <select class="ac-btn" id="cr-part" aria-label="下载范围"></select>
+          </div>
+          <div class="ac-spread">
+            <span id="course-status" class="ac-muted" role="status"></span>
+            <button class="ac-btn" id="cache-course" type="button">下载语音</button>
+          </div>
+          <p class="ac-muted">播放时也会自动缓存。建议用 Wi-Fi 分批下载，保持应用在前台。重新下载会跳过已保存的音频。</p>
+        </section>
+        <p class="ac-muted">云同步与 JSON 备份包含单词、语法、精读和能力自评进度。听力、写作草稿与模考记录只在本机保存，清除网站数据会丢失。</p>
         <!-- Automatic Cloud Sync (Windows + iPhone + iPad) -->
         <div class="pt-3 border-t border-[var(--card-border)] space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -983,6 +1015,7 @@
         <div class="pt-3 border-t border-[var(--card-border)] space-y-2">
           <div class="flex items-center justify-between">
             <span class="font-medium text-xs">离线同步码 / 粘贴三端配置码</span>
+            <span class="text-xs">한틈 · v13</span>
             <span id="storage-env-badge" class="text-xs text-[var(--success)] font-medium">离线本地自动保存</span>
           </div>
           <p class="text-xs text-[var(--muted-foreground)]">免账号时可复制离线同步码（智能合并进度）；粘贴「三端配置码 (HANTEUM_CFG:)」可一键给 iPhone/iPad 配好云同步。</p>
@@ -1025,9 +1058,19 @@
 <script src="./writing.js"></script>
 <script src="./papers.js"></script>
 <script src="./exam.js"></script>
+<script src="./search-fold.js"></script>
+<script src="./course-lexicon.js"></script>
+<script src="./course-grammar.js"></script>
+<script src="./course-skills.js"></script>
+<script src="./course-topics.js"></script>
+<script src="./course-culture.js"></script>
+<script src="./curriculum.js"></script>
 <script src="./academy.js"></script>
 <script src="./daily-material.js"></script>
 <script src="./daily-readings.js"></script>
+<script src="./course-texts.js"></script>
+<script src="./course-forms.js"></script>
+<script src="./contexts.js"></script>
 <script src="./daily.js"></script>
 <script src="./daily-ui.js"></script>
 <script src="./speaking-data.js"></script>
@@ -1035,6 +1078,8 @@
 <script src="./pronunciation.js"></script>
 <script src="./recorder.js"></script>
 <script src="./speaking.js"></script>
+<script src="./course-ui.js"></script>
+<script src="./audio-packs.js"></script>
 <script>
 /* Standalone theme bootstrap: ONLY runs if opened outside Antigravity (e.g. phone Safari/Chrome) */
 (function ensureStandaloneTheme() {
@@ -1399,6 +1444,11 @@ const STAGE_META = {
 STAGE_META[9] = {name:'阶段 6 · TOPIK 5 高级', short:'S6 TOPIK 5', desc:'社会政策、统计与图表描述'};
 STAGE_META[10] = {name:'阶段 7 · TOPIK 6 冲刺', short:'S7 TOPIK 6', desc:'学术推理、评价与论证'};
 const STAGE_ORDER = [6, 7, 8, 1, 2, 3, 4, 5, 9, 10];
+STAGE_ORDER.forEach((n,i)=>{
+  const meta=STAGE_META[n];
+  meta.name='阶段 '+(i+1)+' · '+meta.name.split(' · ').at(-1);
+  meta.short=String(i+1).padStart(2,'0')+' '+meta.short.split(' ').slice(1).join(' ');
+});
 
 function hydrateRows(rows) {
   return rows.map(r => ({
@@ -1418,7 +1468,7 @@ const YONSEI1_RAW = [
   ['y1_003','먹다','[먹따]','verb','native',null,6,'regular',0,'吃；吃(药)；长(岁数)','食べる（たべる）','to eat','有收音+어요：먹어요 / 먹었어요。注意敬语用 드시다，长辈面前说 식사하셨어요?','아침마다 빵하고 우유를 먹어요.','먹어요','每天早上吃面包和牛奶。','毎朝パンと牛乳を食べます。'],
   ['y1_004','마시다','[마시다]','verb','native',null,6,'regular',0,'喝','飲む（のむ）','to drink','ㅣ+ㅓ缩略为ㅕ：마셔요 / 마셨어요。常搭配 커피/물/차를 마시다。','식사 후에 따뜻한 커피를 한 잔 마셔요.','마셔요','饭后喝一杯热咖啡。','食後に温かいコーヒーを1杯飲みます。'],
   ['y1_005','보다','[보다]','verb','native',null,6,'regular',0,'看；考(试)；买(菜)','見る（みる）','to see / watch / look','ㅗ+ㅏ→ㅘ：봐요 / 봤어요。延世1高频搭配：영화를 보다(看电影)、시험을 보다(考试)。','어제 저녁에 집에서 한국 드라마를 봤어요.','봤어요','昨晚在家看了韩剧。','昨日の夜、家で韓国ドラマを見ました。'],
-  ['y1_006','읽다','[익따]','verb','native',null,6,'regular',0,'读，阅读','読む（よむ）','to read','【双收音发音】ㄺ在辅音前读[ㄱ]：읽다[익따]/읽고[익꼬]；元音前连音读[ㄹㄱ]：읽어요[일거요]。','잠자기 전에 침대에서 책을 조금 읽어요.','읽어요','睡觉前在床上看一会儿书。','寝る前にベッドで本を少し読みます。'],
+  ['y1_006','읽다','[익따]','verb','native',null,6,'regular',0,'读，阅读','読む（よむ）','to read','【复合收音】一般在辅音前留 ㄱ，词干 ㄺ 在 ㄱ 前留 ㄹ：읽다[익따]/읽고[일꼬]；元音前连音读[ㄹㄱ]：읽어요[일거요]。','잠자기 전에 침대에서 책을 조금 읽어요.','읽어요','睡觉前在床上看一会儿书。','寝る前にベッドで本を少し読みます。'],
   ['y1_007','자다','[자다]','verb','native',null,6,'regular',0,'睡觉','寝る（ねる）','to sleep','ㅏ结尾同元音吸收：자요 / 잤어요。常说 잠을 자다(睡觉)、일찍 자다(早睡)。','어제는 너무 피곤해서 열 시에 잤어요.','잤어요','昨天太累了十点就睡了。','昨日はとても疲れて10時に寝ました。'],
   ['y1_008','일어나다','[이러나다]','verb','native',null,6,'regular',0,'起床；发生','起きる（おきる）','to wake up / get up','连音读[이러나다]！일어나요 / 일어났어요。早起：일찍 일어나다。','평일에는 보통 아침 일곱 시에 일어나요.','일어나요','工作日一般早上七点起床。','平日は普通朝7時に起きます。'],
   ['y1_009','만나다','[만나다]','verb','native',null,6,'regular',0,'见面，遇见','会う（あう）','to meet','及物动词接을/를：친구를 만나요（对比日语 友達に会う，韩语用을/를或하고/와）。','토요일에 명동에서 대학교 친구를 만나요.','만나요','周六在明洞见大学朋友。','土曜日に明洞で大学の友達に会います。'],
@@ -4175,6 +4225,7 @@ const VERB_PAIRS = [
 /* ============================================================================
  * 5. STATE, SM-2 SPACED REPETITION & DAILY QUOTA ENGINE
  * ============================================================================ */
+Curriculum.mount(BUILTIN_VOCAB,GRAMMAR_BANK,GRAMMAR_CLOZE);
 const GRAMMAR_PRACTICE=[...DailyContent.cloze,...GRAMMAR_CLOZE];
 const READING_LIBRARY=[...TOPIK_READING_BANK,...DailyContent.readings];
 TOPIK_BAND_META.daily={label:'分级短文',short:'短文理解',rubricKo:'다음을 읽고 물음에 답하십시오.',rubricZh:'阅读短文，回答问题。'};
@@ -4192,6 +4243,7 @@ function defaultSyncMeta() {
 function defaultState() {
   return {
     daily: {},
+    courseChecks: {},
     progress: {},        // { [id]: { status:'new'|'learning'|'known', reps:0, interval:0, ease:2.5, nextReview:0, starred:false, updatedAt:0 } }
     grammarDone: {},     // { [gid]: true }
     grammarMistakes: {}, // { [gid]: { count: 1, lastWrong: ts } }
@@ -4201,6 +4253,7 @@ function defaultState() {
     syncMeta: defaultSyncMeta(),
     settings: {
       dailyNew: 10,
+      wordTrack: 'path',
       dailyGoal: 15,
       dailyGrammar: 2,
       dailyReading: 1,
@@ -4208,7 +4261,7 @@ function defaultState() {
       ttsRate: 1.0,
       deskMode: false,
       showJaEx: true,
-      vocabView: 'table'
+      vocabView: typeof matchMedia==='function'&&matchMedia('(max-width:639px)').matches?'cards':'table'
     },
     stats: {
       lastDate: todayStr(),
@@ -4331,6 +4384,7 @@ function rolloverDailyStatsIfNeeded(st) {
   return true;
 }
 
+let compactStorage=false;
 let state = loadState();
 
 function loadState() {
@@ -4338,10 +4392,16 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('hanteum_kcc3a_state_v1') || (typeof window.__HANTEUM_NATIVE_STATE__ === 'string' && window.__HANTEUM_NATIVE_STATE__ ? window.__HANTEUM_NATIVE_STATE__ : null);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
+    if(parsed.progressFormat==='tuples1'){
+      compactStorage=true;
+      parsed.progress=restoreWordProgress(parsed.progress);
+      delete parsed.progressFormat;
+    }
     const merged = {
       ...defaultState(),
       ...parsed,
       daily: Daily.merge(Daily.migrate(parsed)),
+      courseChecks: Curriculum.mergeChecks(parsed.courseChecks),
       progress: parsed.progress || {},
       grammarDone: parsed.grammarDone || {},
       grammarMistakes: parsed.grammarMistakes || {},
@@ -4352,6 +4412,11 @@ function loadState() {
       settings: { ...defaultState().settings, ...(parsed.settings || {}) },
       stats: { ...defaultState().stats, ...(parsed.stats || {}) }
     };
+    if (parsed.settings&&!('wordTrack' in parsed.settings)&&!parsed.settings.path) {
+      const old=Curriculum.decks.get('legacy');
+      const former=STAGE_ORDER.find(s=>old.some(w=>w.stage===s&&merged.progress[w.id]?.status!=='known'))||10;
+      if(former!==STAGE_ORDER[0])merged.settings.startStage=former;
+    }
     rolloverDailyStatsIfNeeded(merged);
     return merged;
   } catch (e) {
@@ -4359,13 +4424,41 @@ function loadState() {
   }
 }
 
+// Keep the exported and cloud formats backward compatible. If a large
+// collection exhausts Web Storage, compact only this device's copy. Preserve
+// any extra fields from other versions without assuming their meaning.
+function compactWordProgress(progress) {
+  const keys=['status','reps','interval','ease','nextReview','starred','updatedAt'];
+  return Object.fromEntries(Object.entries(progress||{}).map(([id,p])=>{
+    if(!p||Object.keys(p).some(k=>!keys.includes(k)))return [id,p];
+    return [id,keys.map(k=>p[k]??null)];
+  }));
+}
+function restoreWordProgress(progress) {
+  const keys=['status','reps','interval','ease','nextReview','starred','updatedAt'];
+  return Object.fromEntries(Object.entries(progress||{}).map(([id,p])=>[id,Array.isArray(p)?
+    Object.fromEntries(keys.flatMap((k,i)=>p[i]==null?[]:[[k,p[i]]])):p]));
+}
 function persistLocalState(serialized) {
+  let saved=false;
+  if(!compactStorage){
+    try {localStorage.setItem(STORAGE_KEY,serialized);saved=true} catch {}
+  }
+  if(!saved){
+    try {
+      const local=JSON.parse(serialized);
+      local.progress=compactWordProgress(local.progress);
+      local.progressFormat='tuples1';
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(local));compactStorage=true;saved=true;
+    } catch {}
+  }
   try {
-    localStorage.setItem(STORAGE_KEY, serialized);
-    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.hanteumStorage) {
-      window.webkit.messageHandlers.hanteumStorage.postMessage(serialized);
-    }
-  } catch (e) {}
+    const native=window.webkit?.messageHandlers?.hanteumStorage;
+    if(native){native.postMessage(serialized);saved=true}
+  } catch {}
+  const warning=document.getElementById('cr-save-warning');
+  if(warning)warning.hidden=saved;
+  return saved;
 }
 
 function saveState(skipCloud = false) {
@@ -4515,10 +4608,10 @@ function mergeStates(local, remote) {
     }
   }
 
-  // 5. Custom words union by Korean headword
+  // 5. Keep dictionary senses separate while deduplicating freeform entries by headword.
   const cwMap = new Map();
   for (const w of [...(R.customWords || []), ...(L.customWords || [])]) {
-    if (w && w.ko) cwMap.set(w.ko, w);
+    if (w && w.ko) cwMap.set(w.ref?'dict:'+w.ref+'_'+(w.sense||0):'word:'+w.ko, w);
   }
 
   // 6. Stats merge (preserve highest counts on same day, or take latest day)
@@ -4558,6 +4651,7 @@ function mergeStates(local, remote) {
   return {
     progress,
     daily: Daily.merge(Daily.migrate(L),Daily.migrate(R)),
+    courseChecks: Curriculum.mergeChecks(L.courseChecks,R.courseChecks),
     grammarDone,
     grammarMistakes,
     readingDone,
@@ -4612,8 +4706,21 @@ async function pullRemoteState(cfg) {
     if (resp.status === 404) return null;
     if (!resp.ok) throw new Error(`GitHub API ${resp.status}`);
     const data = await resp.json();
-    const content = data?.files?.['hanteum_sync.json']?.content;
-    return content ? JSON.parse(content) : null;
+    const file=data?.files?.['hanteum_sync.json'];
+    if (!file)return null;
+    // GitHub inlines only the first part of larger Gists. Fetch the exact
+    // version without forwarding the token to a raw-content origin.
+    if(file.truncated){
+      const raw=new URL(file.raw_url);
+      const parts=raw.pathname.split('/');
+      if(raw.origin!=='https://gist.githubusercontent.com'||parts[2]!==cfg.gistId.trim()||parts[3]!=='raw'||parts.at(-1)!=='hanteum_sync.json')
+        throw new Error('云端大文件地址无效，已保留本机进度。');
+      const full=await fetch(raw.href,{credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
+      if(!full.ok)throw new Error('读取完整云端记录失败，请联网重试。');
+      return await full.json();
+    }
+    if(!file.content)throw new Error('云端记录为空，未覆盖进度。');
+    return JSON.parse(file.content);
   }
   if (cfg.provider === 'supabase') {
     const base = cfg.sbUrl.trim().replace(/\/+$/, '');
@@ -4639,7 +4746,7 @@ async function pushRemoteState(cfg, st) {
       'Content-Type': 'application/json'
     };
     const body = JSON.stringify({
-      description: '한틈韩语 三端学习进度私密同步 (Win/iPhone/iPad)',
+      description: '한틈韩语 三端学习进度同步 (Win/iPhone/iPad)',
       public: false,
       files: { 'hanteum_sync.json': { content: payloadStr } }
     });
@@ -4695,6 +4802,7 @@ function stateSyncDigest(st) {
   const sm = st.syncMeta || {};
   return canonicalJSON({
     daily: st.daily || {},
+    courseChecks: st.courseChecks || {},
     progress: st.progress || {},
     grammarDone: st.grammarDone || {},
     grammarMistakes: st.grammarMistakes || {},
@@ -4782,11 +4890,12 @@ function scheduleCloudPush() {
 }
 
 function allWords() {
-  return [...BUILTIN_VOCAB, ...(state.customWords || [])];
+  return state.customWords?.length ? BUILTIN_VOCAB.concat(state.customWords) : BUILTIN_VOCAB;
 }
 
+const UNSEEN_WORD = Object.freeze({status:'new',reps:0,interval:0,ease:2.5,nextReview:0,starred:false});
 function getProg(id) {
-  return state.progress[id] || { status: 'new', reps: 0, interval: 0, ease: 2.5, nextReview: 0, starred: false };
+  return state.progress[id] || UNSEEN_WORD;
 }
 
 function toggleStar(id) {
@@ -4872,11 +4981,17 @@ function esc(s) {
 }
 function posLabel(pos) { return { verb:'动词', adj:'形容词', noun:'名词', adv:'副词' }[pos] || pos; }
 function stageBadge(w) {
+  if(w.entry)return `<span class="px-2 py-0.5 rounded-md text-xs badge-stage">${Curriculum.label(w)}</span>`;
   if (w.isCustom) return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium badge-stage">自建词包</span>`;
   const m = STAGE_META[w.stage];
   return m ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium badge-stage">${m.short}</span>` : '';
 }
 function originBadge(w) {
+  if(w.entry&&!w.legacy){
+    if(w.origin==='other')return '';
+    const label={hanja:'汉字词',loan:'外来词',mixed:'混合词',native:'固有词'}[w.origin];
+    return label?`<span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${label}${w.hanja?' · '+esc(w.hanja):''}</span>`:'';
+  }
   if (w.origin === 'hanja') {
     const h = w.hanja ? ` · ${esc(w.hanja)}` : '';
     return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium badge-hanja">汉字词${h}</span>`;
@@ -4897,6 +5012,7 @@ function highlightExample(exKo, highlight) {
 }
 
 function renderConjugationBlock(w, expanded = false) {
+  if (w.entry&&!w.legacy) return CourseUI.dictionaryDetails(w);
   if (w.pos === 'verb' || w.pos === 'adj') {
     const c = conjugate(w.ko, w.pos, w.rule);
     if (!c) return '';
@@ -5016,6 +5132,7 @@ function renderConjugationBlock(w, expanded = false) {
 }
 
 function renderMultilingualGrid(w) {
+  if(!w.ja&&!w.en)return `<div class="cr-evidence"><b>${esc(w.zh)}</b></div>`;
   return `
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
       <div class="p-3 rounded-lg surface-subtle border border-[var(--card-border)]">
@@ -5038,6 +5155,7 @@ function renderMultilingualGrid(w) {
 }
 
 function renderExampleBox(w) {
+  if(w.entry&&!w.legacy)return CourseUI.usage(w);
   if (!w.exKo) return '';
   return `
     <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1.5">
@@ -5052,6 +5170,7 @@ function renderExampleBox(w) {
       <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">${esc(w.exZh)}</p>
       ${(state.settings.showJaEx && w.exJa) ? `<p class="text-xs text-[var(--muted-foreground)] opacity-85">🇯🇵 ${esc(w.exJa)}</p>` : ''}
     </div>
+    ${w.entry?CourseUI.dictionaryDetails(w,true):''}
   `;
 }
 
@@ -5103,11 +5222,10 @@ document.getElementById('flashcard-stage').addEventListener('click', e=>{
 
 function renderStageRoadmap() {
   const bar = document.getElementById('stage-roadmap-bar');
-  const words = allWords();
   const activeDeck = document.getElementById('study-deck-select').value;
 
   bar.innerHTML = STAGE_ORDER.map(st => {
-    const sw = words.filter(w => w.stage === st);
+    const sw = Curriculum.stageMap.get(st);
     const known = sw.filter(w => getProg(w.id).status === 'known').length;
     const learning = sw.filter(w => getProg(w.id).status === 'learning').length;
     const pct = sw.length ? Math.round((known / sw.length) * 100) : 0;
@@ -5156,12 +5274,10 @@ function buildStudyQueue(reshuffle = false, opts = {}) {
 
     const quota = Math.max(0, (state.settings.dailyNew || 10) + (state.stats.extraNewToday || 0) - (state.stats.todayNewCount || 0));
     const priority = Academy.stage();
-    const unseen = words.filter(w => getProg(w.id).status === 'new')
-      .sort((a,b) => Number(b.stage === priority) - Number(a.stage === priority)).slice(0, quota);
+    const unseen = Curriculum.newWords(priority,quota,state.customWords);
     list = [...due, ...unseen];
-  } else if (mode.startsWith('stage')) {
-    const st = Number(mode.replace('stage', ''));
-    const sw = words.filter(w => w.stage === st);
+  } else if (mode.startsWith('stage') || Curriculum.decks.has(mode) || mode==='filtered') {
+    const sw = mode==='filtered'?getFilteredVocab():(Curriculum.decks.get(mode)||Curriculum.stageMap.get(+mode.slice(5))||[]);
     const due = sw.filter(w => isDue(getProg(w.id)));
     const fresh = sw.filter(w => getProg(w.id).status === 'new');
     const rest = sw.filter(w => { const p = getProg(w.id); return p.status !== 'new' && !isDue(p); });
@@ -5245,9 +5361,9 @@ function renderFlashcard() {
 
   const w = studyQueue[studyIndex];
   const p = getProg(w.id);
-  if (activeTab === 'study' && state.settings.audioEnabled && !cardRevealed && !cardHintLevel) speakKorean(w.ko);
-  const statusMap = { new:'新词', learning:'复习中', known:`已掌握 (间隔${p.interval || 1}天)` };
-  const isVerbAdj = w.pos === 'verb' || w.pos === 'adj';
+  if (activeTab === 'study' && state.settings.audioEnabled && !cardRevealed && !cardHintLevel) speakKorean(Curriculum.audio(w));
+  const statusMap = { new:'新词', learning:'复习中', known:`记得 (间隔${p.interval || 1}天)` };
+  const isVerbAdj = Curriculum.canInflect(w);
   const conjQuick = isVerbAdj ? conjugate(w.ko, w.pos, w.rule) : null;
 
   const plan=Daily.today();
@@ -5259,7 +5375,7 @@ function renderFlashcard() {
           <span class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">${mode==='daily_srs'?`余 ${studyQueue.length} 张`:`${studyIndex + 1} / ${studyQueue.length}`}</span>
           <span class="text-[var(--border)]">·</span>
           ${stageBadge(w)}
-          <span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${posLabel(w.pos)}</span>
+          <span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${esc(Curriculum.posLabel(w))}</span>
           ${originBadge(w)}
         </div>
         <div class="flex items-center gap-2">
@@ -5274,14 +5390,14 @@ function renderFlashcard() {
 
       <div class="px-4 sm:px-6 py-6 sm:py-7 text-center space-y-3">
         <div class="flex items-center justify-center gap-2.5 flex-wrap">
-          <h2 class="text-3xl sm:text-4xl font-bold tracking-tight ${w.ko.length>5?'wd-long':''}" lang="ko" aria-live="polite">${esc(w.ko)}</h2>
-          ${Speaking.link(w.ko, cardRevealed ? w.zh : '', w.pron)}
+          <h2 class="text-3xl sm:text-4xl font-bold tracking-tight ${w.ko.length>16?'wd-long cr-proverb':w.ko.length>5?'wd-long':''}" lang="ko" aria-live="polite">${esc(w.ko)}</h2>
+          ${Speaking.link(Curriculum.audio(w), cardRevealed ? w.zh : '', w.pron)}
           <button id="btn-card-speak" type="button" title="朗读韩语发音 (S)"
             class="w-8 h-8 rounded-full bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center justify-center text-xs transition-colors">
             ▶
           </button>
         </div>
-        ${w.pron ? `<div class="text-xs sm:text-sm font-mono text-[var(--muted-foreground)]">实际读音 ${esc(w.pron)}</div>` : ''}
+        <div class="cr-card-cue" lang="ko">${w.pron ? `<span>${esc(w.pron)}</span>` : ''}${Curriculum.cue(w)?`<span>${esc(Curriculum.cue(w))}</span>`:''}</div>
 
         ${!cardRevealed ? `
           <div class="wd-actions max-w-md mx-auto">
@@ -5294,7 +5410,7 @@ function renderFlashcard() {
             </button>
             <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
               ${w.hanja ? `<button type="button" id="btn-hint-1" class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]">提示汉字</button>` : ''}
-              <button type="button" id="btn-hint-2" class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]">提示日语联想</button>
+              ${w.ja ? `<button type="button" id="btn-hint-2"  class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]">提示日语联想</button>`:''}
               ${conjQuick ? `<button type="button" id="btn-hint-3" class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]">偷看 아/어요</button>` : ''}
             </div>
             <div id="card-hint-box" class="text-xs text-[var(--muted-foreground)] min-h-[1.25rem]">
@@ -5350,7 +5466,7 @@ function renderFlashcard() {
 
       <div class="px-4 sm:px-6 py-2.5 bg-[var(--content)] border-t border-[var(--card-border)] flex items-center justify-between text-xs">
         <button id="btn-prev-card" type="button" class="px-2.5 py-1 rounded-md hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">← 上一个</button>
-        <span class="text-[var(--muted-foreground)]">${STAGE_META[w.stage]?.name || '自建词包'}</span>
+        <span class="text-[var(--muted-foreground)]">${Curriculum.decks.has(mode)?Curriculum.labels[mode]:STAGE_META[w.stage]?.name || (w.entry?Curriculum.label(w):'自建词包')}</span>
         <button id="btn-next-card" type="button" class="px-2.5 py-1 rounded-md hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">下一个 →</button>
       </div>
     </article>
@@ -5358,7 +5474,7 @@ function renderFlashcard() {
     ${achieved?`<div class="ac-sheet ac-spread wd-quota"><b>已达今日刷词目标 · 余下可加练</b>${DailyUI.nextButton('study')}</div>`:''}
   `;
 
-  document.getElementById('btn-card-speak')?.addEventListener('click', () => speakKorean(w.ko, true));
+  document.getElementById('btn-card-speak')?.addEventListener('click', () => speakKorean(Curriculum.audio(w), true));
   document.getElementById('btn-card-star')?.addEventListener('click', () => { studySessionTouched = true; toggleStar(w.id); renderFlashcard(); });
   document.getElementById('btn-reveal-card')?.addEventListener('click', () => { studySessionTouched = true; cardRevealed = true; renderFlashcard(); });
   document.getElementById('btn-hint-1')?.addEventListener('click', () => { studySessionTouched = true; cardHintLevel = 1; renderFlashcard(); });
@@ -5416,6 +5532,7 @@ function applyGrammarToWord(g, dictForm, pos) {
   return '';
 }
 
+let grammarLimit=20, lastGrammarFilter='';
 function renderGrammarList() {
   if (document.querySelector('#panel-grammar .dy-library').hidden) return;
   const q = (document.getElementById('grammar-search').value || '').trim().toLowerCase();
@@ -5423,6 +5540,8 @@ function renderGrammarList() {
   const mFilter = document.getElementById('grammar-mastery').value;
   const demoWord = (document.getElementById('grammar-demo-verb').value || '').trim();
   const demoPos = document.getElementById('grammar-demo-pos').value;
+  const filterKey=JSON.stringify([q,cat,mFilter]);
+  if(lastGrammarFilter!==filterKey){lastGrammarFilter=filterKey;grammarLimit=20;}
   const mistakesMap = state.grammarMistakes || {};
 
   const chip = document.getElementById('btn-grammar-mistake-chip');
@@ -5439,8 +5558,9 @@ function renderGrammarList() {
     if (mFilter === 'todo' && done) return false;
     if (mFilter === 'mistakes' && !mistake) return false;
     if (q) {
-      const hay = [g.pattern, g.zh, g.ja, g.en, g.attach, g.compare, g.level, ...(g.examples || []).map(e => e.ko + ' ' + e.zh)].join(' ').toLowerCase();
-      if (!hay.includes(q)) return false;
+      if (q.startsWith('#'))return g.id===q.slice(1)||String(g.no||'')===q.slice(1);
+      const hay = [g.id, g.pattern, g.zh, g.ja, g.en, g.attach, g.compare, g.level, g.source?.[2], g.source?.[3], ...(g.examples || []).map(e => e.ko + ' ' + e.zh)].join(' ').toLowerCase();
+      if (!hay.includes(q)&&!foldChinese(hay).includes(foldChinese(q))) return false;
     }
     return true;
   });
@@ -5465,10 +5585,10 @@ function renderGrammarList() {
 
   const catLabels = { topik5:'TOPIK 5', topik6:'TOPIK 6', yonsei1:'延世1打底', sejong2:'世宗2A/2B', yonsei2:'延世2高频', indirect:'间接引语', reason:'原因/条件', contrast:'转折/对比', time:'时间/顺序', attitude:'推测/态度' };
 
-  container.innerHTML = list.map(g => {
+  container.innerHTML = list.slice(0,grammarLimit).map(g => {
     const done = !!state.grammarDone[g.id];
     const mistake = mistakesMap[g.id];
-    const liveForm = applyGrammarToWord(g, demoWord, demoPos);
+    const liveForm = g.grade?'':applyGrammarToWord(g, demoWord, demoPos);
     return `
       <article class="bg-[var(--card)] border ${mistake ? 'border-[var(--error)]/40' : 'border-[var(--border)]'} rounded-xl p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-start justify-between gap-2">
@@ -5476,7 +5596,7 @@ function renderGrammarList() {
             <div class="flex flex-wrap items-center gap-2">
               <h3 class="text-lg sm:text-xl font-bold tracking-tight">${esc(g.pattern)}</h3>
               <span class="px-2 py-0.5 rounded-md text-xs font-medium badge-stage">${esc(g.level)}</span>
-              <span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${catLabels[g.cat] || g.cat}</span>
+              <span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${g.grade?'分级 #'+g.no:catLabels[g.cat] || g.cat}</span>
               ${mistake ? `<span class="px-2 py-0.5 rounded-md text-xs font-medium badge-trap">⚠️ 错 ${mistake.count} 次</span>` : ''}
             </div>
             <div class="text-sm font-medium">${esc(g.zh)}</div>
@@ -5493,7 +5613,10 @@ function renderGrammarList() {
           </div>
         </div>
 
-        <!-- Four-Language Parallel -->
+        ${g.grade?`<div class="ac-spread cr-source-line">
+          <span>国立国语院 · 表列 <strong lang="ko">${esc(g.source[2])}</strong></span>
+          <button class="ac-btn" data-cr-practice="${g.id}" type="button">练这两句</button>
+        </div>`:`
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
           <div class="p-2.5 rounded-lg surface-subtle border border-[var(--card-border)]">
             <span class="text-[var(--muted-foreground)] block">🇯🇵 日语精准镜像</span>
@@ -5509,6 +5632,7 @@ function renderGrammarList() {
           </div>
         </div>
 
+        `}
         <!-- Attachment Rules + Compare -->
         <div class="space-y-1.5 text-xs sm:text-sm">
           <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
@@ -5517,7 +5641,7 @@ function renderGrammarList() {
           </div>
           ${g.compare ? `
             <div class="p-2.5 rounded-lg surface-warn text-xs leading-relaxed">
-              <span class="font-semibold mr-1">易混辨析：</span>${esc(g.compare)}
+              <span class="font-semibold mr-1">${g.grade?'':'易混辨析：'}</span>${esc(g.compare)}
             </div>
           ` : ''}
         </div>
@@ -5540,6 +5664,13 @@ function renderGrammarList() {
     `;
   }).join('');
 
+  if(grammarLimit<list.length){
+    const more=document.createElement('button');
+    more.className='ac-btn cr-more';
+    more.textContent='继续显示 · '+(list.length-grammarLimit)+' 条未展开';
+    more.onclick=()=>{grammarLimit+=20;renderGrammarList()};
+    container.append(more);
+  }
   container.querySelectorAll('[data-gdone]').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.gdone;
@@ -5646,74 +5777,13 @@ function renderTopikVisual(item) {
   return `<div class="topik-box text-sm sm:text-base leading-8">${formatTopikPassage(item.passage)}</div>`;
 }
 
-function renderReadingVocabChips(vocabList) {
-  if (!vocabList || !vocabList.length) return '';
-  const words = allWords();
-  return vocabList.map(v => {
-    const found = words.find(w => w.ko === v.ko);
-    if (found) {
-      return `
-        <button type="button" onclick="openWordDetail('${esc(found.id)}')"
-          class="text-left px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors text-xs space-y-0.5">
-          <div class="flex items-center gap-1.5">
-            <strong class="text-sm text-[var(--foreground)]">${esc(v.ko)}</strong>
-            ${v.hanja ? `<span class="text-[var(--muted-foreground)]">(${esc(v.hanja)})</span>` : ''}
-            <span class="text-[var(--primary)]">词库变形 ↗</span>
-          </div>
-          <div class="text-[var(--muted-foreground)]">${esc(v.zh)} · 🇯🇵 ${esc(v.ja)}</div>
-        </button>
-      `;
-    }
-    return `
-      <div class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs flex items-start justify-between gap-2">
-        <div class="space-y-0.5">
-          <div class="flex items-center gap-1.5">
-            <strong class="text-sm text-[var(--foreground)]">${esc(v.ko)}</strong>
-            ${v.hanja ? `<span class="text-[var(--muted-foreground)]">(${esc(v.hanja)})</span>` : ''}
-          </div>
-          <div class="text-[var(--muted-foreground)]">${esc(v.zh)} · 🇯🇵 ${esc(v.ja)}</div>
-        </div>
-        <button type="button"
-          data-add-rvocab-ko="${esc(v.ko)}"
-          data-add-rvocab-zh="${esc(v.zh)}"
-          data-add-rvocab-ja="${esc(v.ja)}"
-          data-add-rvocab-hanja="${esc(v.hanja || '')}"
-          class="shrink-0 px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-medium">
-          + 词库
-        </button>
-      </div>
-    `;
-  }).join('');
-}
-
-function addReadingVocabWord(ko, zh, ja, hanja) {
-  if (!ko) return;
-  const existing = allWords().find(w => w.ko === ko);
-  if (existing) { openWordDetail(existing.id); return; }
-  const isPred = ko.endsWith('다') && ko.length >= 2;
-  const pos = isPred ? 'verb' : 'noun';
-  const rule = isPred ? detectRule(ko) : 'noun';
-  const origin = hanja ? 'hanja' : 'native';
-  state.customWords.unshift({
-    id: 'read_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-    ko, pron: '', pos, origin, hanja: hanja || null, stage: 0, rule, trapRegular: false,
-    zh, ja: ja || '—', en: '—',
-    bridge: `${hanja ? `汉字词「${hanja}」· ` : ''}从 TOPIK II 阅读一键收入`,
-    exKo: '', exHighlight: '', exZh: '', exJa: '', collocations: [], isCustom: true
-  });
-  saveState();
-  updateHeaderStats();
-  showTinyNotice(`已将「${ko}」加入四语词库（自动生成变形）`);
-  if (activeTab === 'reading') renderReadingTab();
-}
-
-function jumpToReading(rid) {
+function jumpToReading(rid, grade) {
   const found = READING_LIBRARY.find(x => x.id === rid);
   if (!found) return;
   switchTab('reading','library');
   document.getElementById('reading-search').value = '';
   document.getElementById('reading-band').value = 'all';
-  document.getElementById('reading-level').value = 'all';
+  document.getElementById('reading-level').value = grade?'n'+grade:'all';
   document.getElementById('reading-status').value = 'all';
   activeReadingId = rid;
   renderReadingTab();
@@ -5729,19 +5799,18 @@ function getFilteredReadingList() {
   const mistakeMap = state.readingMistakes || {};
 
   const list = READING_LIBRARY.filter(r => {
-    if (band !== 'all' && r.band !== band) return false;
-    if (level !== 'all' && r.level !== level) return false;
+    if(!Contexts.isMatch(r,band,level))return false;
     if (status === 'done' && !doneMap[r.id]?.correct) return false;
     if (status === 'todo' && doneMap[r.id]?.correct) return false;
     if (status === 'mistakes' && !mistakeMap[r.id]) return false;
     if (q) {
       const hay = [
-        r.id, r.qRange, r.title, r.level, r.passage, r.zh, r.ja,
+        r.id, r.qRange, r.title, r.kind, r.level, r.passage, r.zh, r.ja,
         TOPIK_BAND_META[r.band]?.label || '',
         ...(r.vocab || []).map(v => `${v.ko} ${v.zh} ${v.ja}`),
         ...(r.questions || []).map(qq => qq.promptKo + ' ' + qq.options.join(' '))
       ].join(' ').toLowerCase();
-      if (!hay.includes(q)) return false;
+      if (!hay.includes(q)&&!foldChinese(hay).includes(foldChinese(q))) return false;
     }
     return true;
   });
@@ -5781,7 +5850,7 @@ function renderReadingTab() {
           <div class="text-sm font-medium">阅读错题本目前是空的</div>
           <p class="text-xs text-[var(--muted-foreground)] max-w-md mx-auto">在「阅读」或「专项练习 → TOPIK阅读模拟题」中做错的阅读题会自动收入这里，也可以手动点击文章右上角的「+ 错题本」。</p>
         </div>`
-      : `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-sm text-[var(--muted-foreground)]">没有匹配的 TOPIK 阅读文章。</div>`;
+      : `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-sm text-[var(--muted-foreground)]">没有匹配的阅读文章。</div>`;
     return;
   }
 
@@ -5802,7 +5871,7 @@ function renderReadingTab() {
       <button type="button" data-pick-read="${esc(r.id)}"
         class="shrink-0 px-2.5 py-1.5 rounded-lg border text-xs transition-colors flex items-center gap-1.5 ${isAct ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold' : 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]'}">
         <span class="tabular-nums opacity-80">${esc(r.qRange)}</span>
-        <span>${esc(r.title)}</span>
+        <span>${examMode?'第 '+(i+1)+' 篇':esc(r.title)}</span>
         ${isErr ? `<span class="${isAct ? 'opacity-90' : 'text-[var(--error)]'}">⚠️</span>` : (isOk ? `<span class="${isAct ? 'opacity-90' : 'text-[var(--success)]'}">✓</span>` : '')}
       </button>
     `;
@@ -5827,7 +5896,7 @@ function renderReadingTab() {
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="px-2 py-0.5 rounded-md text-xs font-semibold badge-stage">${esc(bandInfo.label)}</span>
           <span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${esc(item.level)}</span>
-          <span class="text-xs font-medium text-[var(--muted-foreground)]">${esc(item.title)}</span>
+          <span class="text-xs font-medium text-[var(--muted-foreground)]">${examMode&&!showStudy?'':esc(item.title)}</span>
           ${mistake ? `<span class="px-2 py-0.5 rounded-md text-xs font-medium badge-trap">⚠️ 错 ${mistake.count} 次</span>` : ''}
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
@@ -5841,7 +5910,7 @@ function renderReadingTab() {
         </div>
       </div>
 
-      <!-- Authentic TOPIK Rubric -->
+      ${examMode&&!showStudy?'':Contexts.caption(item)}
       <div class="space-y-1">
         <div class="text-sm sm:text-base font-bold tracking-tight">${esc(item.rubricKo || bandInfo.rubricKo)}</div>
         ${!examMode ? `<div class="text-xs text-[var(--muted-foreground)]">${esc(bandInfo.rubricZh)}</div>` : ''}
@@ -5917,13 +5986,14 @@ function renderReadingTab() {
 
           ${(item.vocab && item.vocab.length) ? `
             <div class="space-y-2">
-              <div class="text-xs font-semibold text-[var(--muted-foreground)]">本文高频词汇（词库已有词可直看 14 种变形，新词可一键收入四语词库）</div>
+              <div class="text-xs font-semibold text-[var(--muted-foreground)]">本文重点词 · 点开查本文义、听读和收藏</div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                ${renderReadingVocabChips(item.vocab)}
+                ${Contexts.chips(item.vocab)}
               </div>
             </div>
           ` : ''}
 
+          ${Contexts.forms(item)}
           ${linkedGrammars.length ? `
             <div class="space-y-1.5">
               <div class="text-xs font-semibold text-[var(--muted-foreground)]">本文核心语法（点击直达语法手册）</div>
@@ -5955,12 +6025,6 @@ function renderReadingTab() {
         if (!allOk) showTinyNotice('有错题，已自动加入阅读错题本');
       }
       renderReadingTab();
-    });
-  });
-
-  stage.querySelectorAll('[data-add-rvocab-ko]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      addReadingVocabWord(btn.dataset.addRvocabKo, btn.dataset.addRvocabZh, btn.dataset.addRvocabJa, btn.dataset.addRvocabHanja);
     });
   });
 
@@ -5996,7 +6060,7 @@ function renderReadingTab() {
 }
 
 /* ============================================================================
- * 10. TAB 4: 600+ VOCABULARY BANK (PAGINATED FOR INSTANT SNAPPY RENDER)
+ * 10. TAB 4: GRADED VOCABULARY BANK (PAGINATED FOR INSTANT SNAPPY RENDER)
  * ============================================================================ */
 let vocabPage = 1;
 const VOCAB_PAGE_SIZE = 40;
@@ -6004,13 +6068,17 @@ const VOCAB_PAGE_SIZE = 40;
 function getFilteredVocab() {
   const q = (document.getElementById('vocab-search').value || '').trim().toLowerCase();
   const stage = document.getElementById('filter-stage').value;
+  const topic = document.getElementById('filter-topic').value;
   const origin = document.getElementById('filter-origin').value;
   const pos = document.getElementById('filter-pos').value;
   const rule = document.getElementById('filter-rule').value;
   const status = document.getElementById('filter-status').value;
 
-  return allWords().filter(w => {
-    if (stage !== 'all') {
+  const list = allWords().filter(w => {
+    if (topic!=='all' && w.entry?.[10]!==topic) return false;
+    if (Curriculum.decks.has(stage)) {
+      if(!Curriculum.belongs(w,stage))return false;
+    } else if (stage !== 'all') {
       if (stage === 'custom') { if (!w.isCustom) return false; }
       else if (String(w.stage) !== stage) return false;
     }
@@ -6029,19 +6097,17 @@ function getFilteredVocab() {
     if (status === 'learning' && p.status !== 'learning') return false;
     if (status === 'known' && p.status !== 'known') return false;
 
-    if (q) {
-      const c = (w.pos === 'verb' || w.pos === 'adj') ? conjugate(w.ko, w.pos, w.rule) : null;
-      const hay = [w.ko, w.hanja, w.zh, w.ja, w.en, w.bridge, c?.present, c?.past, c?.modPresent]
-        .filter(Boolean).join(' ').toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
     return true;
   });
+  return q ? CourseUI.searchWords(q,list) : list;
 }
 
 function renderVocabList(resetPage = false) {
   if (resetPage) vocabPage = 1;
   const list = getFilteredVocab();
+  const start=document.getElementById('cr-study-filtered');
+  start.disabled=!list.length;
+  start.textContent='练习筛选结果 · '+list.length;
   const totalPages = Math.max(1, Math.ceil(list.length / VOCAB_PAGE_SIZE));
   if (vocabPage > totalPages) vocabPage = totalPages;
   const pageItems = list.slice((vocabPage - 1) * VOCAB_PAGE_SIZE, vocabPage * VOCAB_PAGE_SIZE);
@@ -6071,16 +6137,16 @@ function renderVocabList(resetPage = false) {
                 <th class="py-2.5 px-3 font-medium">韩语 · 阶段</th>
                 <th class="py-2.5 px-3 font-medium">词源 / 汉字</th>
                 <th class="py-2.5 px-3 font-medium">中 · 日 · 英</th>
-                <th class="py-2.5 px-3 font-medium">核心变形 (아/어요 · 过去 · 定语)</th>
+                <th class="py-2.5 px-3 font-medium">活用 / 搭配</th>
                 <th class="py-2.5 px-2 font-medium text-right">操作</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-[var(--card-border)]">
               ${pageItems.map(w => {
                 const p = getProg(w.id);
-                const isVA = w.pos === 'verb' || w.pos === 'adj';
+                const isVA = Curriculum.canInflect(w);
                 const c = isVA ? conjugate(w.ko, w.pos, w.rule) : null;
-                const n = w.pos === 'noun' ? conjugateNoun(w.ko) : null;
+                const n = w.pos === 'noun' && (!w.entry||w.legacy) ? conjugateNoun(w.ko) : null;
                 let conjCell = '';
                 if (c) {
                   conjCell = `
@@ -6091,17 +6157,17 @@ function renderVocabList(resetPage = false) {
                 } else if (n) {
                   conjCell = `<div class="text-xs text-[var(--muted-foreground)]">${esc(n.topic)} / ${esc(n.object)} / <strong class="text-[var(--foreground)]">${esc(n.direction)}</strong></div>`;
                 } else {
-                  conjCell = `<div class="text-xs text-[var(--muted-foreground)]">${esc((w.collocations || [])[0] || '副词搭配')}</div>`;
+                  conjCell = `<div class="text-xs text-[var(--muted-foreground)]">${esc(w.entry?.[17]?.slice(0,3).join(' · ') || w.collocations?.[0] || w.entry?.[13] || '—')}</div>`;
                 }
                 return `
                   <tr class="hover:bg-[var(--content)] cursor-pointer transition-colors" data-open-id="${esc(w.id)}">
                     <td class="py-2.5 px-3 align-top whitespace-nowrap">
                       <div class="font-semibold text-sm flex items-center gap-1.5">
                         <span>${esc(w.ko)}</span>
-                        <span class="text-xs font-normal text-[var(--muted-foreground)]">${posLabel(w.pos)}</span>
+                        <span class="text-xs font-normal text-[var(--muted-foreground)]">${esc(Curriculum.posLabel(w))}</span>
                       </div>
                       <div class="flex items-center gap-1.5 mt-0.5">
-                        <span class="text-xs text-[var(--muted-foreground)]">${w.isCustom ? '自建' : (STAGE_META[w.stage]?.short || '')}</span>
+                        <span class="text-xs text-[var(--muted-foreground)]">${w.isCustom ? '自建' : w.entry?Curriculum.label(w):STAGE_META[w.stage]?.short||''}</span>
                         ${w.pron ? `<span class="text-xs font-mono text-[var(--muted-foreground)]">${esc(w.pron)}</span>` : ''}
                       </div>
                     </td>
@@ -6113,7 +6179,7 @@ function renderVocabList(resetPage = false) {
                     <td class="py-2.5 px-3 align-top min-w-[180px]">${conjCell}</td>
                     <td class="py-2.5 px-2 align-top text-right whitespace-nowrap">
                       <button type="button" data-star-id="${esc(w.id)}" class="p-1 text-sm ${p.starred ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}" title="收藏">${p.starred ? '★' : '☆'}</button>
-                      <button type="button" data-speak="${esc(w.ko)}" class="p-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="朗读">▶</button>
+                      <button type="button" data-speak="${esc(Curriculum.audio(w))}" class="p-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="朗读">▶</button>
                     </td>
                   </tr>`;
               }).join('')}
@@ -6126,7 +6192,7 @@ function renderVocabList(resetPage = false) {
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         ${pageItems.map(w => {
           const p = getProg(w.id);
-          const isVA = w.pos === 'verb' || w.pos === 'adj';
+          const isVA = Curriculum.canInflect(w);
           const c = isVA ? conjugate(w.ko, w.pos, w.rule) : null;
           return `
             <div class="bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] rounded-xl p-4 space-y-2.5 cursor-pointer transition-colors" data-open-id="${esc(w.id)}">
@@ -6138,13 +6204,13 @@ function renderVocabList(resetPage = false) {
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5 mt-1">
                     ${stageBadge(w)}
-                    <span class="px-1.5 py-0.5 rounded text-xs badge-neutral">${posLabel(w.pos)}</span>
+                    <span class="px-1.5 py-0.5 rounded text-xs badge-neutral">${esc(Curriculum.posLabel(w))}</span>
                     ${originBadge(w)}
                     ${(isVA && (w.trapRegular || w.rule !== 'regular')) ? ruleBadge(w) : ''}
                   </div>
                 </div>
                 <div class="flex items-center gap-1">
-                  <button type="button" data-speak="${esc(w.ko)}" class="px-2 py-1 rounded-md bg-[var(--secondary)] text-xs">▶</button>
+                  <button type="button" data-speak="${esc(Curriculum.audio(w))}" class="px-2 py-1 rounded-md bg-[var(--secondary)] text-xs">▶</button>
                   <button type="button" data-star-id="${esc(w.id)}" class="px-2 py-1 rounded-md bg-[var(--secondary)] text-xs ${p.starred ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)]'}">${p.starred ? '★' : '☆'}</button>
                 </div>
               </div>
@@ -6179,8 +6245,8 @@ function renderVocabList(resetPage = false) {
   });
 }
 
-function openWordDetail(id) {
-  const w = allWords().find(x => x.id === id);
+function openWordDetail(id, meaning) {
+  const w = Curriculum.byId.get(id)||state.customWords.find(x => x.id === id);
   if (!w) return;
   const p = getProg(w.id);
   const modal = document.getElementById('modal-detail');
@@ -6193,16 +6259,16 @@ function openWordDetail(id) {
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h3 class="text-2xl font-bold">${esc(w.ko)}</h3>
-            <button type="button" data-speak="${esc(w.ko)}" class="px-2 py-0.5 rounded-md bg-[var(--secondary)] border border-[var(--border)] text-xs">▶ 朗读</button>
+            <button type="button" data-speak="${esc(Curriculum.audio(w))}" class="px-2 py-0.5 rounded-md bg-[var(--secondary)] border border-[var(--border)] text-xs">▶ 朗读</button>
             ${w.pron ? `<span class="text-xs font-mono text-[var(--muted-foreground)]">${esc(w.pron)}</span>` : ''}
-            ${Speaking.link(w.ko,w.zh,w.pron)}
-            <a class="ac-link" href="${KoreanAudio.dictionaryUrl(w.ko)}" target="_blank" rel="noopener noreferrer">国立国语院词典 ↗</a>
+            ${Speaking.link(Curriculum.audio(w),w.zh,w.pron)}
+            <a class="ac-link" href="${Curriculum.dictionary(w)}" target="_blank" rel="noopener noreferrer">国立国语院词典 ↗</a>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
             ${stageBadge(w)}
-            <span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${posLabel(w.pos)}</span>
+            <span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${esc(Curriculum.posLabel(w))}</span>
             ${originBadge(w)}
-            ${(w.pos === 'verb' || w.pos === 'adj') ? ruleBadge(w) : ''}
+            ${Curriculum.canInflect(w) ? ruleBadge(w) : ''}
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -6211,6 +6277,7 @@ function openWordDetail(id) {
         </div>
       </div>
 
+      ${Contexts.related(w,meaning)}
       ${renderMultilingualGrid(w)}
 
       ${w.bridge ? `
@@ -6228,11 +6295,12 @@ function openWordDetail(id) {
 
   modal.classList.remove('hidden'); modal.classList.add('flex');
   document.getElementById('detail-close-btn').addEventListener('click', closeWordDetail);
-  document.getElementById('detail-star-btn').addEventListener('click', () => { toggleStar(w.id); openWordDetail(w.id); renderVocabList(false); });
+  document.getElementById('detail-star-btn').addEventListener('click', () => { toggleStar(w.id); openWordDetail(w.id,meaning); if(activeTab==='vocab')renderVocabList(false); });
   document.getElementById('detail-delete-btn')?.addEventListener('click', () => {
     state.customWords = state.customWords.filter(x => x.id !== w.id);
     if (state.progress && state.progress[w.id]) delete state.progress[w.id];
     saveState(); closeWordDetail(); renderVocabList(false); updateHeaderStats();
+    if(activeTab==='course')CourseUI.findRefs();
     if (studyQueue.some(x => x.id === w.id)) buildStudyQueue(false, { preserveCurrent: true });
   });
 }
@@ -6255,6 +6323,11 @@ function renderLiveConjugator() {
   if (!raw.endsWith('다') || raw.length < 2) { out.innerHTML = `<p class="text-xs text-[var(--warning)]">请输入词典原形（以「다」结尾，如 돕다、듣다、만들다、바쁘다）。</p>`; return; }
 
   const matched = allWords().find(w => w.ko === raw && (w.pos === 'verb' || w.pos === 'adj'));
+  if (ruleSel==='auto'&&matched?.entry&&!matched.legacy) {
+    out.innerHTML=(Curriculum.bySpell.get(Curriculum.spelling(raw))||[]).filter(w=>w.ko===raw&&['verb','adj'].includes(w.pos)).map(w=>
+      `<article class="cr-attested"><h3>${esc(w.ko)} · ${esc(w.zh)}</h3>${CourseUI.dictionaryDetails(w)}${CourseUI.usage(w)}</article>`).join('');
+    return;
+  }
   const effectiveRule = ruleSel === 'auto' ? (matched ? matched.rule : detectRule(raw)) : ruleSel;
   const c = conjugate(raw, pos, effectiveRule);
   if (!c) { out.innerHTML = `<p class="text-xs text-[var(--error)]">未能解析该词，请确认包含有效韩文音节。</p>`; return; }
@@ -6395,7 +6468,7 @@ function buildConjugationDistractors(w, targetKey, correctAns) {
 
   pool.delete(correctAns);
   const distractors = [...pool].filter(x => x && !/[ㄱ-ㅎㅏ-ㅣ]/.test(x)).slice(0, 3);
-  const others = allWords().filter(x => (x.pos === 'verb' || x.pos === 'adj') && x.id !== w.id);
+  const others = allWords().filter(x => Curriculum.canInflect(x) && x.id !== w.id);
   while (distractors.length < 3 && others.length) {
     const pick = others.splice(Math.floor(Math.random() * others.length), 1)[0];
     const pc = conjugate(pick.ko, pick.pos, pick.rule);
@@ -6439,7 +6512,7 @@ function jumpToGrammar(gid) {
   switchTab('grammar','library');
   document.getElementById('grammar-cat').value = 'all';
   document.getElementById('grammar-mastery').value = 'all';
-  document.getElementById('grammar-search').value = g.pattern;
+  document.getElementById('grammar-search').value = g.grade?'#'+g.no:g.pattern;
   renderGrammarList();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -6447,22 +6520,27 @@ function jumpToGrammar(gid) {
 function nextDrillQuestion() {
   drillAnswered = false;
   stopDrillTimer();
-  const stageFilter = document.getElementById('drill-stage-filter').value;
+  const selector = document.getElementById('drill-stage-filter');
+  const isGrade=/^n[1-6]$/.test(selector.value);
+  if(Curriculum.decks.has(selector.value)&&drillMode!=='meaning'&&!isGrade)selector.value='all';
+  const stageFilter=selector.value;
   const bandFilter = document.getElementById('drill-reading-band')?.value || 'all';
   const mistakeOnly = !!document.getElementById('drill-mistake-only')?.checked;
-  const inStage = id => stageFilter === 'all' || mistakeOnly || Academy.inStage(+stageFilter,id);
+  const inStage = id => stageFilter === 'all' || mistakeOnly || (isGrade
+    ? Curriculum.grammarById.get(id)?.grade===+stageFilter[1] : Academy.inStage(+stageFilter,id));
   const gMistakes = state.grammarMistakes || {};
   const rMistakes = state.readingMistakes || {};
   let words = allWords();
   if (stageFilter !== 'all') {
-    const filtered = words.filter(w => String(w.stage) === stageFilter);
+    const filtered = Curriculum.decks.get(stageFilter)||words.filter(w => String(w.stage) === stageFilter);
     if (filtered.length >= 4) words = filtered;
   }
 
   if (drillMode === 'topik_read') {
     let entries = [];
+    const readLevel=document.getElementById('drill-reading-level').value;
     for (const item of READING_LIBRARY) {
-      if (bandFilter !== 'all' && item.band !== bandFilter) continue;
+      if(!Contexts.isMatch(item,bandFilter,readLevel))continue;
       if (mistakeOnly && !rMistakes[item.id]) continue;
       item.questions.forEach((sq, qi) => entries.push({ item, sq, qi, key: `${item.id}_${qi}` }));
     }
@@ -6531,7 +6609,7 @@ function nextDrillQuestion() {
         promptKo: '(      )에 들어갈 가장 알맞은 것을 고르십시오.',
         options: [c.answer, ...c.distractors].sort(() => Math.random() - 0.5),
         answer: c.answer,
-        explain: g ? `【${g.pattern}】${g.zh} ｜ 🇯🇵 ${g.ja} ｜ 接续：${g.attach}${g.compare ? ' ｜ ' + g.compare : ''}` : c.cueMeaning,
+        explain: g ? `【${g.pattern}】${g.zh}${g.ja?' ｜ 🇯🇵 '+g.ja:''} ｜ 接续：${g.attach}${g.compare ? ' ｜ ' + g.compare : ''}` : c.cueMeaning,
         zh: c.zh,
         ja: c.ja,
         gid: c.gid,
@@ -6551,7 +6629,7 @@ function nextDrillQuestion() {
             passage: syn.sentence, promptKo: '(      )에 들어갈 가장 알맞은 것을 고르십시오.',
             options: [syn.answer, ...syn.distractors].sort(() => Math.random() - 0.5),
             answer: syn.answer,
-            explain: `【${g.pattern}】${g.zh} ｜ 🇯🇵 ${g.ja} ｜ 接续：${g.attach}`,
+            explain: `【${g.pattern}】${g.zh}${g.ja?' ｜ 🇯🇵 '+g.ja:''} ｜ 接续：${g.attach}`,
             zh: syn.zh, ja: syn.ja, gid: id, keepOrder: false
           });
         }
@@ -6621,16 +6699,16 @@ function nextDrillQuestion() {
       fullSentence,
       promptTitle: item.sentence,
       promptSub: `${item.zh}${(state.settings.showJaEx && item.ja) ? ` · 🇯🇵 ${item.ja}` : ''}`,
-      cueVerb: item.cueVerb,
-      targetLabel: item.cueMeaning,
+      cueVerb: g.grade?'':item.cueVerb,
+      targetLabel: g.grade?'选出符合句意和接续的形式':item.cueMeaning,
       answer: item.answer,
       options: [item.answer, ...item.distractors].sort(() => Math.random() - 0.5),
-      explanation: `【${g.pattern}】${g.zh} ｜ 🇯🇵 ${g.ja} ｜ 接续：${g.attach}${g.compare ? ' ｜ ' + g.compare : ''}`
+      explanation: `【${g.pattern}】${g.zh}${g.ja?' ｜ 🇯🇵 '+g.ja:''} ｜ 接续：${g.attach}${g.compare ? ' ｜ ' + g.compare : ''}`
     };
   } else if (drillMode === 'conj' || drillMode === 'trap') {
     let pool = drillMode === 'trap'
       ? words.filter(w => w.trapRegular || ['b_irreg','d_irreg','reu_irreg','eu_irreg','s_irreg','h_irreg','l_drop'].includes(w.rule))
-      : words.filter(w => w.pos === 'verb' || w.pos === 'adj');
+      : words.filter(Curriculum.canInflect);
     if (!pool.length) {
       currentQ = { type:'empty_mistakes', scope:'no_irregular' };
       renderDrill();
@@ -6662,19 +6740,17 @@ function nextDrillQuestion() {
     };
   } else {
     const w = words[Math.floor(Math.random() * words.length)];
-    const fmt = x => `${x.zh}（日: ${(x.ja||'—').split('（')[0]}）`;
-    const unique = new Map(words.filter(x => x.ko !== w.ko && fmt(x)!==fmt(w)).map(x=>[fmt(x),x]));
-    const others = [...unique.values()].sort(() => Math.random() - 0.5).slice(0, 3);
+    const {fmt,others}=CourseUI.choices(w,words);
     const answer = fmt(w);
     currentQ = {
       type: 'meaning',
       word: w,
       promptTitle: w.ko,
-      promptSub: w.pron || '',
-      targetLabel: w.origin === 'hanja' ? '选择正确释义（提示：汉字词）' : (w.origin === 'loan' ? '选择正确释义（提示：外来词）' : '选择正确释义（提示：固有词）'),
+      promptSub: [w.pron,Curriculum.cue(w)].filter(Boolean).join(' · '),
+      targetLabel: '选择最符合这个词的释义',
       answer,
       options: [w, ...others].sort(() => Math.random() - 0.5).map(fmt),
-      explanation: `${w.hanja ? `汉字「${w.hanja}」· ` : ''}${w.en} — ${w.bridge}`
+      explanation: [w.entry?.[9]||w.hanja,w.en,w.bridge,w.entry?.[15]||w.exKo].filter(Boolean).join(' · ')
     };
   }
   startDrillTimer();
@@ -6695,6 +6771,7 @@ function renderDrill() {
 
   const bandSel = document.getElementById('drill-reading-band');
   if (bandSel) bandSel.classList.toggle('hidden', !isReadMode);
+  document.getElementById('drill-reading-level').classList.toggle('hidden',!isReadMode);
   const stageSel = document.getElementById('drill-stage-filter');
   if (stageSel) stageSel.classList.toggle('hidden', !isVocabMode && (isReadMode || document.getElementById('drill-mistake-only').checked));
   const typeWrap = document.getElementById('drill-input-mode-wrap');
@@ -6710,6 +6787,13 @@ function renderDrill() {
   if (currentQ.type === 'empty_mistakes') {
     stopDrillTimer();
     const isReadingScope = currentQ.scope === 'reading';
+    if(currentQ.scope==='band'){
+      stage.innerHTML='<div class="ac-sheet ex-box"><p>当前题型和级别没有匹配的文章。</p><button class="ac-link" id="reset-drill-reading">查看全部阅读</button></div>';
+      document.getElementById('reset-drill-reading').onclick=()=>{
+        bandSel.value='all';document.getElementById('drill-reading-level').value='all';nextDrillQuestion();
+      };
+      return;
+    }
     if(currentQ.scope==='no_irregular'){
       stage.innerHTML='<div class="ac-sheet ex-box">本阶段没有对应的变形练习，请选择其他阶段或全部阶段。</div>';
       return;
@@ -6804,11 +6888,11 @@ function renderDrill() {
             ? `<span class="px-2 py-0.5 rounded-md text-xs font-medium badge-stage">${esc(q.grammar.level)}</span>
                <span class="px-2 py-0.5 rounded-md text-xs badge-neutral">语法造句填空</span>
                ${mistakeInfo ? `<span class="px-2 py-0.5 rounded-md text-xs font-medium badge-trap">⚠️ 错题本 · 错 ${mistakeInfo.count} 次</span>` : ''}`
-            : `${stageBadge(q.word)} ${originBadge(q.word)} <span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${posLabel(q.word.pos)}</span>`}
+            : `${stageBadge(q.word)} ${originBadge(q.word)} <span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${esc(Curriculum.posLabel(q.word))}</span>`}
         </div>
         <div class="flex items-center justify-center gap-2">
           <h3 class="${isCloze ? 'text-lg sm:text-xl leading-relaxed max-w-2xl' : 'text-3xl'} font-bold">${renderedPrompt}</h3>
-          ${!isCloze ? `<button type="button" data-speak="${esc(q.word.ko)}" class="w-7 h-7 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs shrink-0">▶</button>` : ''}
+          ${!isCloze ? `<button type="button" data-speak="${esc(Curriculum.audio(q.word))}" class="w-7 h-7 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs shrink-0">▶</button>` : ''}
         </div>
         ${q.promptSub ? `<p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-2xl mx-auto">${esc(q.promptSub)}</p>` : ''}
         <div class="pt-1 flex flex-wrap items-center justify-center gap-1.5">
@@ -6902,7 +6986,7 @@ function checkDrillAnswer(userAns) {
         ${isRight && inGrammarMistakes ? `<button type="button" id="btn-clear-gmistake" class="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)]">✓ 攻克！移出语法错题本</button>` : ''}
         ${isReading ? `<button type="button" id="btn-jump-reading" class="text-xs underline">去「TOPIK阅读」精读</button>` : ''}
         ${currentQ.grammar ? `<button type="button" id="btn-jump-grammar" class="text-xs underline">看语法详解</button>` : ''}
-        ${currentQ.word ? `<button type="button" onclick="openWordDetail('${esc(currentQ.word.id)}')" class="text-xs underline">看完整变形</button>` : ''}
+        ${currentQ.word ? `<button type="button" data-cr-detail="${esc(currentQ.word.id)}" class="text-xs underline">查看词条</button>` : ''}
         <button type="button" id="btn-drill-next" class="px-3 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium">下一题 →</button>
       </div>
     </div>
@@ -6977,6 +7061,7 @@ function encodeSyncCode(st) {
   const payload = {
     v: 2,
     dy: st.daily || {},
+    ck: st.courseChecks || {},
     p: st.progress || {},
     gd: st.grammarDone || {},
     gm: st.grammarMistakes || {},
@@ -7009,6 +7094,7 @@ function decodeSyncCode(code) {
       return {
         ...defaultState(),
         daily: parsed.dy || {},
+        courseChecks: Curriculum.mergeChecks(parsed.ck),
         progress: parsed.p || {},
         grammarDone: parsed.gd || {},
         grammarMistakes: parsed.gm || {},
@@ -7108,6 +7194,7 @@ function switchTab(tab, target) {
   if (tab==='study' && document.getElementById('study-deck-select').value==='daily_srs' && !studyQueue.length && allWords().some(w=>isWordDue(getProg(w.id))))buildStudyQueue();
   DailyUI.header();
   if (tab === 'home') Academy.home();
+  if (tab === 'course') CourseUI.open(target);
   if (tab === 'listening') Exam.listen(target);
   if (tab === 'speaking') Speaking.open(target);
   if (tab === 'writing') Writing.open(target);
@@ -7146,8 +7233,8 @@ function initEvents() {
 
   // Grammar controls
   ['grammar-search','grammar-cat','grammar-mastery','grammar-demo-verb','grammar-demo-pos'].forEach(id => {
-    document.getElementById(id).addEventListener('input', renderGrammarList);
-    document.getElementById(id).addEventListener('change', renderGrammarList);
+    const field=document.getElementById(id);
+    field.addEventListener(field.tagName==='SELECT'?'change':'input', renderGrammarList);
   });
   document.getElementById('btn-grammar-mistake-chip')?.addEventListener('click', () => {
     const sel = document.getElementById('grammar-mastery');
@@ -7190,14 +7277,16 @@ function initEvents() {
     const bVal = document.getElementById('reading-band')?.value || 'all';
     const dBand = document.getElementById('drill-reading-band');
     if (dBand) dBand.value = bVal;
+    document.getElementById('drill-reading-level').value=document.getElementById('reading-level').value;
+    document.getElementById('drill-mistake-only').checked=document.getElementById('reading-status').value==='mistakes';
     currentQ = null;
     switchTab('drill');
   });
 
   // Vocab controls
-  ['vocab-search','filter-stage','filter-origin','filter-pos','filter-rule','filter-status'].forEach(id => {
-    document.getElementById(id).addEventListener('input', () => renderVocabList(true));
-    document.getElementById(id).addEventListener('change', () => renderVocabList(true));
+  ['vocab-search','filter-stage','filter-topic','filter-origin','filter-pos','filter-rule','filter-status'].forEach(id => {
+    const field=document.getElementById(id);
+    field.addEventListener(id==='vocab-search'?'input':'change', () => renderVocabList(true));
   });
   document.getElementById('btn-toggle-filters').addEventListener('click', () => {
     document.getElementById('vocab-filters-wrap').classList.toggle('hidden');
@@ -7225,6 +7314,7 @@ function initEvents() {
     btn.addEventListener('click', () => { drillMode = btn.dataset.drillMode; nextDrillQuestion(); });
   });
   document.getElementById('drill-reading-band')?.addEventListener('change', nextDrillQuestion);
+  document.getElementById('drill-reading-level').addEventListener('change', nextDrillQuestion);
   document.getElementById('drill-stage-filter').addEventListener('change', nextDrillQuestion);
   document.getElementById('drill-mistake-only')?.addEventListener('change', nextDrillQuestion);
   document.getElementById('drill-typing-toggle').addEventListener('change', () => {
@@ -7354,6 +7444,8 @@ function initEvents() {
   };
 
   const openSet = () => {
+    AudioPacks.refresh();
+    document.getElementById('setting-track').value=state.settings.wordTrack||'path';
     document.getElementById('setting-daily-new').value = String(state.settings.dailyNew || 10);
     document.getElementById('setting-daily-grammar').value = String(state.settings.dailyGrammar || 2);
     document.getElementById('setting-daily-reading').value = String(state.settings.dailyReading || 1);
@@ -7366,7 +7458,7 @@ function initEvents() {
     document.getElementById('settings-toast').classList.add('hidden');
     setModal.classList.remove('hidden'); setModal.classList.add('flex');
   };
-  const closeSet = () => { setModal.classList.add('hidden'); setModal.classList.remove('flex'); };
+  const closeSet = () => { setModal.classList.add('hidden'); setModal.classList.remove('flex'); CourseUI.refresh(); };
   document.getElementById('btn-settings').addEventListener('click', openSet);
   document.getElementById('btn-goal-chip').addEventListener('click', openSet);
   document.getElementById('btn-close-settings').addEventListener('click', closeSet);
@@ -7574,7 +7666,7 @@ function initEvents() {
       return;
     }
     resetArmed = false; btn.textContent = '清空进度';
-    state.daily = {}; state.progress = {}; state.grammarDone = {}; state.grammarMistakes = {};
+    state.daily = {}; state.courseChecks = {}; state.progress = {}; state.grammarDone = {}; state.grammarMistakes = {};
     state.readingDone = {}; state.readingMistakes = {};
     state.syncMeta = defaultSyncMeta();
     readingSessionAns = {}; readingStudyRevealed = {};
@@ -7582,7 +7674,7 @@ function initEvents() {
     saveState(true); updateHeaderStats(); buildStudyQueue(false); renderVocabList(false);
     if (activeTab === 'grammar') renderGrammarList();
     if (activeTab === 'reading') renderReadingTab();
-    showTinyNotice('已清空词卡、语法和阅读进度。听写、模考及自建词包已保留');
+    showTinyNotice('已清空词卡、语法、阅读和课程自评。听写、模考及自建词包已保留');
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -7624,7 +7716,7 @@ function initEvents() {
       else if (e.key === 'ArrowLeft') moveCard(-1);
       else if (['1','2','3'].includes(e.key) && !e.repeat) rateCurrentCard(Number(e.key));
       else if (e.key.toLowerCase() === 'c' && cardRevealed) { studySessionTouched = true; cardConjExpanded = !cardConjExpanded; renderFlashcard(); }
-      else if (e.key.toLowerCase() === 's' && studyQueue[studyIndex]) speakKorean(studyQueue[studyIndex].ko, true);
+      else if (e.key.toLowerCase() === 's' && studyQueue[studyIndex]) speakKorean(Curriculum.audio(studyQueue[studyIndex]), true);
       else if (e.key.toLowerCase() === 'f' && studyQueue[studyIndex]) { studySessionTouched = true; toggleStar(studyQueue[studyIndex].id); renderFlashcard(); }
     } else if (activeTab === 'drill' && currentQ) {
       if (!drillAnswered && ['1','2','3','4'].includes(e.key)) {
@@ -7647,9 +7739,12 @@ renderIrregularGuides();
 initEvents();
 Academy.init();
 DailyUI.init();
-switchTab(location.hash === '#speaking' ? 'speaking' : 'home');
+CourseUI.init();
+AudioPacks.init();
+switchTab(location.hash === '#speaking' ? 'speaking' : location.hash==='#course'?'course':'home');
 window.addEventListener('hashchange', () => {
   if (location.hash === '#speaking' && activeTab !== 'speaking') switchTab('speaking');
+  if (location.hash === '#course' && activeTab !== 'course') switchTab('course');
 });
 buildStudyQueue(false);
 (function initCloudBootSync() {
@@ -7673,21 +7768,39 @@ buildStudyQueue(false);
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').then((reg) => {
         const offerUpdate = () => {
-          if (!reg.waiting || !navigator.serviceWorker.controller || document.getElementById('app-update')) return;
+          const waiting = reg.waiting;
+          if (!waiting || !reg.active || waiting===reg.active || waiting.state!=='installed' ||
+              !navigator.serviceWorker.controller || document.getElementById('app-update')) return;
           const banner = document.createElement('div');
           banner.id = 'app-update';
           banner.className = 'ac-sheet ac-flex';
           banner.innerHTML = '新版已准备好<button class="ac-btn solid">刷新更新</button><button class="ac-link">稍后</button>';
           banner.firstElementChild.onclick = () => {
             navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {once:true});
-            reg.waiting?.postMessage({type:'SKIP_WAITING'});
+            if (reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
+            else location.reload();
           };
           banner.lastElementChild.onclick = () => banner.remove();
+          waiting.addEventListener('statechange', () => {
+            if (waiting.state!=='installed') banner.remove();
+          });
           document.body.append(banner);
         };
         offerUpdate();
-        reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange',offerUpdate));
-        reg.update().catch(() => {});
+        const observe = () => reg.installing?.addEventListener('statechange',offerUpdate);
+        reg.addEventListener('updatefound',observe);
+        observe();
+        // Avoid a parallel second install on first launch in standalone WebKit.
+        const check = () => {
+          if (reg.active && !reg.installing && !reg.waiting && navigator.onLine) reg.update().catch(() => {});
+          else if (reg.waiting) offerUpdate();
+        };
+        check();
+        let checkedAt = Date.now();
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && Date.now()-checkedAt>15*60*1000){checkedAt=Date.now();check()}
+        });
+        window.addEventListener('online', check);
       }).catch(() => {});
     });
   }

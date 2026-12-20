@@ -30,12 +30,14 @@ def folder(sex):
 def index():
     files = {s: sorted(p.stem for p in folder(s).glob('??/*.mp3')) for s in VOICES}
     female, male = [json.dumps(files[s], separators=(',', ':')) for s in VOICES]
+    sizes = [int((folder(s) / name[:2] / f'{name}.mp3').stat().st_size) for s in VOICES for name in files[s]]
     (AUDIO / 'index.js').write_text(
         '// Auto-generated Korean audio manifest. See scripts/generate-audio.py\n'
         f'window.HANTEUM_AUDIO_VOICE = "{VOICES["f"]}";\n'
         f'window.HANTEUM_AUDIO_KEYS = new Set({female});\n'
         f'window.HANTEUM_MALE_VOICE = "{VOICES["m"]}";\n'
-        f'window.HANTEUM_MALE_KEYS = new Set({male});\n', encoding='utf-8')
+        f'window.HANTEUM_MALE_KEYS = new Set({male});\n'
+        f'window.HANTEUM_AUDIO_BYTES = [{",".join(map(str, sizes))}];\n', encoding='utf-8')
 
 
 async def generate(sem, sex, name, spoken):

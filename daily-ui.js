@@ -163,7 +163,9 @@ window.DailyUI=(()=>{
     const exam=$('reading-exam-mode').checked;
     const extra=reading&&t.graded?`<details class="dy-translation">
         <summary>中文翻译与精读</summary><p>${esc(reading.zh)}</p>
-        ${reading.vocab?.length?`<p>${reading.vocab.map(w=>'<b lang="ko">'+esc(w.ko)+'</b> '+esc(w.zh)).join('　')}</p>`:''}
+        ${Contexts.caption(reading)}
+        ${reading.vocab?.length?`<div class="ac-flex">${Contexts.chips(reading.vocab)}</div>`:''}
+        ${Contexts.forms(reading)}
         <button type="button" data-more="reading" class="ac-link">查看全文与笔记 ${icon('next')}</button>
       </details>`:'';
     root.innerHTML=`

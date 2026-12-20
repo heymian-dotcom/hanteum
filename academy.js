@@ -32,10 +32,10 @@ window.Academy = (() => {
   }
   function stage() {
     if (STAGE_ORDER.includes(state.settings.path)) return state.settings.path;
-    return STAGE_ORDER.find(s => BUILTIN_VOCAB.some(w => w.stage===s && getProg(w.id).status!=='known')) || 10;
+    const floor=Math.max(0,STAGE_ORDER.indexOf(state.settings.startStage));
+    return STAGE_ORDER.slice(floor).find(s=>Curriculum.stageMap.get(s).some(w=>getProg(w.id).status!=='known'))||10;
   }
   function init(){
-    $('cache-course').onclick = e=>Exam.download(e.currentTarget,true);
     for (const n of [9,10]) {
       for (const id of ['filter-stage','drill-stage-filter','study-deck-select']){
         const select=$(id), prev=select.querySelector('option[value="'+(id==='study-deck-select'?'stage':'')+(n-1===8?5:n-1)+'"]');
@@ -122,7 +122,14 @@ window.Academy = (() => {
     const index=STAGE_ORDER.indexOf(s),[,,,,,,lo,hi]=paths[index];
     const core=TOPIK_READING_BANK.filter(r=>+r.questions[0].num>=lo&&+r.questions[0].num<=hi);
     const added=DailyContent.readings.filter(r=>r.step===index+1);
-    return index<5?[...added,...core]:[...core,...added];
+    const original=added.filter(r=>!r.type);
+    const prior=index<5?[...original,...core]:[...core,...original];
+    const genres=added.filter(r=>r.type==='t'),culture=added.filter(r=>r.type==='k');
+    const rotation=prior.splice(0,2);
+    while(prior.length||genres.length||culture.length){
+      rotation.push(...genres.splice(0,1),...culture.splice(0,1),...prior.splice(0,1));
+    }
+    return rotation;
   }
   function lesson(){
     const index=STAGE_ORDER.indexOf(Daily.today().stage);
@@ -157,6 +164,7 @@ window.Academy = (() => {
       <div class="ac-columns">
         <div>
           ${DailyUI.overview(plan)}
+          ${CourseUI.home(plan)}
           <div class="ac-heading"><h2>自由练习</h2><button class="ac-link" data-act="mistakes">错题复习 · ${mistakes} ${icon('next')}</button></div>
           <div class="ac-sheet ac-tasks ac-free">${tasks.map(([symbol,act,label,detail,tag])=>`
             <button class="ac-task" data-act="${act}"><span class="ac-tile ${symbol}">${icon(symbol)}</span>
@@ -178,13 +186,13 @@ window.Academy = (() => {
       </div>
       <div class="ac-heading"><h2>学习路线</h2><button class="ac-link" data-act="diagnose">10 题测起点 ${icon('next')}</button></div>
       <div class="ac-route" id="path-selector">${paths.map(([text,t,desc],i)=>{
-        const deck=BUILTIN_VOCAB.filter(w=>w.stage===STAGE_ORDER[i]);
+        const deck=Curriculum.stageMap.get(STAGE_ORDER[i]);
         const count=deck.filter(w=>getProg(w.id).status==='known').length;
         return `<button data-step="${i}" class="ac-sheet" aria-pressed="${index===i}" title="${desc}">
          <small>${pad(i+1)}${index===i?' · 当前':''}</small><b>${text}</b><span>${t}</span>
          <div class="ac-meter"><div style="width:${100*count/deck.length}%"></div></div><small>${count} / ${deck.length} 词</small></button>`;
       }).join('')}</div>
-      <p class="ac-muted ac-foot">选定阶段后，每日优先学习该阶段新词，到期复习涵盖全部阶段。教材名称用于标示学习进度，内容为配套练习。</p>
+      <p class="ac-muted ac-foot">选择阶段后，语法和阅读跟随阶段。新词可在设置里单独选级别，到期复习涵盖全部阶段。教材名称用于标示学习进度，内容为配套练习。</p>
       <div id="ac-review" class="ac-sheet" hidden></div>`;
   }
   function click(e){
@@ -224,6 +232,6 @@ window.Academy = (() => {
       case 'l': switchTab('listening','mistakes');break;
     }
   }
-  const inStage=(s,gid)=>paths[STAGE_ORDER.indexOf(s)]?.[3].includes(Number(gid?.slice(1)));
+  const inStage=(s,gid)=>Curriculum.grammarById.has(gid)?Curriculum.grammarById.get(gid).stage===s:paths[STAGE_ORDER.indexOf(s)]?.[3].includes(Number(gid?.slice(1)));
   return {init,home,icon,stage,inStage,readingsFor};
 })();

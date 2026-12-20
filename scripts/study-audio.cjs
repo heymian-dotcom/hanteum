@@ -7,7 +7,7 @@ const local = file => path.resolve(__dirname, '..', file);
 const read = file => readFileSync(local(file), 'utf8');
 const scope = vm.createContext({TextEncoder});
 scope.window = scope;
-for (const file of ['daily-material.js', 'daily-readings.js', 'voice.js', 'speaking-data.js', 'audio/index.js', 'advanced.js', 'listening-data.js', 'reading-plus.js']) {
+for (const file of ['course-lexicon.js', 'course-grammar.js', 'course-skills.js', 'course-culture.js', 'course-topics.js', 'course-texts.js', 'daily-material.js', 'daily-readings.js', 'voice.js', 'speaking-data.js', 'audio/index.js', 'advanced.js', 'listening-data.js', 'reading-plus.js']) {
   vm.runInContext(read(file), scope, {filename:file});
 }
 const html = read('index.html');
@@ -39,6 +39,19 @@ for (const w of vocab) {
     add(c.past);
   }
 }
+for (const row of scope.NIKL_ROWS) {
+  add(row[20]||row[2]);
+  add(row[13].replaceAll(' / ',' '));
+}
+for (const row of scope.NIKL_GRAMMAR) {
+  for (const item of row.slice(7)) add(item[0].replace(/[\[\]]/g,''));
+}
+for (const row of scope.COURSE_TEXTS) add(row[4]);
+for (const row of scope.COURSE_CULTURE) add(row[5]);
+for (const row of scope.COURSE_TOPICS) add(row[5]);
+for (const row of scope.NIKL_SKILLS) add(row[2]);
+for (const row of scope.NIKL_FUNCTIONS) add(row[3]);
+for (const row of scope.NIKL_SOUNDS) add(row[2]);
 for (const g of grammars) for (const example of g.examples) add(example.ko);
 for (const q of [...cloze,...scope.DailyContent.cloze]) add(q.sentence.replace('___', q.answer));
 for (const item of [...reading,...scope.DailyContent.readings]) {
@@ -65,6 +78,8 @@ if (process.argv.includes('--json')) {
       indexed.push(filename);
     }
   }
+  assert.equal(indexed.length, scope.HANTEUM_AUDIO_BYTES.length, 'stale byte index');
+  indexed.forEach((file,i)=>assert.equal(statSync(file).size,scope.HANTEUM_AUDIO_BYTES[i],file));
   const missing = clips.filter(([voice, text]) => !scope.KoreanAudio.has(text, voice));
   if (missing.length) {
     console.error('Missing recordings', missing.length, missing.slice(0, 5).map(([v,t])=>[v,t.slice(0,45)]));
