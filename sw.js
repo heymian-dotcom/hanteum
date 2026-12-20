@@ -1,7 +1,7 @@
 // Bump this version whenever a shell file changes. Installation is atomic. A new
 // shell waits until existing tabs close or the user accepts the update.
 const SHELL_PREFIX = 'hanteum-shell:' + self.registration.scope + ':';
-const CACHE_NAME = SHELL_PREFIX + 'v14';
+const CACHE_NAME = SHELL_PREFIX + 'v15';
 const AUDIO_CACHE_NAME = 'hanteum-audio-v1';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png',
@@ -11,7 +11,7 @@ const ASSETS = [
   './advanced.js', './reading-plus.js', './listening-data.js', './writing.js',
   './speaking-data.js', './recorder.js', './mic-worklet.js', './acoustic.js',
   './pronunciation.js', './speaking.js', './speaking.css',
-  './writing.css', './papers.js', './exam.js', './sw.js'
+  './writing.css', './papers.js', './exam.js', './offline.js', './sw.js'
 ];
 const shell = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 
@@ -21,7 +21,32 @@ self.addEventListener('install', event => {
   ));
 });
 
+// A settings check uses metadata only, never reads the full lexicon into
+// memory. Only a manual check can restore evicted files of this revision.
+async function checkShell(repair) {
+  const cache = await caches.open(CACHE_NAME);
+  const keys = new Set((await cache.keys()).map(r => r.url));
+  const missing = [...shell].filter(url => !keys.has(url));
+  const version = CACHE_NAME.slice(SHELL_PREFIX.length);
+  let remaining = missing.length;
+  if (repair && remaining && !self.registration.waiting && !self.registration.installing) {
+    const response = await fetch(self.location.href, {cache:'no-store'});
+    const marker = "const CACHE_NAME = SHELL_PREFIX + '" + version + "';";
+    if (response.ok && (await response.text()).includes(marker)) {
+      await cache.addAll(missing.map(url => new Request(url, {cache:'reload'})));
+      remaining = 0;
+    }
+  }
+  return {version, remaining, repaired:missing.length-remaining};
+}
+
 self.addEventListener('message', event => {
+  if (event.data?.type === 'CHECK_SHELL' && event.ports[0]) {
+    const port = event.ports[0];
+    event.waitUntil(checkShell(event.data.repair === true)
+      .then(info => port.postMessage(info)).catch(() => port.postMessage({error:true})));
+    return;
+  }
   if (event.data === 'SKIP_WAITING' || event.data?.type === 'SKIP_WAITING') {
     event.waitUntil(self.skipWaiting());
   }

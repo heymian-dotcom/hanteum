@@ -77,13 +77,15 @@ window.DailyUI=(()=>{
           <p>旧版只保留了这一天的刷词次数，当时没有每日语法和阅读记录。</p>`:`<div class="dy-sum">${tabs.map(s=>
           `<section><b>${names[s]}</b> ${done[s]}/${quota(day,s)} ${unit[s]}</section>`).join('')}</div>
           ${['grammar','reading'].map(s=>`<section><h3>${names[s]}</h3>
-            ${day[s].map((t,i)=>{
+            ${Daily.lessons(day,s).map((t,i)=>{
+              const optional=i>=day[s].length;
+              if(optional&&!Daily.started(t))return '';
               const name=s==='grammar'?Daily.grammar(t.id).pattern:title(Daily.reading(t.id),t.graded);
               const result=t.graded?'答对 '+Daily.correct(s,t)+'/'+t.answers.length:Daily.started(t)?'进行中':'未作答';
               return `<button class="dy-log" data-log="${s}" data-index="${i}" ${date!==now&&!t.graded?'disabled':''}>
-                <span>${esc(name)}</span><b>${result} ${date===now||t.graded?icon('next'):''}</b></button>`;
+                <span>${optional?'选做 · ':''}${esc(name)}</span><b>${result} ${date===now||t.graded?icon('next'):''}</b></button>`;
             }).join('')}</section>`).join('')}`}
-        <p class="ac-muted">按本地日期统计。三项完成只看练习量，答对数按首次提交计算。</p>`;
+        <p class="ac-muted">按本地日期统计。答对数按首次提交计算，选做不计入每日份量。</p>`;
     }
     dialog.onclick=e=>{
       const b=e.target.closest('button');
@@ -107,9 +109,10 @@ window.DailyUI=(()=>{
     const panel=$('panel-'+s), lib=target==='library';
     const date=state.daily[target?.date]?target.date:todayStr();
     const day=date===todayStr()?Daily.today():state.daily[date];
-    const rows=day[s];
-    const pending=rows.indexOf(resume(rows));
-    const index=rows[target?.index]?target.index:Math.max(0,pending);
+    const rows=Daily.lessons(day,s);
+    const pending=day[s].indexOf(resume(day[s]));
+    const draft=rows.findIndex((t,i)=>i>=day[s].length&&Daily.started(t)&&!t.graded);
+    const index=rows[target?.index]?target.index:pending>=0?pending:Math.max(0,draft);
     view[s]={library:lib,date,index};
     panel.querySelectorAll('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.scope==='library')===lib)));
     lessonRoot(s).hidden=lib;
@@ -122,7 +125,8 @@ window.DailyUI=(()=>{
   function refresh(){
     const v=view[activeTab];
     if(!v||v.library)return;
-    if(!state.daily[v.date]?.[activeTab]?.[v.index])open(activeTab);
+    const day=state.daily[v.date];
+    if(!day?.[activeTab]||!Daily.lessons(day,activeTab)[v.index])open(activeTab);
     else draw(activeTab);
   }
   const listen=text=>`<button type="button" data-speak="${esc(text)}" class="ac-link dy-audio">▶ 朗读</button>`;
@@ -154,12 +158,14 @@ window.DailyUI=(()=>{
   function draw(s){
     const {date,index,retry}=view[s];
     const root=lessonRoot(s),isGrammar=s==='grammar',archive=date!==todayStr();
-    const plan=state.daily[date], rows=plan[s];
+    const plan=state.daily[date], rows=Daily.lessons(plan,s),required=plan[s].length;
+    const optional=index>=required;
     const item=rows[index],t=retry||item,qs=Daily.questions(s,t),done=Daily.progress(plan)[s];
     const reading=isGrammar?null:Daily.reading(item.id);
     if(reading)activeReadingId=item.id;
-    const reason=retry?'重练':({review:'间隔复习',mistake:'错题重温',resume:'接着上次',new:isGrammar?'新用法':'新文章'})[t.reason];
-    const pending=rows.indexOf(resume(rows));
+    const reason=retry?'重练':optional?'选做 · 错题重温':({review:'间隔复习',mistake:'错题重温',resume:'接着上次',new:isGrammar?'新用法':'新文章'})[t.reason];
+    const pending=plan[s].indexOf(resume(plan[s]));
+    const review=rows.findIndex((row,i)=>i>=required&&!row.graded);
     const exam=$('reading-exam-mode').checked;
     const extra=reading&&t.graded?`<details class="dy-translation">
         <summary>中文翻译与精读</summary><p>${esc(reading.zh)}</p>
@@ -169,13 +175,18 @@ window.DailyUI=(()=>{
         <button type="button" data-more="reading" class="ac-link">查看全文与笔记 ${icon('next')}</button>
       </details>`:'';
     root.innerHTML=`
-      <div class="ac-spread dy-title"><h2>${archive?date+' · ':''}${archive?'':'今日'}${names[s]} <small>${done} / ${rows.length} ${unit[s]}</small></h2>
+      <div class="ac-spread dy-title"><h2>${archive?date+' · ':''}${archive?'':'今日'}${names[s]} <small>${done} / ${required} ${unit[s]}</small></h2>
         ${archive?'<button class="ac-link" data-today>回到今天</button>':'<button class="ac-link" data-settings>调整份量</button>'}</div>
-      <div class="dy-pager">${rows.map((row,i)=>`<button data-lesson="${i}" type="button" aria-pressed="${index===i}" ${archive&&!row.graded?'disabled':''}>
-        第 ${i+1} ${isGrammar?'课':'篇'} ${row.graded?icon('check'):''}</button>`).join('')}</div>
+      <div class="dy-pager">${rows.map((row,i)=>{
+        const review=i>=required;
+        if(review&&!Daily.started(row)&&(pending>=0||archive))return '';
+        const label=review?'选做 · 重温'+(rows.length>required+1?' '+(i-required+1):''):'第 '+(i+1)+(isGrammar?' 课':' 篇');
+        return `<button data-lesson="${i}" type="button" aria-pressed="${index===i}" ${archive&&!row.graded?'disabled':''}>
+          ${label} ${row.graded?icon('check'):''}</button>`;
+      }).join('')}</div>
       <article class="ac-sheet ex-box dy-main">
         <div class="ac-spread"><span class="dy-label">${reason}</span>
-          <span class="ac-muted">${isGrammar?'学一个用法 · 做一道题':esc(reading.level)+' · 共 '+qs.length+' 题'}</span></div>
+          <span class="ac-muted">${optional?'不计入每日份量':isGrammar?'学一个用法 · 做一道题':esc(reading.level)+' · 共 '+qs.length+' 题'}</span></div>
         ${isGrammar?note(t,qs[0]):`
           <div class="ac-spread">${exam?'':`<h3>${esc(title(reading,t.graded))}</h3>`}
             ${listen(KoreanAudio.passage(reading,!!t.graded))}</div>
@@ -186,7 +197,7 @@ window.DailyUI=(()=>{
           <button type="button" class="ac-btn solid" data-submit ${t.answers.every(Number.isInteger)?'':'disabled'}>提交本篇</button></div>`:''}
         ${extra}
         ${t.graded?`<div class="dy-footer">
-          <p>${archive?'历史记录':retry?'重练不改变首次成绩':pending<0?'今日'+names[s]+'已完成':'已保存本题进度'}${!Daily.passed(s,t)&&!retry&&!archive?' · 已收进错题本':''}</p>
+          <p>${archive?'历史记录':retry?'重练不改变首次成绩':optional?'选做已完成 · 今日进度不变':pending<0?'今日'+names[s]+'已完成':'已保存本题进度'}${!Daily.passed(s,t)&&!retry&&!archive?' · 已收进错题本':''}</p>
           <div class="ac-spread">
             <div class="ac-flex">
               ${!archive?'<button type="button" class="ac-link" data-again>再练一次</button>':''}
@@ -194,6 +205,11 @@ window.DailyUI=(()=>{
             </div>
             ${archive?'<button class="ac-btn" data-today>回到今天</button>':pending<0?nextButton(s):`<button type="button" class="ac-btn solid" data-lesson="${pending}">继续第 ${pending+1} ${isGrammar?'课':'篇'} ${icon('arrow')}</button>`}
           </div>
+          ${!archive&&pending<0&&review>=0?`<div class="dy-review">
+            <div><b>错题重温 · 选做</b>
+            <p class="ac-muted">${Daily.started(rows[review])?'已保存上次作答。':isGrammar?'换个句子再试一次。':'再读一篇之前答错的文章。'}不影响今日进度。</p></div>
+            <button type="button" class="ac-btn" data-lesson="${review}">${Daily.started(rows[review])?'接着做':'开始重温'}</button>
+          </div>`:''}
         </div>`:''}
       </article>
       <div class="dy-home-link"><button type="button" class="ac-link" data-dy-go="home">← 今日计划</button></div>`;
@@ -203,7 +219,7 @@ window.DailyUI=(()=>{
     if(!b||b.disabled||activeTab!==s)return;
     if(b.dataset.scope){open(s,b.dataset.scope);window.scrollTo(0,0);return}
     if(!lessonRoot(s).contains(b)||checkDate())return;
-    const v=view[s], real=state.daily[v.date][s][v.index], t=v.retry||real;
+    const v=view[s], real=Daily.lessons(state.daily[v.date],s)[v.index], t=v.retry||real;
     if(b.hasAttribute('data-settings')){$('btn-settings').click();return}
     if(b.hasAttribute('data-today')){open(s);window.scrollTo(0,0);return}
     if(b.dataset.more){

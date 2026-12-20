@@ -1,0 +1,58 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {setup,chromium,webkit}=require('./study-context.cjs');
+
+for(const engine of [chromium,...(process.env.HANTEUM_WEBKIT?[webkit]:[])]){
+  test(engine.name()+' checks the installed version, restores missing study files and preserves progress offline',async t=>{
+    const p=await setup(t,engine,engine===webkit?320:390);
+    await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    const endpoint=p.url();
+    await p.tap('.dy-tasks [data-act=grammar]');
+    await p.tap('#today-grammar [data-answer="1"]');
+    const initial=await p.evaluate(async()=>{
+      const key=(await caches.keys()).find(n=>n.startsWith('hanteum-shell:'+location.href+':'));
+      const shell=await caches.open(key);
+      const name=new URL('course-contrasts.js',location.href).href;
+      const url=KoreanAudio.url(Daily.questions('grammar',Daily.today().grammar[0])[0].full);
+      const bytes=(await (await fetch(url)).arrayBuffer()).byteLength;
+      return {key,name,removed:await shell.delete(name),url,bytes,answer:Daily.today().grammar[0]};
+    });
+    assert.ok(initial.removed&&initial.bytes>800);
+    await p.tap('#btn-settings');
+    assert.ok(initial.key.endsWith((await p.innerText('#app-version')).split(' ').pop()));
+    const waitText=part=>p.waitForFunction(s=>document.querySelector('#offline-status').textContent.includes(s),part);
+    const shot=async label=>{
+      const good=await p.evaluate(()=>{
+        const root=document.querySelector('#modal-settings>div');
+        return root.scrollTop===0&&root.scrollWidth<=root.clientWidth+1;
+      });
+      assert.ok(good);
+      if(process.env.HANTEUM_SCREEN_DIR)await p.screenshot({animations:'disabled',path:process.env.HANTEUM_SCREEN_DIR+'/restore-'+engine.name()+'-'+label+'.png'});
+    };
+    await waitText('缺少 1 个文件');
+    await shot('missing');
+    await p.tap('#check-updates');
+    await waitText('已补齐教材');
+    await shot('ready');
+    assert.equal(await p.locator('.cr-install').getAttribute('data-ready'),'true');
+    const restored=await p.evaluate(async init=>{
+      const shell=await caches.open(init.key);
+      const course=await shell.match(init.name);
+      const audio=await (await caches.open('hanteum-audio-v1')).match(init.url);
+      return [!!course,(await audio.arrayBuffer()).byteLength,Daily.today().grammar[0]];
+    },initial);
+    assert.deepEqual(restored,[true,initial.bytes,initial.answer]);
+    p.blockOrigin();
+    if(engine===chromium)await p.context().setOffline(true);
+    await p.goto(endpoint+'index.html?launch=screen');
+    await p.waitForSelector('.dy-tasks');
+    await p.tap('#btn-settings');
+    await waitText('文字教材可离线使用');
+    assert.equal(await p.evaluate(()=>Curriculum.cases.flat().length),1166);
+    assert.deepEqual(await p.evaluate(()=>Daily.today().grammar[0]),initial.answer);
+    await p.tap('#btn-close-settings');
+    await p.tap('[data-tab=grammar]');
+    await p.tap('#today-grammar [data-lesson="0"]');
+    assert.match(await p.innerText('#today-grammar'),/1 \/ 2/);
+  });
+}

@@ -877,11 +877,18 @@
   <div id="modal-settings" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/50 backdrop-blur-[1px]">
     <div class="w-full max-w-md max-h-[90vh] overflow-y-auto bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-xl p-4 sm:p-5 space-y-4 animate-fade">
       <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2.5">
-        <h3 class="text-base font-semibold">学习节奏、保存与跨设备同步</h3>
+        <h3 class="text-base font-semibold">学习、保存与同步</h3>
         <button id="btn-close-settings" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-sm px-2 py-0.5">关闭</button>
       </div>
 
       <div class="space-y-3 text-xs sm:text-sm">
+        <section class="cr-install">
+          <div>
+            <strong id="app-version">한틈 · v15</strong>
+            <p id="offline-status" role="status">正在确认离线教材…</p>
+          </div>
+          <button type="button" class="ac-btn" id="check-updates">检查更新</button>
+        </section>
         <div class="flex items-center justify-between">
           <span>每日新词配额</span>
           <select id="setting-daily-new" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
@@ -896,15 +903,15 @@
         </div>
 
         <div class="flex items-center justify-between">
-          <label for="setting-track">每日新词优先范围</label>
+          <label for="setting-track">新词优先范围</label>
           <select id="setting-track" class="ac-btn"></select>
         </div>
         <div class="flex items-center justify-between">
-          <span>每日刷词目标（含复习）</span>
+          <span>刷词目标（含复习）</span>
           <select id="setting-daily-goal" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
-            <option value="10">10 词（约 4 分钟）</option>
-            <option value="15">15 词（约 6 分钟）</option>
-            <option value="25">25 词（约 10 分钟）</option>
+            <option value="10">10 次 · 约 4 分钟</option>
+            <option value="15">15 次 · 约 6 分钟</option>
+            <option value="25">25 次 · 约 10 分钟</option>
             <option value="40">40 次</option>
             <option value="60">60 次</option>
             <option value="100">100 次</option>
@@ -926,13 +933,13 @@
             <option value="2">2 篇</option>
           </select>
         </div>
-        <p class="ac-muted">按本地日期更新。调整份量或切换阶段会保留今天已作答的内容。新词与到期词不足时，刷词目标按实际可学数量计算。</p>
+        <p class="ac-muted">以本地日期为准。刷词次数包括复习，可学词不足时自动调低目标。语法和阅读优先保留新题，选做不计数。调整份量或阶段会保留已作答内容。</p>
         <div class="flex items-center justify-between">
           <span>韩语朗读速度</span>
           <select id="setting-tts-rate" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
             <option value="0.72">0.72x 慢速清晰</option>
             <option value="0.88">0.88x 稍慢跟读</option>
-            <option value="1">1.0x 原声自然（推荐）</option>
+            <option value="1">1.0x 正常语速（推荐）</option>
           </select>
         </div>
 
@@ -1015,7 +1022,6 @@
         <div class="pt-3 border-t border-[var(--card-border)] space-y-2">
           <div class="flex items-center justify-between">
             <span class="font-medium text-xs">离线同步码 / 粘贴三端配置码</span>
-            <span class="text-xs">한틈 · v14</span>
             <span id="storage-env-badge" class="text-xs text-[var(--success)] font-medium">离线本地自动保存</span>
           </div>
           <p class="text-xs text-[var(--muted-foreground)]">免账号时可复制离线同步码（智能合并进度）；粘贴「三端配置码 (HANTEUM_CFG:)」可一键给 iPhone/iPad 配好云同步。</p>
@@ -4370,6 +4376,11 @@ function rolloverDailyStatsIfNeeded(st) {
   if (!st || !st.stats) return false;
   const today = todayStr();
   if (st.stats.lastDate === today) return false;
+  const departing=st.daily?.[st.stats.lastDate], returning=st.daily?.[today];
+  if(departing&&!departing.legacy&&(st.stats.todayCount||st.stats.extraNewToday||st.stats.undoAt)){
+    departing.counters=Daily.counters(st.stats);
+    departing.words=st.stats.todayCount||0;
+  }
   const prev = new Date(st.stats.lastDate || today);
   const now = new Date(today);
   const diffDays = Number.isFinite(prev.getTime()) ? Math.round((now - prev) / 86400000) : 0;
@@ -4381,6 +4392,10 @@ function rolloverDailyStatsIfNeeded(st) {
   st.stats.todayCount = 0;
   st.stats.todayNewCount = 0;
   st.stats.extraNewToday = 0;
+  if(returning&&!returning.legacy){
+    st.stats.todayCount=returning.words||0;
+    if(returning.counters)Object.assign(st.stats,Daily.counters(returning.counters));
+  }
   st.stats.lastDate = today;
   return true;
 }
@@ -7446,6 +7461,7 @@ function initEvents() {
 
   const openSet = () => {
     AudioPacks.refresh();
+    document.dispatchEvent(new Event('hanteum:settings'));
     document.getElementById('setting-track').value=state.settings.wordTrack||'path';
     document.getElementById('setting-daily-new').value = String(state.settings.dailyNew || 10);
     document.getElementById('setting-daily-grammar').value = String(state.settings.dailyGrammar || 2);
@@ -7458,6 +7474,7 @@ function initEvents() {
     if (syncBox) syncBox.value = '';
     document.getElementById('settings-toast').classList.add('hidden');
     setModal.classList.remove('hidden'); setModal.classList.add('flex');
+    setModal.firstElementChild.scrollTop=0;
   };
   const closeSet = () => { setModal.classList.add('hidden'); setModal.classList.remove('flex'); CourseUI.refresh(); };
   document.getElementById('btn-settings').addEventListener('click', openSet);
@@ -7762,50 +7779,11 @@ buildStudyQueue(false);
   const isStandalonePwa = (window.navigator && window.navigator.standalone === true) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   if (badge) {
     if (isNativeIos) badge.textContent = 'iPhone 原生本地文件 + 自动保存';
-    else if (isStandalonePwa) badge.textContent = 'iPhone 离线主屏幕 App · 自动保存';
-    else badge.textContent = '离线零依赖版 · 浏览器本地保存';
-  }
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').then((reg) => {
-        const offerUpdate = () => {
-          const waiting = reg.waiting;
-          if (!waiting || !reg.active || waiting===reg.active || waiting.state!=='installed' ||
-              !navigator.serviceWorker.controller || document.getElementById('app-update')) return;
-          const banner = document.createElement('div');
-          banner.id = 'app-update';
-          banner.className = 'ac-sheet ac-flex';
-          banner.innerHTML = '新版已准备好<button class="ac-btn solid">刷新更新</button><button class="ac-link">稍后</button>';
-          banner.firstElementChild.onclick = () => {
-            navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {once:true});
-            if (reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
-            else location.reload();
-          };
-          banner.lastElementChild.onclick = () => banner.remove();
-          waiting.addEventListener('statechange', () => {
-            if (waiting.state!=='installed') banner.remove();
-          });
-          document.body.append(banner);
-        };
-        offerUpdate();
-        const observe = () => reg.installing?.addEventListener('statechange',offerUpdate);
-        reg.addEventListener('updatefound',observe);
-        observe();
-        // Avoid a parallel second install on first launch in standalone WebKit.
-        const check = () => {
-          if (reg.active && !reg.installing && !reg.waiting && navigator.onLine) reg.update().catch(() => {});
-          else if (reg.waiting) offerUpdate();
-        };
-        check();
-        let checkedAt = Date.now();
-        document.addEventListener('visibilitychange', () => {
-          if (!document.hidden && Date.now()-checkedAt>15*60*1000){checkedAt=Date.now();check()}
-        });
-        window.addEventListener('online', check);
-      }).catch(() => {});
-    });
+    else if (isStandalonePwa) badge.textContent = '主屏幕 App · 本地自动保存';
+    else badge.textContent = '浏览器 · 本地自动保存';
   }
 })();
 </script>
+<script src="./offline.js"></script>
 </body>
 </html>

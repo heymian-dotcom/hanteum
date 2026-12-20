@@ -228,3 +228,16 @@
 .cr-quiz [data-next]{margin-inline-start:auto}
 #cr-disambiguate .ac-btn{min-height:44px}
 #cr-disambiguate .cr-actions{margin-top:0}
+
+.cr-install{display:flex;gap:14px;align-items:center;justify-content:space-between;border-radius:14px;padding:12px 14px;background:var(--tint);font-size:14px}
+.cr-install strong{color:var(--primary);font-weight:680}
+.cr-install p{margin:4px 0 0;font-size:12px;color:var(--muted-foreground);line-height:1.5}
+.cr-install .ac-btn{flex:none;font-size:13px;padding:9px 12px;min-height:42px}
+.cr-install[data-ready="false"] p{color:var(--foreground)}
+.cr-install button:disabled{opacity:.68}
+#btn-close-settings{white-space:nowrap;min-height:38px}
+@media(max-width:360px){
+  #modal-settings .flex:has(>#setting-daily-goal,>#setting-track,>#setting-tts-rate){flex-direction:column;align-items:stretch;gap:6px}
+  #setting-daily-goal,#setting-track,#setting-tts-rate{width:100%;max-width:100%}
+  #setting-track{padding-inline:10px;font-size:13px}
+}

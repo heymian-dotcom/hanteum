@@ -31,6 +31,11 @@ window.Daily = (() => {
     return result.map(g=>g.id);
   }
   const started=item=>item.graded || item.answers.some(Number.isInteger);
+  // Optional reviews share answer handling and sync, but never add to a quota.
+  const lessons=(plan,s)=>plan.extra?.[s]?.length?[...plan[s],...plan.extra[s]]:plan[s];
+  function setExtra(plan,s,list){
+    if(list.length)(plan.extra??={})[s]=list;
+  }
   function questions(s,item){
     if(s==='reading')return reading(item.id).questions;
     const q=variants(item.id)[item.v];
@@ -61,6 +66,12 @@ window.Daily = (() => {
     if(!words||days[key]||!/^\d{4}-\d\d-\d\d$/.test(key)||key>=todayStr())return days;
     return {...days,[key]:{legacy:true,words,goal:integer(st.settings?.dailyGoal,10000),grammar:[],reading:[]}};
   }
+  // The local date can move back when crossing a time zone. Keep the word
+  // counters with that day's lessons so revisiting it restores the quota.
+  function counters(stats){
+    return {todayNewCount:integer(stats.todayNewCount,100000),extraNewToday:integer(stats.extraNewToday,100000),
+      streak:integer(stats.streak,100000,1),lastRatingAt:stamp(stats.lastRatingAt),undoAt:stamp(stats.undoAt)};
+  }
   function cleanDay(plan){
     if(plan?.legacy&&integer(plan.words,100000)){
       return {legacy:true,words:plan.words,goal:integer(plan.goal,10000),grammar:[],reading:[]};
@@ -68,6 +79,7 @@ window.Daily = (() => {
     if(!plan||!STAGE_ORDER.includes(plan.stage))return null;
     const out={stage:plan.stage,path:STAGE_ORDER.includes(plan.path)?plan.path:0,
       at:stamp(plan.at),words:integer(plan.words,100000),goal:integer(plan.goal,10000)};
+    if(plan.counters&&typeof plan.counters==='object')out.counters=counters(plan.counters);
     for(const s of subjects){
       if(!Array.isArray(plan[s]))return null;
       const seen=new Set();
@@ -79,11 +91,29 @@ window.Daily = (() => {
         out[s].push(item);
       }
       if(!out[s].length)return null;
+      if(Array.isArray(plan.extra?.[s])){
+        const extra=[];
+        for(const row of plan.extra[s].slice(0,10)){
+          const item=cleanItem(s,row);
+          if(!item||seen.has(item.id))continue;
+          seen.add(item.id);
+          extra.push(item);
+        }
+        setExtra(out,s,extra);
+      }
     }
     return out;
   }
   // Prefer graded work to a draft. Merge partial answers for the same passage
   // by question. Never transplant a choice into a different cloze variant.
+  function combined(s,u,t){
+    if(!u||!started(u))return t;
+    if(!started(t))return u;
+    if(u.graded||t.graded)return !u.graded||(t.graded&&t.graded<u.graded)?t:u;
+    const best=u.at>=t.at?u:t;
+    const answers=best.answers.map((v,i)=>v??u.answers[i]??t.answers[i]??null);
+    return s==='reading'?{...best,answers}:best;
+  }
   function mergeDay(a,b){
     if(!a)return b;
     if(!b)return a;
@@ -91,20 +121,17 @@ window.Daily = (() => {
     if(a.legacy||b.legacy)return a.legacy?b:a;
     const [newer,other]=a.at>=b.at?[a,b]:[b,a];
     const out={...newer};
+    delete out.extra;
+    // A more recent grammar submission on a second device must not erase
+    // today's last rating or restore a rating which the learner undid.
+    const ratedAt=day=>Math.max(day.counters?.lastRatingAt||0,day.counters?.undoAt||0);
+    if(ratedAt(other)>ratedAt(newer)){
+      out.words=other.words;
+      out.counters=other.counters;
+    }
     for(const s of subjects){
       const items=new Map(newer[s].map(t=>[t.id,t]));
-      for(const t of other[s]){
-        if(!started(t))continue;
-        const u=items.get(t.id);
-        if(!u||!started(u)){items.set(t.id,t);continue}
-        if(u.graded||t.graded){
-          if(!u.graded||(t.graded&&t.graded<u.graded))items.set(t.id,t);
-          continue;
-        }
-        const best=u.at>=t.at?u:t;
-        const answers=best.answers.map((v,i)=>v??u.answers[i]??t.answers[i]??null);
-        items.set(t.id,s==='reading'?{...best,answers}:best);
-      }
+      for(const t of other[s])if(started(t))items.set(t.id,combined(s,items.get(t.id),t));
       const list=Array.from(items.values());
       let free=Math.max(0,newer[s].length-list.filter(started).length);
       out[s]=list.filter(t=>{
@@ -113,6 +140,17 @@ window.Daily = (() => {
         free--;
         return true;
       });
+      const extra=new Map((newer.extra?.[s]||[]).map(t=>[t.id,t]));
+      for(const t of other.extra?.[s]||[])if(started(t))extra.set(t.id,combined(s,extra.get(t.id),t));
+      // A change in quota can make the same review required on another device.
+      out[s]=out[s].map(t=>{
+        const opt=extra.get(t.id);
+        if(!opt)return t;
+        extra.delete(t.id);
+        return combined(s,t,opt);
+      });
+      const reviews=Array.from(extra.values());
+      setExtra(out,s,reviews.some(started)?reviews.filter(started):reviews);
     }
     return out;
   }
@@ -135,44 +173,62 @@ window.Daily = (() => {
       const ok=s==='grammar'?!!value:!!value?.correct;
       if(ok)log.set(id,{ok,level:1,ago:60,v:-1});
     }
-    const seen=new Map();
+    const seen=new Map(),offered=new Map();
     for(const key of Object.keys(state.daily).filter(d=>d<day).sort()){
       const p=state.daily[key];
       if(!p[s])continue;
       const ago=dayNum(day)-dayNum(key);
-      for(const item of p[s]){
+      for(const item of lessons(p,s)){
+        // Rotate unused suggestions without treating them as attempts.
+        if(!p[s].includes(item)&&!started(item)){offered.set(item.id,ago);continue}
         seen.set(item.id,ago);
         if(!item.graded)continue;
         const ok=passed(s,item), old=log.get(item.id);
-        log.set(item.id,{ok,level:ok?(old?.level||0)+1:0,ago,v:item.v,at:item.graded});
+        log.set(item.id,{ok,level:ok?(old?.at?old.level+1:1):0,ago,v:item.v,at:item.graded});
       }
     }
     for(const [id,err] of Object.entries(errors||{})){
       const old=log.get(id);
       if(!old||err.lastWrong>(old.at||0))log.set(id,{...old,ok:false,level:0,ago:old?.ago??60,v:old?.v??-1});
     }
-    return {log,seen};
+    return {log,seen,offered};
   }
-  function fresh(s,day,stage,held,quantity){
-    const {log,seen}=issued(s,day);
+  function fresh(s,day,stage,held,quantity,extra){
+    const {log,seen,offered}=issued(s,day);
     const ids=s==='grammar'?sequence(stage):Academy.readingsFor(stage).map(r=>r.id);
-    const pool=ids.filter(id=>!held.some(item=>item.id===id));
+    const reserved=new Set([...held,...extra].map(t=>t.id));
+    const pool=ids.filter(id=>!reserved.has(id));
     const unseen=pool.filter(id=>!log.has(id)).sort((a,b)=>(seen.get(b)??9999)-(seen.get(a)??9999));
     const old=pool.filter(id=>log.has(id));
     const age=id=>Math.min(log.get(id).ago,seen.get(id)??9999);
-    const due=id=>age(id)-(log.get(id).ok?[0,3,7,14,30][Math.min(log.get(id).level,4)]:(s==='reading'||quantity===1?2:1));
-    // Reserve room for new material. One overdue error can replace one item
-    // in the daily quota. A single reading never repeats on consecutive days.
-    const error=old.filter(id=>!log.get(id).ok&&due(id)>=0).sort((a,b)=>age(b)-age(a))[0];
-    const poolOrder=[...(error?[error]:[]),...unseen,...old.sort((a,b)=>age(b)-age(a)||due(b)-due(a))];
-    for(const id of new Set(poolOrder)){
-      if(held.length>=quantity)break;
+    const gap=id=>log.get(id).ok?[0,3,7,14,30][Math.min(log.get(id).level,4)]:(s==='reading'||quantity===1?2:1);
+    const due=id=>age(id)-gap(id);
+    // Once the stage is covered, rank by time overdue. A stubborn mistake
+    // cannot permanently crowd out older material. Avoid back-to-back readings.
+    const recent=id=>Number(age(id)<(s==='reading'||quantity===1?2:1));
+    old.sort((a,b)=>recent(a)-recent(b)||due(b)-due(a)||age(b)-age(a));
+    const errors=old.filter(id=>!log.get(id).ok&&due(id)>=0);
+    const error=errors[0];
+    function assignment(id){
       const entry=log.get(id);
       const v=s==='grammar'?((entry?.v??-1)+1)%variants(id).length:0;
-      // The option position is stable through reloads, sync, and schedule changes.
       const position=s==='grammar'?Math.floor(Math.random()*4):0;
-      held.push({id,v,position,reason:!entry?'new':entry.ok?'review':'mistake',at:0,
-        answers:Array(s==='grammar'?1:reading(id).questions.length).fill(null)});
+      return {id,v,position,reason:!entry?'new':entry.ok?'review':'mistake',at:0,
+        answers:Array(s==='grammar'?1:reading(id).questions.length).fill(null)};
+    }
+    // Always leave room for an unseen lesson. With a single slot, offer
+    // the overdue error separately after the main exercise is complete.
+    if(unseen.length&&error&&!extra.length&&!held.some(t=>t.reason==='mistake')){
+      if(quantity-held.length>1||held.length<quantity&&held.some(t=>t.reason==='new'))held.push(assignment(error));
+      else if(held.length<quantity){
+        const offeredAge=id=>offered.get(id)??9999;
+        errors.sort((a,b)=>offeredAge(b)-offeredAge(a));
+        extra.push(assignment(errors[0]));
+      }
+    }
+    for(const id of [...unseen,...old]){
+      if(held.length>=quantity)break;
+      if(!held.some(t=>t.id===id))held.push(assignment(id));
     }
     return held;
   }
@@ -203,27 +259,41 @@ window.Daily = (() => {
       return prev;
     }
     const plan={stage,path,at:Date.now(),words,goal:prev?.goal??wordGoal()};
+    if(prev?.counters)plan.counters=counters(state.stats);
     for(const s of subjects){
       const n=limit(s);
+      if(prev&&!change&&!prev.legacy&&prev[s].length===Math.max(n,prev[s].filter(started).length)){
+        plan[s]=prev[s];
+        setExtra(plan,s,prev.extra?.[s]||[]);
+        continue;
+      }
       let keep=(prev?.[s]||[]).filter(started);
+      let extra=(prev?.extra?.[s]||[]).filter(started);
       if(!prev&&s==='reading'){
         // Resume drafts even after a day off, without adding any backlog.
         const last=Object.keys(state.daily).filter(d=>d<key).sort().pop();
         const ids=new Set(Academy.readingsFor(stage).map(r=>r.id));
         const drafts=(state.daily[last]?.reading||[]).filter(t=>started(t)&&!t.graded&&ids.has(t.id));
         if(drafts.length>n)drafts.sort((a,b)=>b.at-a.at);
-        keep=drafts.slice(0,n).map(t=>({...t,answers:[...t.answers],reason:'resume'}));
+        const resume=t=>({...t,answers:[...t.answers],reason:'resume'});
+        keep=drafts.slice(0,n).map(resume);
+        extra=(state.daily[last]?.extra?.[s]||[]).filter(t=>started(t)&&!t.graded&&ids.has(t.id)).map(resume);
       }
       if(prev&&!change){
-        let spare=n-keep.length;
-        keep=prev[s].filter(t=>{
-          if(started(t))return true;
-          if(spare<=0)return false;
-          spare--;
-          return true;
-        });
+        // If the learner switches from two items to one before starting,
+        // retain the new item and offer yesterday's mistake after it.
+        const spare=Math.max(0,n-keep.length);
+        const candidates=prev[s].filter(t=>!started(t));
+        if(candidates.length>spare)candidates.sort((a,b)=>Number(b.reason==='new')-Number(a.reason==='new'));
+        const chosen=new Set(candidates.slice(0,spare));
+        keep=prev[s].filter(t=>started(t)||chosen.has(t));
+        if(!extra.length&&keep.length===n&&keep.some(t=>t.reason==='new')&&!keep.some(t=>t.reason==='mistake')){
+          const review=candidates.find(t=>!chosen.has(t)&&t.reason==='mistake');
+          if(review)extra.push(review);
+        }
       }
-      plan[s]=fresh(s,key,stage,keep,n);
+      plan[s]=fresh(s,key,stage,keep,n,extra);
+      setExtra(plan,s,extra);
     }
     state.daily[key]=plan;
     for(const old of Object.keys(state.daily).sort().slice(0,-365))delete state.daily[old];
@@ -235,6 +305,7 @@ window.Daily = (() => {
   function noteWords(resize=false){
     const plan=today();
     plan.words=state.stats.todayCount||0;
+    plan.counters=counters(state.stats);
     plan.at=Date.now();
     if(resize)plan.goal=wordGoal();
   }
@@ -244,7 +315,7 @@ window.Daily = (() => {
     const count=s=>plan[s].filter(t=>t.graded).length;
     const study=plan.words, g=count('grammar'),r=count('reading');
     const complete=Number(study>=plan.goal)+Number(g>=plan.grammar.length)+Number(r>=plan.reading.length);
-    const active=!!(study||subjects.some(s=>plan[s].some(started)));
+    const active=!!(study||subjects.some(s=>plan[s].some(started)||plan.extra?.[s]?.some(t=>t.graded)));
     return {study,grammar:g,reading:r,complete,active};
   }
   function next(except){
@@ -253,7 +324,7 @@ window.Daily = (() => {
     return ['study',...subjects].find(s=>s!==except&&done[s]<(s==='study'?p.goal:p[s].length))||'home';
   }
   function answer(s,item,qi,choice){
-    if(item.graded||!today()[s].includes(item))return;
+    if(item.graded||!lessons(today(),s).includes(item))return;
     const qs=questions(s,item);
     if(!qs[qi]||!Number.isInteger(choice)||!qs[qi].options[choice])return;
     item.answers[qi]=choice;
@@ -262,7 +333,7 @@ window.Daily = (() => {
     else saveState();
   }
   function grade(s,item){
-    if(item.graded||!today()[s].includes(item)||!item.answers.every(Number.isInteger))return;
+    if(item.graded||!lessons(today(),s).includes(item)||!item.answers.every(Number.isInteger))return;
     item.graded=item.at=today().at=Date.now();
     const ok=passed(s,item);
     if(s==='reading')recordReadingResult(item.id,ok);
@@ -274,5 +345,5 @@ window.Daily = (() => {
     }
     updateHeaderStats();
   }
-  return {merge,migrate,today,progress,previous,remainingWords,noteWords,next,grammar,reading,variants,questions,started,correct,passed,answer,grade};
+  return {merge,migrate,today,lessons,counters,progress,previous,remainingWords,noteWords,next,grammar,reading,variants,questions,started,correct,passed,answer,grade};
 })();

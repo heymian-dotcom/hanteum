@@ -56,8 +56,8 @@ window.AudioPacks=(()=>{
       const due=allWords().filter(w=>isWordDue(getProg(w.id))).sort((a,b)=>getProg(a.id).nextReview-getProg(b.id).nextReview);
       const todo=Curriculum.newWords(Academy.stage(),limit,state.customWords);
       for(const w of [...due.slice(0,100),...todo])word(w);
-      for(const t of plan.grammar)grammar(Daily.grammar(t.id));
-      for(const t of plan.reading)reading(Daily.reading(t.id));
+      for(const t of Daily.lessons(plan,'grammar'))grammar(Daily.grammar(t.id));
+      for(const t of Daily.lessons(plan,'reading'))reading(Daily.reading(t.id));
     }else if(pack==='contrast'){
       for(const items of Curriculum.cases)for(const t of items)add(Curriculum.exAudio(t.ko));
     }else if(pack==='topics'){
