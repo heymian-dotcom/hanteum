@@ -97,10 +97,10 @@ window.Academy = (() => {
       }else{
         const gaps=answers.flatMap((a,j)=>a===checkpoints[j][2]?[]:[j]);
         const first=gaps[0]??9;
-        dialog.insertAdjacentHTML('beforeend',`<h3>答对 ${10-gaps.length} / 10 · 建议从${paths[first][0]}开始</h3>
+        dialog.insertAdjacentHTML('beforeend',`<h3>答对 ${10-gaps.length} / 10 · 建议从${PlanUI.examTitle(first)}开始</h3>
         <p>${gaps.length?'建议先补最早出现的薄弱点，再复习后面的错题。':'语法与短文基础良好，建议进一步用整卷检验听力、长文与写作。'}</p>
         <button class="ac-btn solid" data-apply="${first}">切换至阶段 ${pad(first+1)}</button>
-        ${gaps.map(j=>{const [q,opts,key,why]=checkpoints[j];return `<section class="ex-notes"><b>${j+1}. ${paths[j][0]}</b><p lang="ko">${q}</p>
+        ${gaps.map(j=>{const [q,opts,key,why]=checkpoints[j];return `<section class="ex-notes"><b>${j+1}. ${PlanUI.prepLabels[j]}</b><p lang="ko">${q}</p>
           <p>你的答案　${opts[answers[j]]||'未选'}<br>正确答案　${opts[key]}</p><p>${why}</p></section>`}).join('')}`);
       }
       dialog.scrollTop=0;
@@ -139,10 +139,9 @@ window.Academy = (() => {
     return {index,book,title,objective,listening,writing,tip,lo,hi};
   }
   function home(){
-    const {index,book,title,objective,listening,writing,tip,lo,hi}=lesson();
+    const {index,title,objective,listening,writing,tip,lo,hi}=lesson();
     const plan=Daily.today(), progress=Daily.progress(plan);
     const u=Books.units.get(plan.book),topic=Books.press.get(plan.bookRef);
-    const order=plan.bookStep+1;
     const topicName=topic?.study[plan.bookStep][0];
     const start={study:'daily',grammar:'grammar',reading:'read',home:'history'}[Daily.next()];
     const action=progress.complete===3?'查看学习记录':progress.active?'继续学习':'开始学习';
@@ -158,11 +157,11 @@ window.Academy = (() => {
     $('panel-home').innerHTML=`
       ${Exam.active()||ws.activeExam?`<div class="ac-sheet ac-spread ex-box ac-resume"><b>限时模考 · ${Exam.active()||'写作'}</b><button class="ac-btn solid" data-act="${Exam.active()?'exam':'writing'}">返回试卷 ${icon('arrow')}</button></div>`:''}
       <article class="ac-hero">
-        <div class="ac-kicker">${u?`<span>每日教材</span> ${topic?esc(topic.zh)+' · '+order:Books.label(u)}`:`<span>阶段 ${pad(index+1)} / 10</span> ${book}`}</div>
+        <div class="ac-kicker">${u?`<span>${topic?'每日专题':Books.roles[plan.bookRole]}</span> ${esc(StudyPlan.dayLabel(plan))}`:`<span>TOPIK 备考</span> 阶段 ${pad(index+1)} / 10`}</div>
         <h2>${esc(topicName||u?.zh||title)}</h2>
         ${topic?`<p>配套练习 · ${Books.label(u)}　${esc(u.zh)}</p>`:u?`<p lang="ko">${esc(u.alt?.[plan.bookRole]||u.ko)}</p>`:`<p>${objective}</p>`}
         <div class="ac-flex"><button class="ac-btn solid" data-act="${start}">${action} ${icon('arrow')}</button>
-          ${u?`<button class="ac-link" data-bk-open="${topic?.id||u.id}" data-bk-role="${topic?order:plan.bookRole}">${icon('book')} 进入本课</button>`:`<button class="ac-link" data-act="path">${icon('swap')} 切换阶段</button>`}</div>
+          ${PlanUI.change(u?'换教材':'选教材')}</div>
       </article>
       <div class="ac-columns">
         <div>
@@ -188,21 +187,22 @@ window.Academy = (() => {
           </div>
         </div>
       </div>
-      <div class="ac-heading"><h2>学习路线</h2><div class="ac-flex">${BookUI.related(index)}<button class="ac-link" data-act="diagnose">10 题测起点 ${icon('next')}</button></div></div>
+      <div class="ac-heading"><h2>TOPIK 备考阶段</h2><div class="ac-flex">${BookUI.related(index)}<button class="ac-link" data-act="diagnose">10 题测起点 ${icon('next')}</button></div></div>
       <div class="ac-route" id="path-selector">${paths.map(([text,t,desc],i)=>{
         const deck=Curriculum.stageMap.get(STAGE_ORDER[i]);
         const count=deck.filter(w=>getProg(w.id).status==='known').length;
         return `<button data-step="${i}" class="ac-sheet" aria-pressed="${index===i}" title="${desc}">
-         <small>${pad(i+1)}${index===i?' · 当前':''}</small><b>${text}</b><span>${t}</span>
+         <small>${pad(i+1)}${index===i?' · 当前':''}</small><b>${PlanUI.prepLabels[i]}</b><span>${t}</span>
          <div class="ac-meter"><div style="width:${100*count/deck.length}%"></div></div><small>${count} / ${deck.length} 词</small></button>`;
       }).join('')}</div>
-      <p class="ac-muted ac-foot">以上是 TOPIK 备考阶段。选用每日教材时，当课词句优先，剩余份量按这里的阶段和设置补充。到期复习涵盖全部阶段。</p>
+      <p class="ac-muted ac-foot">${u?'选定阶段后，可切换至备考计划。教材进度会保留。':'可按阶段备考，或在页首选教材，按册次和课次学习。'}到期复习涵盖全部词卡。</p>
       <div id="ac-review" class="ac-sheet" hidden></div>`;
   }
   function click(e){
     const b=e.target.closest('button');
     if(!b) return;
     if(b.dataset.step){
+      if(Daily.today().book){PlanUI.open('path',null,STAGE_ORDER[+b.dataset.step]);return}
       state.settings.path=STAGE_ORDER[+b.dataset.step];Daily.today();saveState();updateHeaderStats();window.scrollTo(0,0);
       $('study-deck-select').value='daily_srs';buildStudyQueue();return;
     }

@@ -233,6 +233,7 @@
   <link rel="stylesheet" href="./daily.css">
   <link rel="stylesheet" href="./course.css">
   <link rel="stylesheet" href="./books.css">
+  <link rel="stylesheet" href="./plan.css">
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] min-h-full">
 
@@ -316,17 +317,19 @@
     <section id="panel-writing" class="tab-panel hidden"></section>
     <section id="panel-exam" class="tab-panel hidden"></section>
     <!-- ==================== TAB 1: 今日速学 (SRS CONTINUOUS STUDY) ==================== -->
-    <section id="panel-study" class="tab-panel space-y-4">
-      <div id="book-deck-back" hidden></div>
-      <details class="deck-list"><summary>分阶段词卡 · 切换教材</summary>
-      <div id="stage-roadmap-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div></details>
-
-      <!-- Session Control Strip -->
-      <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl px-3.5 py-2.5">
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span class="text-[var(--muted-foreground)]">当前计划</span>
-          <select id="study-deck-select" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--foreground)]">
-            <option value="daily_srs">每日定量计划 (到期复习 + 新词)</option>
+    <section id="panel-study" class="tab-panel">
+      <div id="plan-source"></div>
+      <div id="plan-modes" class="pl-modes" role="group" aria-label="刷词范围">
+        <button type="button" data-pl-deck="daily_srs">今日计划</button>
+        <button type="button" id="pl-chapter" data-pl-deck="lesson">本课</button>
+        <button type="button" data-pl-deck="due">到期复习</button>
+        <label class="pl-deck-menu"><span>词包</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="m5 8 5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <select id="study-deck-select" aria-label="每日计划与自由练习词包">
+            <option value="daily_srs">今日计划</option>
+            <option value="due">仅到期复习</option>
+            <option value="new_today">仅今日新词</option>
+            <optgroup id="pl-word-books" label="教材词卡"></optgroup>
+            <optgroup label="TOPIK 备考阶段">
             <option value="stage6">夯基 1 · 延世 1 册入门</option>
             <option value="stage7">夯基 2 · 世宗 2A 初级进阶</option>
             <option value="stage8">夯基 3 · 世宗 2B 初级通关</option>
@@ -335,33 +338,32 @@
             <option value="stage3">阶段 3 · TOPIK 3 冲刺核心</option>
             <option value="stage4">阶段 4 · TOPIK 4 进阶拓展</option>
             <option value="stage5">阶段 5 · 延世 3 册深化</option>
+            </optgroup>
+            <optgroup label="分类练习">
             <option value="irregular">七大不规则 + 防踩坑专攻</option>
             <option value="hanja">全部汉字词 (中日同源速记)</option>
             <option value="native">全部固有词 (难点突破)</option>
             <option value="loan">全部外来词 (英日对照)</option>
             <option value="starred">我的生词本 ★</option>
             <option value="custom">我导入的自建词包</option>
+            </optgroup>
           </select>
-          <button id="btn-more-new" type="button" class="px-2 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors text-xs" title="临时多领 5 个新词继续刷">
-            + 加学 5 词
-          </button>
-          <button id="btn-shuffle-session" type="button" class="px-2 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors text-xs">
-            打乱
-          </button>
-        </div>
-
-        <div class="flex items-center gap-2.5 text-xs tabular-nums">
-          <span class="text-[var(--muted-foreground)]">待复习 <strong id="stat-due" class="text-[var(--foreground)]">0</strong></span>
-          <span class="text-[var(--border)]">·</span>
-          <span class="text-[var(--muted-foreground)]">记得 <strong id="stat-known" class="text-[var(--foreground)]">0</strong>/<span id="stat-total">0</span></span>
-          <span class="text-[var(--border)] hidden sm:inline">·</span>
-          <span class="text-[var(--muted-foreground)] hidden sm:inline">连续 <strong id="stat-streak" class="text-[var(--foreground)]">1</strong> 天</span>
-        </div>
+        </label>
       </div>
-
-      <!-- Flashcard Stage -->
+      <div id="book-deck-back" hidden></div>
       <div id="flashcard-stage" class="min-w-0"></div>
-
+      <div class="pl-tools">
+        <button id="btn-more-new" type="button" class="ac-link">+ 加学 5 词</button>
+        <button id="btn-shuffle-session" type="button" class="ac-link">打乱</button>
+        <button type="button" class="ac-link" data-pl-amount>调整份量</button>
+        <button type="button" class="ac-link" data-dy-go="home">今日进度</button>
+      </div>
+      <div id="pl-related"></div>
+      <div class="pl-totals" aria-label="全部词库">
+        <span>全库记得 <b id="stat-known">0</b> / <span id="stat-total">0</span></span>
+        <span>到期 <b id="stat-due">0</b></span>
+        <span>连续 <b id="stat-streak">1</b> 天</span>
+      </div>
       <!-- Desktop Shortcuts Hint -->
       <div class="hidden sm:flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)] pt-1">
         <span class="flex items-center gap-1"><span class="kbd">Space</span> 展开答案</span>
@@ -889,11 +891,12 @@
       <div class="space-y-3 text-xs sm:text-sm">
         <section class="cr-install">
           <div>
-            <strong id="app-version">한틈 · v16</strong>
+            <strong id="app-version">한틈 · v17</strong>
             <p id="offline-status" role="status">正在确认离线教材…</p>
           </div>
           <button type="button" class="ac-btn" id="check-updates">检查更新</button>
         </section>
+        <div id="pl-settings"></div>
         <div class="flex items-center justify-between">
           <span>每日新词配额</span>
           <select id="setting-daily-new" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
@@ -908,7 +911,7 @@
         </div>
 
         <div class="flex items-center justify-between">
-          <label for="setting-track">新词优先范围</label>
+          <label for="setting-track">备考新词优先范围</label>
           <select id="setting-track" class="ac-btn"></select>
         </div>
         <div class="flex items-center justify-between">
@@ -938,7 +941,7 @@
             <option value="2">2 篇</option>
           </select>
         </div>
-        <p class="ac-muted">以本地日期为准。刷词次数包括复习，可学词不足时自动调低目标。语法和阅读优先保留新题，选做不计数。调整份量或阶段会保留已作答内容。</p>
+        <p class="ac-muted">按本地日期安排。跟书时默认只学本课新词，到期复习涵盖全部词库。可学词不足时自动调低目标。语法和阅读优先保留新题，选做不计数。调整份量或阶段会保留已作答内容。</p>
         <div class="flex items-center justify-between">
           <span>韩语朗读速度</span>
           <select id="setting-tts-rate" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
@@ -1112,6 +1115,10 @@
 <script src="./book-pattern-ui.js"></script>
 <script src="./book-topic-ui.js"></script>
 <script src="./book-ui.js"></script>
+<script src="./study-plan.js"></script>
+<script src="./study-companions.js"></script>
+<script src="./study-exercises.js"></script>
+<script src="./plan-ui.js"></script>
 <script src="./audio-packs.js"></script>
 <script>
 /* Standalone theme bootstrap: ONLY runs if opened outside Antigravity (e.g. phone Safari/Chrome) */
@@ -4891,7 +4898,6 @@ async function syncWithCloud({ silent = false, source = 'manual' } = {}) {
         state = merged;
         saveState(true);
         updateHeaderStats();
-        renderStageRoadmap();
         if (studyQueue.length === 0) {
           buildStudyQueue(false);
         } else if (source === 'boot' && !studySessionTouched && studyIndex === 0 && !cardRevealed && !cardHintLevel && !cardConjExpanded) {
@@ -4993,7 +4999,6 @@ function recordRating(id, quality) {
   Daily.noteWords();
   saveState();
   updateHeaderStats();
-  renderStageRoadmap();
 }
 
 /* ============================================================================
@@ -5031,16 +5036,16 @@ function stageBadge(w) {
   if(w.entry)return `<span class="px-2 py-0.5 rounded-md text-xs badge-stage">${Curriculum.label(w)}</span>`;
   if (w.isCustom) return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium badge-stage">自建词包</span>`;
   const m = STAGE_META[w.stage];
-  return m ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium badge-stage">${m.short}</span>` : '';
+  return m ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium badge-stage">${PlanUI.examTitle(STAGE_ORDER.indexOf(w.stage))}</span>` : '';
 }
-function originBadge(w) {
+function originBadge(w,showCharacters=true) {
   if(w.entry&&!w.legacy){
     if(w.origin==='other')return '';
     const label={hanja:'汉字词',loan:'外来词',mixed:'混合词',native:'固有词'}[w.origin];
-    return label?`<span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${label}${w.hanja?' · '+esc(w.hanja):''}</span>`:'';
+    return label?`<span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${label}${showCharacters&&w.hanja?' · '+esc(w.hanja):''}</span>`:'';
   }
   if (w.origin === 'hanja') {
-    const h = w.hanja ? ` · ${esc(w.hanja)}` : '';
+    const h = showCharacters&&w.hanja ? ` · ${esc(w.hanja)}` : '';
     return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium badge-hanja">汉字词${h}</span>`;
   }
   if (w.origin === 'loan') return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium badge-loan">外来词</span>`;
@@ -5259,46 +5264,12 @@ function undoRating() {
   Daily.noteWords();
   saveState();
   updateHeaderStats();
-  renderStageRoadmap();
   KoreanAudio.stop();
   renderFlashcard();
 }
 document.getElementById('flashcard-stage').addEventListener('click', e=>{
   if(e.target.closest('#btn-undo-rating')) undoRating();
 });
-
-function renderStageRoadmap() {
-  const bar = document.getElementById('stage-roadmap-bar');
-  const activeDeck = document.getElementById('study-deck-select').value;
-
-  bar.innerHTML = STAGE_ORDER.map(st => {
-    const sw = Curriculum.stageMap.get(st);
-    const known = sw.filter(w => getProg(w.id).status === 'known').length;
-    const learning = sw.filter(w => getProg(w.id).status === 'learning').length;
-    const pct = sw.length ? Math.round((known / sw.length) * 100) : 0;
-    const isSel = activeDeck === `stage${st}`;
-    return `
-      <button type="button" data-pick-stage="stage${st}"
-        class="text-left p-2.5 rounded-xl bg-[var(--card)] border transition-colors ${isSel ? 'border-[var(--primary)]' : 'border-[var(--border)] hover:border-[var(--primary)]'}">
-        <div class="flex items-center justify-between gap-1 text-xs">
-          <span class="font-semibold truncate">${STAGE_META[st].short}</span>
-          <span class="tabular-nums text-[var(--muted-foreground)]">${known}/${sw.length}</span>
-        </div>
-        <div class="w-full h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden mt-1.5">
-          <div class="h-full bg-[var(--primary)] transition-all duration-300" style="width:${pct}%"></div>
-        </div>
-        <div class="text-xs text-[var(--muted-foreground)] truncate mt-1">${learning > 0 ? `复习中 ${learning} 词` : STAGE_META[st].desc}</div>
-      </button>
-    `;
-  }).join('');
-
-  bar.querySelectorAll('[data-pick-stage]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.getElementById('study-deck-select').value = btn.dataset.pickStage;
-      buildStudyQueue(false);
-    });
-  });
-}
 
 function buildStudyQueue(reshuffle = false, opts = {}) {
   const preserveCurrent = !!opts.preserveCurrent;
@@ -5316,17 +5287,18 @@ function buildStudyQueue(reshuffle = false, opts = {}) {
   let list = [];
 
   const unit=mode.startsWith('book:')?Books.units.get(mode.slice(5)):null;
+  const volume=StudyPlan.fromMode(mode);
   BookUI.backLink(unit);
   if(unit){
     list=Books.deck(unit);
+  } else if(volume){
+    list=volume.deck.slice();
+  } else if(mode==='due'){
+    list=StudyPlan.due();
+  } else if(mode==='new_today'){
+    list=StudyPlan.fresh(Daily.today());
   } else if (mode === 'daily_srs') {
-    const due = words.filter(w => isDue(getProg(w.id)))
-      .sort((a, b) => (getProg(a.id).nextReview || 0) - (getProg(b.id).nextReview || 0));
-
-    const quota = Math.max(0, (state.settings.dailyNew || 10) + (state.stats.extraNewToday || 0) - (state.stats.todayNewCount || 0));
-    const priority = Academy.stage();
-    const unseen = Curriculum.newWords(priority,quota,state.customWords,Books.wordPriority(Daily.today(),quota));
-    list = [...due, ...unseen];
+    list=StudyPlan.queue(Daily.today());
   } else if (mode.startsWith('stage') || Curriculum.decks.has(mode) || mode==='filtered') {
     const sw = mode==='filtered'?getFilteredVocab():(Curriculum.decks.get(mode)||Curriculum.stageMap.get(+mode.slice(5))||[]);
     const due = sw.filter(w => isDue(getProg(w.id)));
@@ -5372,7 +5344,6 @@ function buildStudyQueue(reshuffle = false, opts = {}) {
     cardHintLevel = 0;
     studySessionTouched = false;
   }
-  renderStageRoadmap();
   renderFlashcard();
 }
 
@@ -5381,6 +5352,7 @@ function renderFlashcard() {
   const stage = document.getElementById('flashcard-stage');
   const mode = document.getElementById('study-deck-select').value;
 
+  PlanUI.render(mode,studyQueue.length);
   if (!studyQueue.length) {
     if(mode.startsWith('book:')&&Books.units.has(mode.slice(5))){
       stage.innerHTML=BookUI.endDeck(Books.units.get(mode.slice(5)))+previousRatingBar();
@@ -5389,28 +5361,25 @@ function renderFlashcard() {
     const isDailyDone = mode === 'daily_srs';
     const dueAt=allWords().map(w=>getProg(w.id)).filter(p=>p.status==='learning' && !p.interval && p.nextReview>Date.now()).map(p=>p.nextReview);
     let wait='';
-    if(isDailyDone && dueAt.length){
+    if((isDailyDone||mode==='due') && dueAt.length){
       const next=Math.min(...dueAt);
       wait=`<p class="ac-muted">待重温 ${dueAt.length} 词 · 最早 ${fmtShortTime(next)} 再出现</p>`;
       nextReviewTimer=setTimeout(()=>{if(activeTab==='study'&&!studyQueue.length)buildStudyQueue()},Math.max(1,next-Date.now()+50));
     }
-    const more=isDailyDone && allWords().some(w=>getProg(w.id).status==='new');
+    const more=(isDailyDone||mode==='new_today')&&Math.min(5,StudyPlan.room(Daily.today()));
+    const end=PlanUI.end(mode);
     stage.innerHTML=`
       <div class="ac-sheet wd-finish">
-        <h3>${isDailyDone?'这轮单词已完成':'当前分组暂无词条'}</h3>
-        <p class="ac-muted">${isDailyDone?`今天学了 ${state.stats.todayNewCount} 个新词，共刷词 ${state.stats.todayCount} 次。`:'切换词卡分组，或在词库导入自己的单词。'}</p>
+        <h3>${end.heading}</h3>
+        <p class="ac-muted">${end.note}</p>
         ${wait}
         <div class="ac-flex">
-          ${isDailyDone?DailyUI.nextButton('study'):''}
-          ${more?'<button type="button" id="btn-empty-more" class="ac-btn">+ 加学 5 词</button>':''}
+          ${isDailyDone?DailyUI.nextButton('study'):end.action}
+          ${more?`<button type="button" id="btn-empty-more" class="ac-btn">+ 加学 ${more} 词</button>`:''}
         </div>
         ${previousRatingBar()}
       </div>`;
-    document.getElementById('btn-empty-more')?.addEventListener('click', () => {
-      state.stats.extraNewToday = (state.stats.extraNewToday || 0) + 5;
-      saveState();
-      buildStudyQueue(false);
-    });
+    document.getElementById('btn-empty-more')?.addEventListener('click',PlanUI.extra);
     return;
   }
 
@@ -5423,17 +5392,17 @@ function renderFlashcard() {
 
   const plan=Daily.today();
   const achieved=mode==='daily_srs'&&plan.words>=plan.goal;
-  const chapter=Books.units.get(mode==='daily_srs'?plan.book:mode.startsWith('book:')?mode.slice(5):'');
+  const chapter=StudyPlan.source(mode,w,plan);
   const lessonZh=Books.meaning(chapter,w);
   stage.innerHTML = `
     <article class="wd-card bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden ${cardRevealed?'wd-open':'wd-front'}">
       <div class="px-4 sm:px-6 py-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">${mode==='daily_srs'?`余 ${studyQueue.length} 张`:`${studyIndex + 1} / ${studyQueue.length}`}</span>
+          <span class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">${PlanUI.consumes(mode)?`余 ${studyQueue.length} 张`:`${studyIndex + 1} / ${studyQueue.length}`}</span>
           <span class="text-[var(--border)]">·</span>
-          ${stageBadge(w)}
+          ${PlanUI.tag(mode,w,plan,chapter)}
           <span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${esc(Curriculum.posLabel(w))}</span>
-          ${originBadge(w)}
+          ${originBadge(w,cardRevealed)}
         </div>
         <div class="flex items-center gap-2">
           <span class="wd-status text-xs text-[var(--muted-foreground)]">${statusMap[p.status]}</span>
@@ -5524,7 +5493,7 @@ function renderFlashcard() {
 
       <div class="px-4 sm:px-6 py-2.5 bg-[var(--content)] border-t border-[var(--card-border)] flex items-center justify-between text-xs">
         <button id="btn-prev-card" type="button" class="px-2.5 py-1 rounded-md hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">← 上一个</button>
-        <span class="text-[var(--muted-foreground)]">${Curriculum.decks.has(mode)?Curriculum.labels[mode]:STAGE_META[w.stage]?.name || (w.entry?Curriculum.label(w):'自建词包')}</span>
+        <span class="text-[var(--muted-foreground)]">${esc(StudyPlan.caption(mode,w,plan,chapter,mode.startsWith('book:')?PlanUI.practiceRole(chapter):''))}</span>
         <button id="btn-next-card" type="button" class="px-2.5 py-1 rounded-md hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">下一个 →</button>
       </div>
     </article>
@@ -5564,14 +5533,14 @@ function rateCurrentCard(quality) {
   recordRating(word.id, quality);
   lastRating.ratedAt=getProg(word.id).updatedAt;
   const mode=document.getElementById('study-deck-select').value;
-  if (mode==='daily_srs'||mode.startsWith('book:')) {
+  if (PlanUI.consumes(mode)) {
     // recordRating schedules another try in five minutes. Do not immediately
     // put a forgotten card back in front of the learner, even on the last card.
     studyQueue.splice(studyIndex,1);
     if (studyIndex >= studyQueue.length) studyIndex=0;
     cardRevealed=false; cardConjExpanded=false; cardHintLevel=0;
-    if (mode==='daily_srs'&&!studyQueue.length) {
-      studyQueue=allWords().filter(w=>isWordDue(getProg(w.id)));
+    if (['daily_srs','due'].includes(mode)&&!studyQueue.length) {
+      studyQueue=StudyPlan.due();
     }
     renderFlashcard();
   } else moveCard(1);
@@ -6227,7 +6196,7 @@ function renderVocabList(resetPage = false) {
                         <span class="text-xs font-normal text-[var(--muted-foreground)]">${esc(Curriculum.posLabel(w))}</span>
                       </div>
                       <div class="flex items-center gap-1.5 mt-0.5">
-                        <span class="text-xs text-[var(--muted-foreground)]">${w.isCustom ? '自建' : w.entry?Curriculum.label(w):STAGE_META[w.stage]?.short||''}</span>
+                        <span class="text-xs text-[var(--muted-foreground)]">${w.isCustom ? '自建' : w.entry?Curriculum.label(w):STAGE_META[w.stage]?PlanUI.examTitle(STAGE_ORDER.indexOf(w.stage)):''}</span>
                         ${w.pron ? `<span class="text-xs font-mono text-[var(--muted-foreground)]">${esc(w.pron)}</span>` : ''}
                       </div>
                     </td>
@@ -6949,7 +6918,7 @@ function renderDrill() {
             ? `<span class="px-2 py-0.5 rounded-md text-xs font-medium badge-stage">${esc(q.grammar.level)}</span>
                <span class="px-2 py-0.5 rounded-md text-xs badge-neutral">语法造句填空</span>
                ${mistakeInfo ? `<span class="px-2 py-0.5 rounded-md text-xs font-medium badge-trap">⚠️ 错题本 · 错 ${mistakeInfo.count} 次</span>` : ''}`
-            : `${stageBadge(q.word)} ${originBadge(q.word)} <span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${esc(Curriculum.posLabel(q.word))}</span>`}
+            : `${stageBadge(q.word)} ${originBadge(q.word,false)} <span class="px-2 py-0.5 rounded-md text-xs badge-neutral">${esc(Curriculum.posLabel(q.word))}</span>`}
         </div>
         <div class="flex items-center justify-center gap-2">
           <h3 class="${isCloze ? 'text-lg sm:text-xl leading-relaxed max-w-2xl' : 'text-3xl'} font-bold">${renderedPrompt}</h3>
@@ -7255,7 +7224,7 @@ function switchTab(tab, target) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
   document.getElementById(`panel-${tab}`).classList.remove('hidden');
 
-  if (tab==='study' && document.getElementById('study-deck-select').value==='daily_srs' && !studyQueue.length && allWords().some(w=>isWordDue(getProg(w.id))))buildStudyQueue();
+  if(tab==='study')PlanUI.enter();
   DailyUI.header();
   if (tab === 'home') Academy.home();
   if (tab === 'books') BookUI.open(target);
@@ -7288,13 +7257,7 @@ function initEvents() {
   // Study controls
   document.getElementById('study-deck-select').addEventListener('change', () => buildStudyQueue(false));
   document.getElementById('btn-shuffle-session').addEventListener('click', () => buildStudyQueue(true));
-  document.getElementById('btn-more-new').addEventListener('click', () => {
-    document.getElementById('study-deck-select').value = 'daily_srs';
-    state.stats.extraNewToday = (state.stats.extraNewToday || 0) + 5;
-    saveState();
-    buildStudyQueue(false);
-    showTinyNotice('已为今日计划追加 5 个新词');
-  });
+  document.getElementById('btn-more-new').addEventListener('click',PlanUI.extra);
 
   // Grammar controls
   ['grammar-search','grammar-cat','grammar-mastery','grammar-demo-verb','grammar-demo-pos'].forEach(id => {
@@ -7511,6 +7474,7 @@ function initEvents() {
   const openSet = () => {
     AudioPacks.refresh();
     document.dispatchEvent(new Event('hanteum:settings'));
+    PlanUI.settings();
     document.getElementById('setting-track').value=state.settings.wordTrack||'path';
     document.getElementById('setting-daily-new').value = String(state.settings.dailyNew || 10);
     document.getElementById('setting-daily-grammar').value = String(state.settings.dailyGrammar || 2);
@@ -7767,6 +7731,7 @@ function initEvents() {
 
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if(document.querySelector('#plan-picker[open]'))return;
     const tag = (e.target?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     if (e.key === 'Escape') { closeWordDetail(); closeAdd(); closeBatch(); closeSet(); return; }
@@ -7808,6 +7773,7 @@ Academy.init();
 DailyUI.init();
 CourseUI.init();
 BookUI.init();
+PlanUI.init();
 AudioPacks.init();
 if(BookUI.hashTarget())switchTab('books',BookUI.hashTarget());
 else switchTab(location.hash === '#speaking' ? 'speaking' : location.hash==='#course'?'course':'home');

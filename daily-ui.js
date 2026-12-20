@@ -24,14 +24,43 @@ window.DailyUI=(()=>{
     // Do not give away the answer to the subject of an advert, slogan or headline.
     return !show && r.band!=='daily' ? TOPIK_BAND_META[r.band].short : r.title;
   }
+  function origin(s,item,day){
+    const u=Books.units.get(item.link||LessonPractice.key(item.id));
+    const same=u&&u.id===day.book;
+    const p=same&&Books.press.get(day.bookRef);
+    const role=u&&Books.roleOf(u,same?day.bookRole:item.role);
+    const core=Books.ourQuestion(item.id);
+    const bridge=item.link&&LessonPractice.link(u,item.id);
+    const old=u||Daily.started(item)&&(StudyPlan.strict(day)||item.fromStage&&item.fromStage!==day.stage);
+    const label=same?(bridge?(bridge.note?'对照语法':'关联语法'):core?'本课主练习':'本课加练'):
+      old?(item.graded?'换课前已答':'保留草稿'):day.book?'备考补充':'TOPIK 备考';
+    const title=u?(p?StudyPlan.dayLabel(day):StudyPlan.title(u,role)):
+      PlanUI.examTitle(STAGE_ORDER.indexOf(item.fromStage||day.stage));
+    return {u,same,p,role,core,label,title,bridge};
+  }
+  function source(s,item,day,archive){
+    const {u,p,role,label,title,bridge}=origin(s,item,day);
+    const linked=u?`<button type="button" class="ac-link bk-dy" data-bk-open="${p?.id||u.id}" data-bk-role="${p?day.bookStep+1:role}">${icon('book')} ${esc(title)} ${icon('next')}</button>`:
+      `<b>${esc(title)}</b>`;
+    const detail=u?label+' · '+(p?p.study[day.bookStep][0]:u.zh):label;
+    return `<div class="pl-subject"><div>${linked}<small>${esc(detail)}</small></div>
+      ${archive?'':PlanUI.change(day.book?'换教材':'选教材')}</div>
+      ${bridge?.note?`<p class="pl-contrast">${esc(bridge.note)}</p>`:''}`;
+  }
   function overview(day){
-    const done=Daily.progress(day), {due,fresh}=Daily.remainingWords();
+    const done=Daily.progress(day), {due,fresh}=Daily.remainingWords(day);
     const pending=s=>resume(day[s]);
     const g=pending('grammar'), r=pending('reading');
+    const detail=(s,t,txt)=>{
+      if(!day.book)return txt;
+      const {label,same,core}=origin(s,t,day);
+      return same&&core?txt:label+' · '+txt;
+    };
+    const finished=(s,txt)=>day.extra?.[s]?.some(t=>t.reason==='lesson'&&!t.graded)?'本课另有选做练习':txt;
     const info=[
-      ['study','words','daily',done.study>=day.goal?'已达目标 · 可自由加练':`到期 ${due} 词 · 新词 ${fresh} 个`],
-      ['grammar','message','grammar',g?Daily.grammar(g.id).pattern:'已完成 · 回看例句与解析'],
-      ['reading','book','read',r?(Daily.started(r)?'继续作答 · 已选 '+r.answers.filter(Number.isInteger).length+'/'+r.answers.length+' 题':title(Daily.reading(r.id))):'已完成 · 回看原文与解析']
+      ['study','words','daily',due+fresh?`复习 ${due} · ${StudyPlan.strict(day)?'本课新词':'新词'} ${fresh}`:day.book?'暂无待学词 · 可重温本课':'已达目标 · 可自由加练'],
+      ['grammar','message','grammar',g?detail('grammar',g,LessonPractice.get(g.id)?'语境填空':Daily.grammar(g.id).pattern):finished('grammar','回看例句与解析')],
+      ['reading','book','read',r?detail('reading',r,Daily.started(r)?'继续作答 · 已选 '+r.answers.filter(Number.isInteger).length+'/'+r.answers.length+' 题':title(Daily.reading(r.id))):finished('reading','回看原文与解析')]
     ];
     return `<div class="ac-heading dy-heading"><h2>今日计划 <span>${done.complete} / 3</span></h2>
         <button type="button" class="ac-link" data-act="settings">调整份量 ${icon('next')}</button></div>
@@ -40,9 +69,9 @@ window.DailyUI=(()=>{
         return `<button type="button" class="ac-task" data-act="${act}" data-complete="${reached}">
           <span class="ac-tile ${mark}">${icon(reached?'check':mark)}</span>
           <span><b>${names[s]}</b><small>${esc(detail)}</small></span>
-          <span class="dy-count">${reached?'已完成 · ':''}${done[s]}/${n} ${unit[s]}</span>${icon('next')}
+          <span class="dy-count">${n?(reached?'已完成 · ':'')+done[s]+'/'+n+' '+unit[s]:'暂无任务'}</span>${icon('next')}
           </button>`;
-      }).join('')}</div>`;
+      }).join('')}</div>${PlanUI.homeLine(day)}`;
   }
   function week(){
     const key=todayStr();
@@ -74,16 +103,19 @@ window.DailyUI=(()=>{
         <b>${date}</b><button class="ac-btn" data-days="-1" ${date>=now?'disabled':''}>后一天</button></div>
         ${!day?'<p class="ac-muted">当天没有每日计划记录。</p>':day.legacy?`
           <section class="dy-sum"><section><b>单词</b>${day.words} 次</section></section>
-          <p>旧版只保留了这一天的刷词次数，当时没有每日语法和阅读记录。</p>`:`<div class="dy-sum">${tabs.map(s=>
+          <p>旧版只保留了这一天的刷词次数，当时没有每日语法和阅读记录。</p>`:`<div class="pl-origin"><b>${day.book?esc(StudyPlan.dayLabel(day)):PlanUI.examTitle(STAGE_ORDER.indexOf(day.stage))}</b>
+            ${day.book?`<small>${Books.roles[day.bookRole]} · ${esc(Books.units.get(day.book).zh)}</small>`:''}
+          </div><div class="dy-sum">${tabs.map(s=>
           `<section><b>${names[s]}</b> ${done[s]}/${quota(day,s)} ${unit[s]}</section>`).join('')}</div>
           ${['grammar','reading'].map(s=>`<section><h3>${names[s]}</h3>
             ${Daily.lessons(day,s).map((t,i)=>{
               const optional=i>=day[s].length;
               if(optional&&!Daily.started(t))return '';
-              const name=s==='grammar'?Daily.grammar(t.id).pattern:title(Daily.reading(t.id),t.graded);
+              const name=s==='grammar'?(!t.graded&&LessonPractice.get(t.id)?'语境填空':Daily.grammar(t.id).pattern):title(Daily.reading(t.id),t.graded);
+              const src=origin(s,t,day);
               const result=t.graded?'答对 '+Daily.correct(s,t)+'/'+t.answers.length:Daily.started(t)?'进行中':'未作答';
               return `<button class="dy-log" data-log="${s}" data-index="${i}" ${date!==now&&!t.graded?'disabled':''}>
-                <span>${optional?'选做 · ':''}${esc(name)}</span><b>${result} ${date===now||t.graded?icon('next'):''}</b></button>`;
+                <span>${optional?'选做 · ':''}${esc(name)}${src.u||day.book?`<small>${src.label}${src.title?' · '+esc(src.title):''}</small>`:''}</span><b>${result} ${date===now||t.graded?icon('next'):''}</b></button>`;
             }).join('')}</section>`).join('')}`}
         <p class="ac-muted">按本地日期统计。答对数按首次提交计算，选做不计入每日份量。</p>`;
     }
@@ -112,7 +144,8 @@ window.DailyUI=(()=>{
     const rows=Daily.lessons(day,s);
     const pending=day[s].indexOf(resume(day[s]));
     const draft=rows.findIndex((t,i)=>i>=day[s].length&&Daily.started(t)&&!t.graded);
-    const index=rows[target?.index]?target.index:pending>=0?pending:Math.max(0,draft);
+    const practice=rows.findIndex((t,i)=>i>=day[s].length&&t.reason==='lesson'&&!t.graded);
+    const index=rows[target?.index]?target.index:pending>=0?pending:draft>=0?draft:Math.max(0,practice);
     view[s]={library:lib,date,index};
     panel.querySelectorAll('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.scope==='library')===lib)));
     lessonRoot(s).hidden=lib;
@@ -164,11 +197,10 @@ window.DailyUI=(()=>{
     const optional=index>=required;
     const item=rows[index],t=retry||item,qs=Daily.questions(s,t),done=Daily.progress(plan)[s];
     const reading=isGrammar?null:Daily.reading(item.id);
-    const book=Books.units.get(Books.ourQuestion(item.id)?.book);
-    const pub=book&&plan.book===book.id?Books.press.get(plan.bookRef):null;
-    const addition=item.reason==='lesson';
+    const book=Books.units.get(LessonPractice.key(item.id));
+    const addition=item.reason==='lesson'&&book?.id===plan.book;
     if(reading)activeReadingId=item.id;
-    const reason=retry?'重练':optional?(addition?'选做 · 同课练习':'选做 · 错题重温'):({review:'间隔复习',mistake:'错题重温',resume:'接着上次',new:isGrammar?'新用法':'新文章'})[t.reason];
+    const reason=retry?'重练':optional?(addition?'选做 · 本课主练习':book?'选做 · 保留练习':'选做 · 错题重温'):({review:'间隔复习',mistake:'错题重温',resume:'接着上次',new:isGrammar?'新用法':'新文章'})[t.reason];
     const pending=plan[s].indexOf(resume(plan[s]));
     const review=rows.findIndex((row,i)=>i>=required&&!row.graded);
     const exam=$('reading-exam-mode').checked;
@@ -184,15 +216,15 @@ window.DailyUI=(()=>{
         ${archive?'<button class="ac-link" data-today>回到今天</button>':'<button class="ac-link" data-settings>调整份量</button>'}</div>
       <div class="dy-pager">${rows.map((row,i)=>{
         const review=i>=required;
-        if(review&&!Daily.started(row)&&(pending>=0||archive))return '';
-        const label=review?(row.reason==='lesson'?'选做 · 同课':'选做 · 重温')+(rows.length>required+1?' '+(i-required+1):''):'第 '+(i+1)+(isGrammar?' 课':' 篇');
+        if(review&&!Daily.started(row)&&(archive||pending>=0&&row.reason!=='lesson'))return '';
+        const label=review?(row.reason==='lesson'&&LessonPractice.key(row.id)===plan.book?'选做 · 本课':'选做 · 重温')+(rows.length>required+1?' '+(i-required+1):''):'第 '+(i+1)+(isGrammar?' 题':' 篇');
         return `<button data-lesson="${i}" type="button" aria-pressed="${index===i}" ${archive&&!row.graded?'disabled':''}>
           ${label} ${row.graded?icon('check'):''}</button>`;
       }).join('')}</div>
-      ${pub?`<button type="button" class="ac-link bk-dy" data-bk-open="${pub.id}" data-bk-role="${plan.bookStep+1}">${icon('book')} ${esc(pub.zh)} · ${esc(pub.study[plan.bookStep][0])} ${icon('next')}</button>`:book?`<button type="button" class="ac-link bk-dy" data-bk-open="${book.id}" data-bk-role="${plan.bookRole||''}">${icon('book')} ${Books.label(book)} · ${esc(book.zh)} ${icon('next')}</button>`:''}
+      ${source(s,item,plan,archive)}
       <article class="ac-sheet ex-box dy-main">
         <div class="ac-spread"><span class="dy-label">${reason}</span>
-          <span class="ac-muted">${optional?'不计入每日份量':isGrammar?'学一个用法 · 做一道题':esc(reading.level)+' · 共 '+qs.length+' 题'}</span></div>
+          <span class="ac-muted">${optional?'不计入每日份量':isGrammar?'学一个用法 · 做一道题':(book?'精读':esc(reading.level))+' · 共 '+qs.length+' 题'}</span></div>
         ${isGrammar?note(t,qs[0]):`
           <div class="ac-spread">${exam?'':`<h3>${esc(title(reading,t.graded))}</h3>`}
             ${listen(KoreanAudio.passage(reading,!!t.graded))}</div>
@@ -209,12 +241,12 @@ window.DailyUI=(()=>{
               ${!archive?'<button type="button" class="ac-link" data-again>再练一次</button>':''}
               ${isGrammar?`<button type="button" class="ac-link" data-more="grammar">${book?'返回教材':'查看语法手册'}</button>`:''}
             </div>
-            ${archive?'<button class="ac-btn" data-today>回到今天</button>':pending<0?nextButton(s):`<button type="button" class="ac-btn solid" data-lesson="${pending}">继续第 ${pending+1} ${isGrammar?'课':'篇'} ${icon('arrow')}</button>`}
+            ${archive?'<button class="ac-btn" data-today>回到今天</button>':pending<0?nextButton(s):`<button type="button" class="ac-btn solid" data-lesson="${pending}">继续第 ${pending+1} ${isGrammar?'题':'篇'} ${icon('arrow')}</button>`}
           </div>
           ${!archive&&pending<0&&review>=0?`<div class="dy-review">
-            <div><b>${rows[review].reason==='lesson'?'同课练习':'错题重温'} · 选做</b>
+            <div><b>${rows[review].reason==='lesson'&&LessonPractice.key(rows[review].id)===plan.book?'本课主练习':Daily.started(rows[review])?'继续作答':'错题重温'} · 选做</b>
             <p class="ac-muted">${Daily.started(rows[review])?'已保存上次作答。':rows[review].reason==='lesson'?'补做今日教材的配套题。':isGrammar?'换个句子再试一次。':'再读一篇之前答错的文章。'}不影响今日进度。</p></div>
-            <button type="button" class="ac-btn" data-lesson="${review}">${Daily.started(rows[review])?'接着做':'开始重温'}</button>
+            <button type="button" class="ac-btn" data-lesson="${review}">${Daily.started(rows[review])?'接着做':rows[review].reason==='lesson'?'开始练习':'开始重温'}</button>
           </div>`:''}
         </div>`:''}
       </article>
@@ -229,8 +261,9 @@ window.DailyUI=(()=>{
     if(b.hasAttribute('data-settings')){$('btn-settings').click();return}
     if(b.hasAttribute('data-today')){open(s);window.scrollTo(0,0);return}
     if(b.dataset.more){
-      const unit=Books.ourQuestion(real.id)?.book;
-      if(unit){switchTab('books',{id:unit,role:state.daily[v.date].bookRole,part:s});return}
+      const unit=LessonPractice.key(real.id);
+      if(unit){switchTab('books',{id:unit,role:origin(s,real,state.daily[v.date]).role,part:s,
+        focus:LessonPractice.get(real.id)?real.id:undefined});return}
       if(s==='grammar')jumpToGrammar(real.id);else jumpToReading(real.id);
       return;
     }
@@ -255,7 +288,7 @@ window.DailyUI=(()=>{
     }else return;
     draw(s);
     if(t.graded){
-      if(v.retry&&Books.ourQuestion(t.id))Books.recordDaily(t,Daily.questions(s,t)[0]);
+      if(v.retry&&Books.exercise(t.id))Books.recordDaily(t,Daily.questions(s,t)[0]);
       const result=lessonRoot(s).querySelector('.dy-feedback');
       const footer=lessonRoot(s).querySelector('.dy-footer');
       const fits=footer&&result&&footer.getBoundingClientRect().bottom-result.getBoundingClientRect().top<innerHeight-160;

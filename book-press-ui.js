@@ -173,6 +173,7 @@ window.BookPressUI=({B,$,root,act,jump,link,shelf,next,normalize,searchTerms,ope
       <div class="ac-spread bp-daily">
         ${on?act('看今日计划 '+next(),'data-bp-today'):act(B.active()?'改从这项开始跟书':'设为每日教材','data-bp-follow')}
         ${on?act('停止跟书','data-bk-stop'):''}
+        ${act('调整计划',`data-pl-pick="${p.id}" data-pl-role="${i+1}"`)}
       </div>
       <small>${on?'已加入今日计划。':''}跟书后每天优先练对应的单词、语法和阅读。已答的题保留，听力自选。</small>
       ${on?paceBox(plan):''}`;
@@ -253,5 +254,5 @@ window.BookPressUI=({B,$,root,act,jump,link,shelf,next,normalize,searchTerms,ope
     }
     if(node.id==='bp-draft')B.draft(B.press.get(current.id),node.value,+current.role-1);
   }
-  return {resume,intro,edition,matches,include,catalogue,academic,search,page,choose,direct,click,change,input,label,title,topicButton};
+  return {resume,intro,edition,cats,matches,include,catalogue,academic,search,page,choose,direct,click,change,input,label,title,topicButton};
 };

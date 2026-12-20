@@ -53,6 +53,7 @@ window.AudioPacks=(()=>{
       for(const w of Books.deck(u))word(w);
       for(const id of Books.ids(u,'grammar'))grammar(Books.grammar.get(id));
       reading(Books.reading.get(u.id+'r'));
+      for(const id of LessonPractice.ids(u,'reading'))reading(Daily.reading(id));
       add(BOOK_TOPICS[Books.topicByLesson.get(u.id)][3]);
       if(u.soundSample)add(u.soundSample[0]);
       if(u.models)add(u.models[2*u.models[4]]);
@@ -68,10 +69,10 @@ window.AudioPacks=(()=>{
       const list=Curriculum.decks.get(pack);
       for(const w of part==='all'?list:list.slice(+part,+part+size))word(w);
     }else if(pack==='today'){
-      const plan=Daily.today(),limit=Daily.remainingWords().fresh;
+      const plan=Daily.today();
       // Keep review downloads small even after a long absence.
-      const due=allWords().filter(w=>isWordDue(getProg(w.id))).sort((a,b)=>getProg(a.id).nextReview-getProg(b.id).nextReview);
-      const todo=Curriculum.newWords(Academy.stage(),limit,state.customWords,Books.wordPriority(plan,limit));
+      const due=StudyPlan.due();
+      const todo=StudyPlan.fresh(plan);
       lesson(Books.units.get(plan.book));
       for(const w of [...due.slice(0,100),...todo])word(w);
       for(const t of Daily.lessons(plan,'grammar'))grammar(Daily.grammar(t.id));

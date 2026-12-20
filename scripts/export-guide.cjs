@@ -24,21 +24,21 @@ const th=(...cells)=>cells.map(x=>`<span class="th">${x}</span>`);
 const idx=x=>`<b class="idx">${x}</b>`;
 function page(tag,head,sub,body){
  const n=pages.length+1;
- pages.push(`<section id="page${n}"><header><div class="logo"><em lang="ko">한</em><b>한틈</b>　韓語　/　v16</div><span>${tag}</span></header>
+ pages.push(`<section id="page${n}"><header><div class="logo"><em lang="ko">한</em><b>한틈</b>　韓語　/　v17</div><span>${tag}</span></header>
   <main><h1>${head}</h1><p>${sub}</p>${body}</main>
-  <footer>${n===1?link(base+'hanteum-books.xlsx','下載練習表 ↗'):link('#page1','回索引')}${go('','開啟教材書架 ↗')}<span>0${n}　/　08</span></footer></section>`);
+  <footer>${n===1?link(base+'hanteum-books.xlsx','下載練習表 ↗'):link('#page1','回索引')}${go('','開啟教材書架 ↗')}<span>${String(n).padStart(2,'0')}　/　11</span></footer></section>`);
 }
-page('手機速查','韓語教材索引','香港韓國文化院世宗班同延世大學教材。唔記得學到邊冊？揀一個學過嘅話題，就搵到相關課次。',
-  `<div class="toc">${nav(2,'02','世宗 1A 至 4B') }${nav(3,'03','新延世 1 至 3 級')}${nav(4,'04','新延世 4 至 6 級')}${nav(5,'05','延世經典版與閱讀')}${nav(6,'06','延世短期課程')}${nav(7,'07','生活話題 01 至 26')}${nav(8,'08','進階話題 27 至 52')}</div>`+
+page('手機速查','韓語教材索引','喺首頁或「单词」撳「选教材」，揀分冊同課次，再撳「设为每日教材」。已經跟緊書就撳「换教材」。',
+  `<div class="toc">${nav(2,'02','世宗 1A 至 4B') }${nav(3,'03','新延世 1 至 3 級')}${nav(4,'04','新延世 4 至 6 級')}${nav(5,'05','延世經典版與閱讀')}${nav(6,'06','延世短期課程')}${nav(7,'07','生活話題 01 至 26')}${nav(8,'08','進階話題 27 至 52')}${nav(9,'09','睇圖設定每日學習　·　三步跟書學')}</div>`+
   `<div class="call">${go('themes','按話題搵課 ↗')}${go('press','按書號搵書 ↗')}</div>`+
-  card('沿用 iPhone 主畫面圖示','連網開啟，見到「新版已准备好」就撳「刷新更新」。要接住舊進度做，請喺原本個 App 開「教材」。PDF 連結可能會另開 Safari。')+
-  `<p class="fine">2026 年 12 月核對　·　書架 114 冊　·　517 個課程單元</p>`);
+  card('沿用 iPhone 主畫面圖示','連網開啟，見到「新版已准备好」就撳「刷新更新」。請用返原本個 App 接住舊進度，PDF 連結可能會另開 Safari。')+
+  `<p class="fine">114 冊教材　·　517 個單元　·　77 項專項教材</p>`);
 const kcc='https://hk.korean-culture.org/hk/1073/board/745/read/147051';
 page('KCC HONG KONG','世宗韓國語','香港韓國文化院 2026 年秋季常規班用 8 本主教材。另有 24 本同級配套供選用。撳表格就可以開啟對應教材。',cols([
   th('班別','主教材','詞彙語法','練習冊','活動冊'),
   ...BOOK_CATALOG.filter(t=>t.id[0]==='K').map(t=>[idx(t.v),...t.books.map((b,i)=>volume(t.id,b.role,['主書','詞語','練習','活動'][i]))])],'k')+
   list('K4B-09/guide/grammar','試讀 4B 第 9 課','社會變化與圖表　·　詞彙第 14 頁，語法第 36–37 頁')+
-  card('跟住課程逐日學','入一課，撳「设为每日教材」。評完本課詞卡、交齊語法同閱讀，下一個學習日就會進入下一課。聽力自由選做。')+
+  card('跟住課程逐日學','預設新詞、語法同閱讀跟本課，另有全詞庫到期複習。評完本課詞卡、交齊主練習，下一個學習日先進一課。聽力自選。')+
   `<p class="fine">${link(kcc,'文化院課程及購書要求 ↗')}　上堂請按校方要求帶正版教材。</p>`);
 const ytags=['入門、自我介紹、日常作息','電話、問路、交通與旅行','住房、購物、邀約與請求','公共服務、健康、興趣與計劃','校園、烹飪、就醫與道歉','新體驗、工作、婉拒與聚會','語言學習、職涯與資訊社會','環境、社會變遷與韓國節慶','科學、家庭、學習與教育','職場、經濟、媒體與歷史','語言、經濟、政策與政治','氣候、社會、文學與科技'];
 for(let high=0;high<2;high++){
@@ -116,17 +116,101 @@ footer span{font-size:12px;letter-spacing:.03em;color:#68847b}
 .topic s{font:600 12px Arial;color:#95723d;width:24px;text-decoration:none}
 .topic small{font:400 11px Arial}
 .topic+.row{background:#fff4e4}
+#page1 .toc{gap:2px;margin-block:8px}
+.toc .local:last-child{color:#116b59;border-bottom:0}
+.shot{display:block;max-width:100%;margin:10px auto;border-radius:11px}
+#page9 .shot{max-width:92%;margin-block:7px}
+.step{font-size:15px;margin-top:12px}
+.step span{display:inline-block;font:700 14px Arial;color:#9f6a34;min-width:28px}
+.demo{border-radius:15px;margin-top:15px;padding:3px 10px;background:#ecf3ee}
+.demo .shot{margin:5px auto}
+#page11 .demo .shot{max-width:83%}
+#page10 .demo .shot{max-width:82%}
 `;
-const documentMarkup=`<!DOCTYPE html><html lang="zh-HK"><meta charset="UTF-8"><title>한틈　韓語教材索引　/　香港世宗與延世</title><style>${css}</style><body>${pages.join('')}</body></html>`;
+const documentMarkup=()=>`<!DOCTYPE html><html lang="zh-HK"><meta charset="UTF-8"><title>한틈　韓語教材索引　/　香港世宗與延世</title><style>${css}</style><body>${pages.join('')}</body></html>`;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)});
  try{
   const p=await browser.newPage({viewport:{width:440,height:850}});
-  await p.setContent(documentMarkup);
+  await walkthrough(browser);
+  assert.equal(pages.length,11);
+  await p.setContent(documentMarkup());
   await p.evaluate(()=>document.fonts.ready);
   const dims=await p.evaluate(()=>[...document.querySelectorAll('section')].map(section=>{const h=q=>section.querySelector(q).getBoundingClientRect();return [Math.round(h('footer').top-h('main').bottom),section.scrollWidth]}));
-  dims.forEach(([gap,width],i)=>assert.ok(gap>=8&&width===440,'Check page '+(i+1)+' and CJK fonts before export'));
+  console.log('Footer gaps',dims.map(r=>r[0]).join(', '));
+  dims.forEach(([gap,width],i)=>assert.ok(gap>=8&&width===440,'Check page '+(i+1)+' and CJK fonts before export. Gap and width '+gap+', '+width));
   await p.pdf({path:output,printBackground:true,preferCSSPageSize:true,tagged:true,outline:true});
   console.log(output, pages.length+' pages', checked.size+' books', tt.length+' topics');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)})
+
+// Render the tutorial from the same UI that ships with this release. The
+// disposable page has no saved profile, network connections or personal data.
+async function walkthrough(browser){
+ const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,colorScheme:'light',serviceWorkers:'block'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ const origin='http://handbook.test/';
+ await p.route('**/*',route=>{
+  const url=route.request().url();
+  const file=url.slice(origin.length)||'index.html';
+  if(!url.startsWith(origin)||!/^(audio\/)?[a-z0-9.-]+\.(js|css|html|png|svg|webmanifest)$/.test(file))return route.abort();
+  return route.fulfill({path:path.resolve(__dirname,'..',file)});
+ });
+ await p.goto(origin);
+ const step=(n,t)=>`<h3 class="step"><span>0${n}</span>${t}</h3>`;
+ const shot=async(selector,alt)=>{
+  const image=await p.locator(selector).screenshot({animations:'disabled',timeout:9500});
+  return `<img class="shot" alt="${alt}" src="data:image/png;base64,${image.toString('base64')}">`;
+ };
+ const tab=name=>p.tap('[data-tab='+name+']');
+ await tab('study');
+ const before=await shot('#plan-source','單詞頁頂部嘅選教材掣');
+ await p.tap('#plan-source [data-pl-pick]');
+ await p.fill('#pl-query','世宗 4B 詞彙 第36頁');
+ const found='[data-pl-open="K4B-09"][data-pl-role=guide]';
+ const search=await shot('#plan-picker .bk-search','用書名、分冊同頁碼搜尋');
+ const hit=await shot(found,'世宗 4B 詞彙表達與語法，第九課');
+ await p.tap(found);
+ const confirm=await shot('.pl-dialog-foot','核對課次同頁碼，再設為每日教材');
+ page('跟書學　/　1 • 3','由手上嗰頁開始','以世宗 4B 詞彙表達與語法第 36 頁做例子。喺原本個 App 操作，唔使重新加入主畫面。',
+  step(1,'撳「单词」頁頂部嘅「选教材」')+before+
+  step(2,'打書名同頁碼，撳符合嘅結果')+search+hit+
+  step(3,'核對書名、課次，再撳「设为每日教材」')+confirm+
+  card('只想試背一課？','撳「只背本课」就可以試背，原有每日教材唔會改。已經跟緊書就由「换教材」入去。'));
+ await p.tap('[data-pl-apply]');
+ await p.evaluate(()=>{
+  const day=Daily.today(),u=Books.units.get(day.book);
+  const ids=new Set(Books.deck(u).map(w=>w.id));
+  const other=Curriculum.stageMap.get(6).filter(w=>!ids.has(w.id));
+  const now=Date.now();
+  for(const [i,w] of other.slice(0,24).entries()){
+   state.progress[w.id]={status:i<16?'learning':'known',reps:i<16?0:2,ease:2.4,interval:i<16?0:3,
+    updatedAt:now-3600000-i*12000,nextReview:now+(i<16?-300000:86400000)};
+  }
+  Object.assign(state.settings,{dailyGoal:40,dailyNew:50});
+  Object.assign(state.stats,{todayCount:24,todayNewCount:15});
+  Daily.noteWords(true);
+  buildStudyQueue(false);updateHeaderStats();
+ });
+ assert.deepEqual(await p.evaluate(()=>Daily.remainingWords(Daily.today())),{due:16,fresh:13});
+ await tab('home');
+ const hero=await shot('.ac-hero','首頁顯示世宗 4B 第九課，社會變化與圖表');
+ const list=await shot('.dy-tasks','今日計劃有單詞、語法同閱讀');
+ const info=await shot('.pl-schedule','本課完成條件同進入本課嘅按鈕');
+ page('跟書學　/　2 • 3','每日三項跟返同一課','首頁撳「继续学习」接住做，亦可以直接揀單詞、語法、閱讀。聽力自選。',
+  `<div class="demo">${hero}${list}${info}</div>`+
+  card('點解聽日仲係同一課？','預設要評過本課每張詞卡，再交齊語法同閱讀主練習，下一個學習日先進一課。漏咗幾日都唔會自動跳過幾課。')+
+  '<p class="fine">示範進度　·　換書會保留當日已答嘅題同未交嘅閱讀。</p>');
+ await tab('study');
+ assert.equal(await p.innerText('#header-today-count'),'24/40');
+ const header=await shot('header>div:first-child','單詞頁嘅進度同設定');
+ const source=await shot('#plan-source','已選世宗 4B，第九課有十三個詞');
+ const modes=await shot('#plan-modes','今日二十九張、本課十三張、到期複習十六張');
+ const flash=await shot('#flashcard-stage .wd-card>div:nth-child(2)','直接撳記得或唔記得，毋須先揭答案');
+ page('跟書學　/　3 • 3','點睇今日要背幾多？','呢個例子有 16 張到期複習，加 13 個本課新詞，合共 29 張。「本课」會打開全課詞卡，連學過嘅都可以溫。' ,
+  `<div class="demo">${header}${source}${modes}${flash}</div>`+
+  card('識就直接撳「记得」','唔使揭答案。右上角嘅 24/40 代表今日刷咗 24 次，目標係 40 次。加學唔會提高今日嘅達標門檻。'));
+ assert.deepEqual(errors,[]);
+ await p.close();
+}

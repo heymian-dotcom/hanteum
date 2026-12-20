@@ -9,11 +9,19 @@ window.Daily = (() => {
   const previous=(key,n=1)=>new Date((dayNum(key)-n)*86400000).toISOString().slice(0,10);
   const limit=(s,settings=state.settings)=>s==='grammar'
     ?integer(settings.dailyGrammar,3)||2:integer(settings.dailyReading,2)||1;
+  // In course mode the learner may request more exercises than exist
+  // for a single lesson. The day's target must always be attainable.
+  function target(s,plan){
+    if(!StudyPlan.strict(plan))return limit(s);
+    const u=Books.units.get(plan.book);
+    return Math.min(limit(s),Books.ids(u,s).length+LessonPractice.related(u,s).length);
+  }
   let byGrammar,byReading,byVariant;
-  const grammar=id=>Books.grammar.get(id)||(byGrammar??=new Map(GRAMMAR_BANK.map(g=>[g.id,g]))).get(id);
-  const reading=id=>Books.reading.get(id)||(byReading??=new Map(READING_LIBRARY.map(r=>[r.id,r]))).get(id);
+  const grammar=id=>Books.grammar.get(id)||LessonPractice.grammar.get(id)||(byGrammar??=new Map(GRAMMAR_BANK.map(g=>[g.id,g]))).get(id);
+  const reading=id=>Books.reading.get(id)||LessonPractice.reading.get(id)||(byReading??=new Map(READING_LIBRARY.map(r=>[r.id,r]))).get(id);
   function variants(id){
     if(Books.variants.has(id))return Books.variants.get(id);
+    if(LessonPractice.variants.has(id))return LessonPractice.variants.get(id);
     if(!byVariant){
       byVariant=new Map();
       for(const q of GRAMMAR_PRACTICE){
@@ -54,6 +62,14 @@ window.Daily = (() => {
     }else if(!reading(id))return null;
     const item={id,reason:['review','mistake','resume','lesson'].includes(row.reason)?row.reason:'new',
       v:integer(row.v,50),position:integer(row.position,s==='grammar'?variants(id)[row.v].distractors.length:0),at:stamp(row.at),answers:[]};
+    const linked=Books.units.get(row.link);
+    let u=Books.units.get(LessonPractice.key(id));
+    if(!u&&s==='grammar'&&linked&&LessonPractice.link(linked,id)){
+      u=linked;
+      item.link=u.id;
+    }
+    if(u&&Books.included(u,row.role))item.role=row.role;
+    if(!u&&STAGE_ORDER.includes(row.fromStage))item.fromStage=row.fromStage;
     const qs=questions(s,item);
     item.answers=qs.map((q,i)=>integer(row.answers?.[i],q.options.length-1,null));
     if(row.graded&&item.answers.every(Number.isInteger))item.graded=stamp(row.graded);
@@ -151,7 +167,14 @@ window.Daily = (() => {
         return combined(s,t,opt);
       });
       const reviews=Array.from(extra.values());
-      setExtra(out,s,reviews.some(started)?reviews.filter(started):reviews);
+      // Keep each open task from the current chapter, including a core
+      // question displaced from the quota by another device's submission.
+      for(const t of list)if(!out[s].includes(t)&&!out[s].some(x=>x.id===t.id)&&!extra.has(t.id)
+          &&out.book&&Books.ourQuestion(t.id)?.book===out.book){
+        reviews.push({...t,reason:'lesson'});
+      }
+      setExtra(out,s,reviews.some(started)?reviews.filter(t=>started(t)||
+        t.reason==='lesson'&&out.book&&Books.ourQuestion(t.id)?.book===out.book):reviews);
     }
     return out;
   }
@@ -196,7 +219,7 @@ window.Daily = (() => {
   }
   function fresh(s,day,stage,held,quantity,extra,plan){
     const {log,seen,offered}=issued(s,day);
-    const ids=s==='grammar'?sequence(stage):Academy.readingsFor(stage).map(r=>r.id);
+    const ids=StudyPlan.strict(plan)?[]:s==='grammar'?sequence(stage):Academy.readingsFor(stage).map(r=>r.id);
     const reserved=new Set([...held,...extra].map(t=>t.id));
     const pool=ids.filter(id=>!reserved.has(id));
     const unseen=pool.filter(id=>!log.has(id)).sort((a,b)=>(seen.get(b)??9999)-(seen.get(a)??9999));
@@ -210,14 +233,18 @@ window.Daily = (() => {
     old.sort((a,b)=>recent(a)-recent(b)||due(b)-due(a)||age(b)-age(a));
     const errors=old.filter(id=>!log.get(id).ok&&due(id)>=0);
     const error=errors[0];
+    const u=Books.units.get(plan.book);
     function assignment(id){
       const entry=log.get(id);
       const v=s==='grammar'?((entry?.v??-1)+1)%variants(id).length:0;
       const position=s==='grammar'?Math.floor(Math.random()*(variants(id)[v].distractors.length+1)):0;
-      return {id,v,position,reason:!entry?'new':entry.ok?'review':'mistake',at:0,
+      // Origin belongs to the assignment, even after switching courses.
+      const source=plan.book&&LessonPractice.key(id)===plan.book?{role:plan.bookRole}:
+        StudyPlan.strict(plan)&&s==='grammar'&&LessonPractice.link(u,id)?
+          {link:plan.book,role:plan.bookRole}:{fromStage:stage};
+      return {id,v,position,...source,reason:!entry?'new':entry.ok?'review':'mistake',at:0,
         answers:Array(s==='grammar'?1:reading(id).questions.length).fill(null)};
     }
-    const u=Books.units.get(plan.book);
     if(u?.task){
       for(const id of Books.assigned(u,s,day,plan)){
         if(reserved.has(id))continue;
@@ -225,6 +252,7 @@ window.Daily = (() => {
         else if(extra.length<10)extra.push({...assignment(id),reason:'lesson'});
       }
     }
+    if(StudyPlan.strict(plan))return LessonPractice.fill(u,s,held,extra,quantity,assignment,log,seen);
     // Always leave room for an unseen lesson. With a single slot, offer
     // the overdue error separately after the main exercise is complete.
     if(unseen.length&&error&&!extra.length&&!held.some(t=>t.reason==='mistake')){
@@ -241,18 +269,14 @@ window.Daily = (() => {
     }
     return held;
   }
-  function remainingWords(){
+  function remainingWords(plan=today()){
     const now=Date.now();
-    let due=0,fresh=0;
-    for(const word of allWords()){
-      const p=getProg(word.id);
-      if(p.status==='new')fresh++;
-      else if(isWordDue(p,now))due++;
-    }
-    return {due,fresh:Math.min(fresh,Math.max(0,(state.settings.dailyNew||10)+(state.stats.extraNewToday||0)-(state.stats.todayNewCount||0)))};
+    let due=0;
+    for(const w of allWords())if(isWordDue(getProg(w.id),now))due++;
+    return {due,fresh:StudyPlan.fresh(plan).length};
   }
-  function wordGoal(){
-    const {due,fresh}=remainingWords();
+  function wordGoal(plan){
+    const {due,fresh}=remainingWords(plan);
     return Math.min(state.settings.dailyGoal||15,(state.stats.todayCount||0)+due+fresh);
   }
   function today(){
@@ -262,16 +286,17 @@ window.Daily = (() => {
     const prev=state.daily[key];
     const stage=prev&&prev.path===path?prev.stage:Academy.stage();
     const fields=Books.suggested(key,prev);
-    const change=prev&&(stage!==prev.stage||prev.bookAt!==fields.bookAt||prev.book!==fields.book||prev.bookRef!==fields.bookRef||prev.bookStep!==fields.bookStep);
+    const change=prev&&(stage!==prev.stage||prev.bookMode!==fields.bookMode||prev.bookRole!==fields.bookRole||prev.bookAt!==fields.bookAt||prev.book!==fields.book||prev.bookRef!==fields.bookRef||prev.bookStep!==fields.bookStep);
     const words=state.stats.todayCount||0;
-    if(prev&&!change&&!prev.legacy&&prev.path===path&&subjects.every(s=>prev[s].length===Math.max(limit(s),prev[s].filter(started).length))){
+    if(prev&&!change&&!prev.legacy&&prev.path===path&&subjects.every(s=>prev[s].length===Math.max(target(s,prev),prev[s].filter(started).length))){
       prev.words=words;
       return prev;
     }
-    const plan={...fields,stage,path,at:Date.now(),words,goal:prev?.goal??wordGoal()};
+    const plan={...fields,stage,path,at:Math.max(Date.now(),(prev?.at||0)+1),words};
+    plan.goal=prev&&!change?prev.goal:wordGoal(plan);
     if(prev?.counters)plan.counters=counters(state.stats);
     for(const s of subjects){
-      const n=limit(s);
+      const n=target(s,plan);
       if(prev&&!change&&!prev.legacy&&prev[s].length===Math.max(n,prev[s].filter(started).length)){
         plan[s]=prev[s];
         setExtra(plan,s,prev.extra?.[s]||[]);
@@ -283,7 +308,7 @@ window.Daily = (() => {
         // Resume drafts even after a day off, without adding any backlog.
         const last=Object.keys(state.daily).filter(d=>d<key).sort().pop();
         const ids=new Set(Academy.readingsFor(stage).map(r=>r.id));
-        for(const t of state.daily[last]?.reading?lessons(state.daily[last],'reading'):[])if(Books.reading.has(t.id))ids.add(t.id);
+        for(const t of state.daily[last]?.reading?lessons(state.daily[last],'reading'):[])if(Books.reading.has(t.id)||LessonPractice.reading.has(t.id))ids.add(t.id);
         const drafts=(state.daily[last]?.reading||[]).filter(t=>started(t)&&!t.graded&&ids.has(t.id));
         if(drafts.length>n)drafts.sort((a,b)=>b.at-a.at);
         const resume=t=>({...t,answers:[...t.answers],reason:'resume'});
@@ -313,6 +338,7 @@ window.Daily = (() => {
       setExtra(plan,s,extra);
     }
     state.daily[key]=plan;
+    StudyPlan.remember(plan);
     for(const old of Object.keys(state.daily).sort().slice(0,-365))delete state.daily[old];
     // Creating a calendar plan alone must not make this device's preferences
     // newer than a real, pending edit from another device.
@@ -323,8 +349,8 @@ window.Daily = (() => {
     const plan=today();
     plan.words=state.stats.todayCount||0;
     plan.counters=counters(state.stats);
-    plan.at=Date.now();
-    if(resize)plan.goal=wordGoal();
+    plan.at=Math.max(Date.now(),plan.at+1);
+    if(resize)plan.goal=wordGoal(plan);
   }
   function progress(plan){
     if(!plan)return {study:0,grammar:0,reading:0,complete:0,active:false};
@@ -345,15 +371,17 @@ window.Daily = (() => {
     const qs=questions(s,item);
     if(!qs[qi]||!Number.isInteger(choice)||!qs[qi].options[choice])return;
     item.answers[qi]=choice;
-    item.at=today().at=Date.now();
+    const day=today();
+    item.at=day.at=Math.max(Date.now(),day.at+1);
     if(s==='grammar')grade(s,item);
     else saveState();
   }
   function grade(s,item){
     if(item.graded||!lessons(today(),s).includes(item)||!item.answers.every(Number.isInteger))return;
-    item.graded=item.at=today().at=Date.now();
+    const day=today();
+    item.graded=item.at=day.at=Math.max(Date.now(),day.at+1);
     const ok=passed(s,item);
-    if(Books.ourQuestion(item.id))Books.recordDaily(item,questions(s,item)[0]);
+    if(Books.exercise(item.id))Books.recordDaily(item,questions(s,item)[0]);
     else if(s==='reading')recordReadingResult(item.id,ok);
     else if(!ok)markGrammarMistake(item.id);
     else {
@@ -363,5 +391,5 @@ window.Daily = (() => {
     }
     updateHeaderStats();
   }
-  return {merge,migrate,today,lessons,counters,progress,previous,remainingWords,noteWords,next,grammar,reading,variants,questions,started,correct,passed,answer,grade};
+  return {merge,migrate,target,today,lessons,counters,progress,previous,remainingWords,noteWords,next,grammar,reading,variants,questions,started,correct,passed,answer,grade};
 })();

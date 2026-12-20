@@ -36,6 +36,7 @@ window.Books=(()=>{
     }
   }
   const ourQuestion=id=>grammar.get(id)||reading.get(id);
+  const exercise=id=>ourQuestion(id)||window.LessonPractice?.get(id);
   const word=id=>Curriculum.byCourse.get(id)||Curriculum.byId.get(id);
   const deck=u=>u.words.map(([id])=>word(id));
   function meaning(u,w){
@@ -117,6 +118,17 @@ window.Books=(()=>{
     for(const src of sources){
       if(!src||typeof src!=='object')continue;
       BookReview.merge(out,src);
+      if(['lesson','mix'].includes(src.mode?.key)&&stamp(src.mode.at)&&src.mode.at>(out.mode?.at||0)){
+        out.mode={key:src.mode.key,at:src.mode.at};
+      }
+      for(const [key,place] of Object.entries(src.places||{})){
+        const [track,role]=key.split('/'),u=units.get(place?.id);
+        if(!stamp(place?.at)||!u)continue;
+        const topic=topicMatch(key,place.step,u.id);
+        if(!topic&&(key!==track+'/'+role||u.t.id!==track||!valid(u,role)))continue;
+        if((out.places?.[key]?.at||0)<place.at)(out.places??={})[key]={id:u.id,at:place.at,...(topic?{step:place.step}:{}),
+          ...(stamp(place.since)&&place.since<=place.at?{since:place.since}:{})};
+      }
       if(paces.includes(src.pace?.mode)&&stamp(src.pace.at)&&src.pace.at>(out.pace?.at||0)){
         out.pace={mode:src.pace.mode,at:src.pace.at};
       }
@@ -130,7 +142,10 @@ window.Books=(()=>{
         if(key==='follow'&&pos.id==='')out[key]={id:'',at:pos.at};
         else if(valid(units.get(pos.id),pos.role)){
           out[key]={id:pos.id,role:pos.role,at:pos.at};
-          if(key==='follow')Object.assign(out[key],topicFields(pos.bookRef,pos.bookStep,pos.id));
+          if(key==='follow'){
+            Object.assign(out[key],topicFields(pos.bookRef,pos.bookStep,pos.id));
+            if(stamp(pos.since)&&pos.since<=pos.at)out[key].since=pos.since;
+          }
         }
       }
       for(const [key,n] of Object.entries(src.marks||{})){
@@ -140,7 +155,7 @@ window.Books=(()=>{
         if(!out.marks[key]||Math.abs(out.marks[key])<Math.abs(n))out.marks[key]=n;
       }
       for(const [key,row] of Object.entries(src.answers||{})){
-        if(!ourQuestion(key)||!stamp(row?.at)||![0,1,2].includes(row.pick))continue;
+        if(!exercise(key)||!stamp(row?.at)||![0,1,2].includes(row.pick))continue;
         if(!out.answers[key]||row.at>out.answers[key].at)out.answers[key]={pick:row.pick,at:row.at};
       }
       for(const [key,row] of Object.entries(src.drafts||{})){
@@ -191,18 +206,19 @@ window.Books=(()=>{
     saveState();
   }
   function record(id,pick){
-    if(!ourQuestion(id)||![0,1,2].includes(pick))return;
+    if(!exercise(id)||![0,1,2].includes(pick))return;
     current().answers[id]={pick,at:nextStamp(answered(id)?.at)};
     saveState();
   }
   // Map the randomized daily option back to the content identity. A retry in
   // the shelf can clear the mistake, without altering the day's first score.
   function recordDaily(item,q){
-    const source=ourQuestion(item.id);
+    const source=exercise(item.id);
     if(source)record(item.id,source.choices.indexOf(q.options[item.answers[0]]));
   }
   function submit(id,pick){
-    const item=ourQuestion(id),s=grammar.has(id)?'grammar':'reading';
+    const item=exercise(id),s=LessonPractice.level(id);
+    if(!item||![0,1,2].includes(pick))return;
     const today=Daily.today(),assigned=Daily.lessons(today,s).find(x=>x.id===id);
     if(assigned&&!assigned.graded){
       const q=Daily.questions(s,assigned)[0],answer=q.options.indexOf(item.choices[pick]);
@@ -212,10 +228,13 @@ window.Books=(()=>{
   }
   const active=()=>current().follow?.id?current().follow:null;
   const nextUnit=(u,role)=>series[u.s].order.find(x=>x.index>u.index&&included(x,role));
+  const activeSince=plan=>plan.bookSince||plan.bookAt;
   function dayFields(plan){
     const u=units.get(plan?.book);
     if(!valid(u,plan?.bookRole)||!stamp(plan?.bookAt))return {};
-    return {book:u.id,bookRole:plan.bookRole,bookAt:plan.bookAt,...topicFields(plan.bookRef,plan.bookStep,u.id)};
+    return {book:u.id,bookRole:plan.bookRole,bookAt:plan.bookAt,
+      ...(stamp(plan.bookSince)&&plan.bookSince<=plan.bookAt?{bookSince:plan.bookSince}:{}),
+      ...(['lesson','mix'].includes(plan.bookMode)?{bookMode:plan.bookMode}:{}),...topicFields(plan.bookRef,plan.bookStep,u.id)};
   }
   const pace=()=>current().pace?.mode||'full';
   function setPace(mode){
@@ -229,7 +248,7 @@ window.Books=(()=>{
     const done=new Set();
     if(!plan?.book)return done;
     for(const [date,d] of Object.entries(state.daily)){
-      if((before?date>=before:date>todayStr())||d.bookAt!==plan.bookAt||d.book!==plan.book||d.bookStep!==plan.bookStep||d.bookRef!==plan.bookRef)continue;
+      if((before?date>=before:date>todayStr())||activeSince(d)!==activeSince(plan)||d.book!==plan.book||d.bookStep!==plan.bookStep||d.bookRef!==plan.bookRef)continue;
       for(const s of ['grammar','reading']){
         for(const item of Daily.lessons(d,s))if(item.graded&&ourQuestion(item.id)?.book===d.book)done.add(item.id);
       }
@@ -248,7 +267,7 @@ window.Books=(()=>{
   function suggested(key,prev){
     const f=active();
     if(!f)return {};
-    if(prev?.bookAt===f.at&&prev.book)return dayFields(prev);
+    if(prev?.bookAt===f.at&&prev.book)return {...dayFields(prev),bookMode:mode()};
     let u=units.get(f.id),role=f.role,step=f.bookStep;
     const p=press.get(f.bookRef);
     const last=Object.keys(state.daily).filter(d=>d<key&&state.daily[d]?.bookAt===f.at).sort().pop();
@@ -266,14 +285,31 @@ window.Books=(()=>{
         if(u)role=roleOf(u);
       }else if(ready||marked(u,f.role))u=nextUnit(u,f.role);
     }
-    return u?{book:u.id,bookRole:role,bookAt:f.at,...topicFields(p?.id,step,u.id)}:{};
+    return u?{book:u.id,bookRole:role,bookAt:f.at,bookMode:mode(),...(f.since&&u.id===f.id?{bookSince:f.since}:{}),...topicFields(p?.id,step,u.id)}:{};
   }
-  function follow(u,role,ref,step){
-    const at=nextStamp(current().follow?.at);
-    current().follow=u?{id:u.id,role,at,...topicFields(ref,step,u.id)}:{id:'',at};
+  const mode=()=>current().mode?.key==='mix'?'mix':'lesson';
+  function follow(u,role,ref,step,style=mode()){
+    const prev=state.daily[todayStr()];
+    if(u&&!valid(u,role))return Daily.today();
+    if(['lesson','mix'].includes(style)&&mode()!==style){
+      current().mode={key:style,at:nextStamp(current().mode?.at)};
+    }
+    const same=prev?.book===u?.id&&prev?.bookRole===role&&prev?.bookRef===ref&&prev?.bookStep===step;
+    if(!u||!same||!active()){
+      StudyPlan.remember(prev);
+      const at=nextStamp(Math.max(current().follow?.at||0,...Object.values(current().places||{}).map(x=>x.at)));
+      // Parallel editions have the same exercises. Switching the skill
+      // book preserves this occurrence's completed questions and drafts.
+      const preserve=u&&prev?.book===u.id&&!ref&&!prev.bookRef;
+      current().follow=u?{id:u.id,role,at,...topicFields(ref,step,u.id)}:{id:'',at};
+      const place=u&&current().places?.[ref||StudyPlan.volumeKey(u.t,role)];
+      if(preserve)current().follow.since=activeSince(prev);
+      else if(place?.id===u?.id&&place?.step===step&&place?.since)current().follow.since=place.since;
+    }
     const p=Daily.today();
     saveState();
-    if(document.getElementById('study-deck-select').value==='daily_srs')buildStudyQueue(false);
+    document.getElementById('study-deck-select').value='daily_srs';
+    buildStudyQueue(false);
     updateHeaderStats();
     return p;
   }
@@ -300,6 +336,6 @@ window.Books=(()=>{
     }
     return found;
   }
-  return {tracks,units,press,themes,topicByLesson,ratePattern,weeks,topicValid,rememberTopic,series,roles,number,pad,label,bookUnits,atPage,roleOf,included,word,deck,meaning,paired,grammar,reading,variants,ourQuestion,ids,allIds,
-    empty,merge,current,pace,setPace,remaining,assigned,covered,marked,sectionKey,sectionRead,sectionsDone,tally,answered,wrong,remember,toggle,draft,recordDaily,submit,active,nextUnit,dayFields,suggested,follow,wordPriority};
+  return {tracks,units,press,themes,topicByLesson,ratePattern,weeks,topicValid,rememberTopic,series,roles,number,pad,label,bookUnits,atPage,roleOf,included,word,deck,meaning,paired,grammar,reading,variants,ourQuestion,exercise,ids,allIds,
+    empty,merge,current,pace,setPace,mode,remaining,assigned,covered,marked,sectionKey,sectionRead,sectionsDone,tally,answered,wrong,remember,toggle,draft,recordDaily,submit,active,nextUnit,dayFields,suggested,follow,wordPriority};
 })();

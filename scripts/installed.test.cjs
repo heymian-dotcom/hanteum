@@ -22,18 +22,21 @@ for(const engine of [chromium,...(process.env.HANTEUM_WEBKIT?[webkit]:[])]){
     assert.ok(initial.key.endsWith((await p.innerText('#app-version')).split(' ').pop()));
     const waitText=part=>p.waitForFunction(s=>document.querySelector('#offline-status').textContent.includes(s),part);
     const shot=async label=>{
-      const good=await p.evaluate(()=>{
+      const layout=await p.evaluate(()=>{
         const root=document.querySelector('#modal-settings>div');
-        return root.scrollTop===0&&root.scrollWidth<=root.clientWidth+1;
+        return {top:root.scrollTop,extraWidth:root.scrollWidth-root.clientWidth,
+          height:document.querySelector('.cr-install').offsetHeight};
       });
-      assert.ok(good);
+      assert.equal(layout.top,0,label+' keeps the top of settings visible');
+      assert.ok(layout.extraWidth<=1,label+' overflow: '+layout.extraWidth+'px');
       if(process.env.HANTEUM_SCREEN_DIR)await p.screenshot({animations:'disabled',path:process.env.HANTEUM_SCREEN_DIR+'/restore-'+engine.name()+'-'+label+'.png'});
+      return layout.height;
     };
     await waitText('缺少 1 个文件');
-    await shot('missing');
+    const height=await shot('missing');
     await p.tap('#check-updates');
     await waitText('已补齐教材');
-    await shot('ready');
+    assert.equal(await shot('ready'),height,'update status keeps the daily controls in place');
     assert.equal(await p.locator('.cr-install').getAttribute('data-ready'),'true');
     const restored=await p.evaluate(async init=>{
       const shell=await caches.open(init.key);

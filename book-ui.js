@@ -51,7 +51,7 @@ window.BookUI=(()=>{
         <span class="ac-meta">${E.label(p,i)}</span>${next()}`,'ac-sheet ac-task cr-home bk-home');
     }
     const heading=plan.book?'每日教材':u?'继续跟书学':'教材书架';
-    const detail=u?B.label(u)+' · '+u.zh:'KCC 世宗 1A–4B · 延世全六级与短期课程';
+    const detail=u?StudyPlan.title(u,plan.bookRole||last?.role)+' · '+u.zh:'KCC 世宗 1A–4B · 延世全六级与短期课程';
     return jump(`<span class="ac-tile words">${icon('book')}</span><span><b>${heading}</b><small>${esc(detail)}</small></span>
       <span class="ac-meta">${u?B.roles[plan.bookRole||last.role]:'114 册'}</span>${next()}`,u?.id||'shelf',plan.bookRole||last?.role||'','','ac-sheet ac-task cr-home bk-home');
   }
@@ -163,6 +163,14 @@ window.BookUI=(()=>{
     if(!on){out.replaceChildren();return}
     const all=searchTerms(input);
     if(!all.length){out.textContent='请填写书名、课题或 ISBN。';return}
+    const hits=findBooks(input);
+    out.innerHTML=`<div class="ac-spread"><p class="ac-muted" role="status">找到 ${hits.length} 项${hits.length?'':'，试试分册号或韩语词干'}</p>${act('清除搜索','data-bk-clear')}</div>
+      <div class="ac-sheet bk-list">${hits.slice(0,shown).map(h=>h.html).join('')}</div>
+      ${hits.length>shown?act('查看更多','data-bk-more','ac-btn'):''}`;
+  }
+  function findBooks(input,shelfOnly=false){
+    const all=searchTerms(input);
+    if(!all.length)return [];
     const page=all.find(v=>/^p\d{1,3}$/u.test(v));
     const terms=all.filter(v=>v!==page);
     const hits=[];
@@ -178,13 +186,13 @@ window.BookUI=(()=>{
           const result=B.atPage(t,b,+page.slice(1));
           if(result){
             const {u,part}=result;
-            hits.push({score:0,html:jump(`<span><small>${B.label(u)} · ${B.roles[b.role]} · ${pageInfo(u,b)}</small>
+            hits.push({score:0,t,u,role:b.role,html:jump(`<span><small>${B.label(u)} · ${B.roles[b.role]} · ${pageInfo(u,b)}</small>
               <b>${esc(u.zh)}　${esc(u.ko)}</b></span>${next()}`,u.id,b.role,part,'bk-hit')});
           }
           continue;
         }
         const score=keys.includes(normalize(input))?0:1;
-        hits.push({score,html:jump(`<span><small>${m.short} ${t.v} · ${B.roles[b.role]} · ${b.isbn}</small><b lang="ko">${esc(b.title)}</b></span>${next()}`,t.id,b.role,'','bk-hit')});
+        hits.push({score,t,role:b.role,html:jump(`<span><small>${m.short} ${t.v} · ${B.roles[b.role]} · ${b.isbn}</small><b lang="ko">${esc(b.title)}</b></span>${next()}`,t.id,b.role,'','bk-hit')});
       }
       if(page||!rest.length)continue;
       const partial=books.map(([b,...fields])=>({b,needed:rest.filter(q=>!match(fields,[q]))})).filter(row=>row.needed.length&&row.needed.length<rest.length);
@@ -196,15 +204,26 @@ window.BookUI=(()=>{
         const hitWord=u.words.find(([key,zh])=>match([normalize(B.word(key).ko),normalize(zh)],need));
         const section=u.guides?.findIndex(([zh,q],i)=>match([zh,q,u.sub[i]].map(normalize),need))??-1;
         const score=keys.some(v=>need.includes(v))?1:2;
-        hits.push({score,html:jump(`<span><small>${B.label(u)}${section>=0?' · 导读 '+(section+1):hitWord?' · '+esc(B.word(hitWord[0]).ko):roleHit?' · '+B.roles[role]:''}</small><b>${esc(section>=0?u.guides[section][0]:u.zh)}　<span lang="ko">${esc(section>=0?u.sub[section]:u.alt?.[role]||u.ko)}</span></b></span>${next()}`,u.id,role,section>=0?'guide':hitWord?'words':'','bk-hit')});
+        hits.push({score,t,u,role,html:jump(`<span><small>${B.label(u)}${section>=0?' · 导读 '+(section+1):hitWord?' · '+esc(B.word(hitWord[0]).ko):roleHit?' · '+B.roles[role]:''}</small><b>${esc(section>=0?u.guides[section][0]:u.zh)}　<span lang="ko">${esc(section>=0?u.sub[section]:u.alt?.[role]||u.ko)}</span></b></span>${next()}`,u.id,role,section>=0?'guide':hitWord?'words':'','bk-hit')});
       }
     }
-    if(!page){E.include(hits,terms);Q.include(hits,terms);T.include(hits,terms)}
-    hits.sort((a,b)=>a.score-b.score);
-    out.innerHTML=`<div class="ac-spread"><p class="ac-muted" role="status">找到 ${hits.length} 项${hits.length?'':'，试试分册号或韩语词干'}</p>${act('清除搜索','data-bk-clear')}</div>
-      <div class="ac-sheet bk-list">${hits.slice(0,shown).map(h=>h.html).join('')}</div>
-      ${hits.length>shown?act('查看更多','data-bk-more','ac-btn'):''}`;
+    if(shelfOnly&&!page){
+      // An alternate printing may list only its publisher ISBN. Resolve it
+      // to the matching edition, excluding standalone exam resources.
+      const known=new Set(hits.filter(x=>!x.u).map(x=>x.t.id+'/'+x.role));
+      for(const row of E.matches(terms)){
+        if(row.p.study){hits.push(row);continue}
+        for(const key of row.p.match){
+          if(known.has(key))continue;
+          const [id,role]=key.split('/');
+          hits.push({score:row.score+1,t:B.tracks.get(id),role});
+          known.add(key);
+        }
+      }
+    }else if(!page){E.include(hits,terms);Q.include(hits,terms);T.include(hits,terms)}
+    return hits.sort((a,b)=>a.score-b.score);
   }
+  const findTopics=(input,category)=>E.matches(searchTerms(input.trim()),category).filter(row=>row.p.study);
   const pageInfo=(u,b)=>{
     const p=u.pages?.[u.t.books.indexOf(b)];
     if(!p)return '';
@@ -285,6 +304,10 @@ window.BookUI=(()=>{
         <div class="ac-spread"><label class="ac-muted">换册
           <select id="bk-select" aria-label="切换册次">${m.tracks.map(x=>`<option value="${x.id}" ${x.id===t.id?'selected':''}>${tag(x)}</option>`).join('')}</select>
         </label>${jump(focus?(done?'继续学习':'开始学习')+' '+icon('arrow'):'从头复习',focus?.id||units[0].id,role,'','ac-btn solid')}</div>
+        <div class="ac-spread pl-book-actions">
+          ${act('安排每日学习 '+next(),`data-pl-pick="${t.id}" data-pl-role="${role}"`)}
+          ${act('整册练词 · '+StudyPlan.volume(t,role).deck.length,`data-pl-whole="${t.id}" data-pl-role="${role}"`)}
+        </div>
         ${BookReview.summary(t,role,jump)}
       </article>
       <div class="ac-spread bk-head"><h3>分课目录</h3><span class="ac-muted">本册已读 ${done} / ${units.length}</span></div>
@@ -294,7 +317,7 @@ window.BookUI=(()=>{
         const score=tasks.filter(id=>B.answered(id)?.pick===0).length;
         const details=[t.s==='G'?'三周班 · 第 '+Math.ceil(u.no/5)+' 周':'',u.pages?pageInfo(u,b):'',...(u.focus||(!u.no||role!=='drill'?[]:[u.task.g[1]?.[0]])),u.extra&&role==='drill'?u.extra:'',u.activities?'课堂 '+classDone(u)+'/2':'',u.guides?'导读 '+B.sectionsDone(u)+'/'+u.guides.length:'',score?'练习 '+score+'/'+tasks.length:'',mistakes?'待重练 '+mistakes:''].filter(Boolean);
         return jump(`<i class="bk-number ${read?'done':''}">${read?icon('check'):u.no?B.pad(u.no):'入门'}</i>
-          <span><b>${read?B.number(u)+'　':''}${esc(u.zh)}${plan.book===u.id?'<em>今日</em>':''}</b>
+          <span><b>${read?B.number(u)+'　':''}${esc(u.zh)}${plan.book===u.id&&plan.bookRole===role?'<em>今日</em>':''}</b>
           <span lang="ko">${esc(u.alt?.[role]||u.ko)}</span>${details.length?`<small>${esc(details.join(' · '))}</small>`:''}</span>${next()}`,u.id,role,'','bk-hit');
       }).join('')}</div>
       <p class="bk-endnote ac-muted">每册独立标记读完，同一课的自编练习在配套书之间共享。${jump('版本与来源','info')}</p>`;
@@ -314,8 +337,11 @@ window.BookUI=(()=>{
       }).join('')}</div>`;
   }
   function question(id,i){
-    const item=B.ourQuestion(id),isGrammar=B.grammar.has(id),u=B.units.get(item.book);
-    const q=isGrammar?B.variants.get(id)[0]:item.questions[0],saved=B.answered(id);
+    const item=B.exercise(id),isGrammar=LessonPractice.level(id)==='grammar',u=B.units.get(item.book);
+    const companion=!!LessonPractice.get(id),subject=isGrammar?'grammar':'reading';
+    const group=companion?LessonPractice.ids(u,subject):B.ids(u,subject);
+    const index=group.length>1?' '+(i+1)+'/'+group.length:'';
+    const q=isGrammar?Daily.variants(id)[0]:item.questions[0],saved=B.answered(id);
     const dayItem=Daily.lessons(Daily.today(),isGrammar?'grammar':'reading').find(t=>t.id===id);
     // A previous visit may have an answer, but a new assignment is still open.
     if(saved&&dayItem&&!dayItem.graded)session.retries.add(id);
@@ -325,10 +351,10 @@ window.BookUI=(()=>{
     const full=isGrammar?item.examples[0].ko:'';
     const explain=isGrammar?q.why:q.explain;
     return `<section id="bk-${id}" class="bk-quiz">
-        ${isGrammar?`<div class="ac-spread"><h3>${u.no&&!(u.t.id==='G1'&&u.no<=3)?'语法填空':'字母练习'}${u.task.g.length>1?' '+(i+1):''}</h3>${dayItem&&!dayItem.graded?'<span class="bk-label">同步今日语法</span>':''}</div>
+        ${isGrammar?`<div class="ac-spread"><h3>${companion?'语境填空':u.no&&!(u.t.id==='G1'&&u.no<=3)?'语法填空':'字母练习'}${index}</h3>${dayItem&&!dayItem.graded?'<span class="bk-label">同步今日语法</span>':''}</div>
         <p class="bk-prompt" lang="ko">${formatTopikPassage(q.sentence)}</p>
         <p class="ac-muted">${esc(q.zh)}</p>`:
-        `<div class="ac-spread"><h3>${passageHidden?'听后选择':'阅读理解'}</h3>
+        `<div class="ac-spread"><h3>${passageHidden?'听后选择':companion?'同课精读':'阅读理解'}${index}</h3>
         <div class="ac-flex">${graded?'':act(passageHidden?'显示原文':'先听后读','data-bk-ear')}${speak(item.passage,'听短文')}</div></div>
         ${passageHidden?'<p class="bk-passage">点「听短文」，听完再作答。可随时显示原文。</p>':`<p class="bk-passage" lang="ko">${esc(item.passage)}</p>`}
         <p class="bk-prompt" lang="ko">${esc(q.promptKo)}</p>`}
@@ -338,12 +364,17 @@ window.BookUI=(()=>{
            <p>${esc(explain)}</p>
            ${isGrammar?`<p lang="ko">${highlightExample(full,item.examples[0].hi)}</p>
            <div class="ac-flex">${speak(full,'读整句')}${Speaking.link(full,item.zh)}</div>${BookGrammar.help(id)}`:`<details><summary>中文翻译</summary><p>${esc(item.zh)}</p></details>${Contexts.forms(item)}`}
-           <div class="ac-spread">${act('再试一次',`data-bk-retry="${id}"`)}${isGrammar&&u.task.g[i+1]?act('下一题 '+next(),`data-bk-goto="${B.ids(u,'grammar')[i+1]}"`):jump('下一项 '+next(),u.id,current.role,isGrammar?'reading':'write')}</div>
+           <div class="ac-spread">${act('再试一次',`data-bk-retry="${id}"`)}${group[i+1]?act('下一题 '+next(),`data-bk-goto="${group[i+1]}"`):jump('下一项 '+next(),u.id,current.role,isGrammar?'reading':'write')}</div>
         </div>`:''}
       </section>`;
   }
   function quiz(u,s){
-    return `${current.focus?`<div class="bf-return">${jump('← 教材填空','forms')}</div>`:''}${B.ids(u,s).map(question).join('')}
+    const add=LessonPractice.ids(u,s),expanded=add.includes(current.focus)||add.some(k=>session.retries.has(k))||
+      $('bk-practice')?.querySelector('details[data-companion="'+u.id+s+'"]')?.open;
+    return `${current.focus&&!add.includes(current.focus)?`<div class="bf-return">${jump('← 教材填空','forms')}</div>`:''}${B.ids(u,s).map(question).join('')}
+      ${add.length?`<details class="pl-companion" data-companion="${u.id+s}" ${expanded?'open':''}>
+        <summary>同课加练 · ${s==='grammar'?'语境填空':'精读'} ${add.length} ${s==='grammar'?'题':'篇'}</summary>
+        ${add.map(question).join('')}</details>`:''}
       <p class="ac-muted">和今日同题时首次提交计入今日进度。重练可清除教材错题，保留每日首次成绩。</p>${s==='grammar'?jump('按句型找练习 '+next(),'forms'):''}`;
   }
   function shuffle(items){
@@ -479,7 +510,7 @@ window.BookUI=(()=>{
     const flag=p?'专题「已完成」':'本册「已读」';
     const ready=checked||(mode==='quick'?done.size>0:mode==='full'&&!left.terms&&!left.questions);
     const remaining=mode==='full'?`本课余 ${left.terms} 张新词、${left.questions} 道配套题。`:'';
-    const msg=ready?'下个学习日往后进一项。':mode==='quick'?'完成本课任一每日题就可前进。':mode==='mark'?'勾选'+flag+'后才会前进。':'词卡都学过、语法与阅读都提交后前进。';
+    const msg=ready?'下个学习日往后进一项。':mode==='quick'?'交一题本课主练习就可前进。':mode==='mark'?'勾选'+flag+'后才会前进。':'词卡都学过、语法与阅读都提交后前进。';
     const labels={full:'学完本课',quick:'答过一题',mark:'手动标记'};
     return `<details class="bk-mini bk-pace" id="bk-pace">
       <summary>跟书节奏 · ${labels[mode]}</summary>
@@ -487,20 +518,20 @@ window.BookUI=(()=>{
         <select id="bk-pace-mode">${Object.entries(labels).map(([key,title])=>`<option value="${key}" ${key===mode?'selected':''}>${title}</option>`).join('')}</select>
       </label>
       <p role="status">${remaining}${msg}</p>
-      <small>每天最多进一项。「学完本课」和「手动标记」会分天安排还没做过的配套题，余下名额用备考题补齐。勾选${flag}可直接安排下个学习日进一项。改节奏不换今天的题。</small>
+      <small>每天最多进一项。「学完本课」和「手动标记」会分天安排还没做过的配套题，${StudyPlan.strict(plan)?'新词限本课，余下题量用关联练习补充。':'余下名额用备考内容补齐。'}勾选${flag}可直接安排下个学习日进一项。改节奏不换今天的题。</small>
     </details>`;
   }
   function followBox(u,role){
     const plan=Daily.today(),f=B.active(),active=plan.book===u.id&&plan.bookRole===role;
     const assigned=B.units.get(plan.book);
-    const other=f?(assigned?B.label(assigned)+' · '+B.roles[plan.bookRole]:'本系列已到最后一课'):'按备考阶段学习';
+    const other=f?(assigned?StudyPlan.dayLabel(plan)+' · '+B.roles[plan.bookRole]:'本系列已到最后一课'):'按备考阶段学习';
     return `<div class="bk-follow"><div class="ac-spread">
       <b>${active?'今日正在学本课':'每日教材'}</b>
       ${active?act('停止跟书','data-bk-stop'):act(f?'改从本课开始':'设为每日教材','data-bk-follow','ac-btn')}
       </div>
-      <p>${active?'优先学本课单词、语法与阅读。听力自选。':('当前 · '+other+'。换课保留已答题和草稿，听力自选。')}</p>
+      <p>${active?'单词、语法和阅读已排入今日计划。听力自选。':('当前 · '+other+'。换课保留已答题和草稿，听力自选。')}</p>
       ${active?paceBox(plan):''}
-      ${active?act('看今日计划 '+next(),'data-bk-today'):f?act('停止跟书','data-bk-stop'):''}</div>`;
+      ${active?act('看今日计划 '+next(),'data-bk-today')+act('调整教材',`data-pl-pick="${plan.bookRef?'topic':u.id}" data-pl-role="${role}"`):f?act('停止跟书','data-bk-stop'):''}</div>`;
   }
   function lesson(u,role,part){
     const t=u.t,prev=B.series[u.s].order.slice(0,u.index).reverse().find(x=>B.included(x,role));
@@ -538,7 +569,7 @@ window.BookUI=(()=>{
     return `<div class="ac-spread bk-head">${shelf()}${returnPage?jump('继续本课 '+next(),returnPage.id,returnPage.role,returnPage.part):''}</div>
       <h2>教材错题 · ${ids.length}</h2><p class="ac-muted bk-endnote">${ids.length?'选择一道重练。答对后会自动移出，历史首次成绩不变。':'暂时没有待重练的教材题。'}</p>
       <div class="ac-sheet bk-list">${ids.map(id=>{
-        const item=B.ourQuestion(id),u=B.units.get(item.book),s=B.grammar.has(id)?'grammar':'reading';
+        const item=B.exercise(id),u=B.units.get(item.book),s=LessonPractice.level(id);
         return act(`<span><small>${B.label(u)} · ${s==='grammar'?'语法':'阅读'}</small><b>${esc(u.zh)}　${esc(item.pattern||item.questions[0].promptKo)}</b></span>${next()}`,
           `data-bk-miss="${id}"`,'bk-hit');
       }).join('')}</div>`;
@@ -592,7 +623,8 @@ window.BookUI=(()=>{
       const selected=B.roleOf(u,role||(current.id===id?current.role:''));
       const mode=partsFor(u).some(([k])=>k===part)?part:defaults[selected]||'words';
       current={id,role:selected,part:mode};
-      if(mode==='grammar'&&B.grammar.get(focus)?.book===id)current.focus=focus;
+      if((mode==='grammar'&&B.grammar.get(focus)?.book===id)||
+        (LessonPractice.get(focus)?.book===id&&LessonPractice.level(focus)===mode))current.focus=focus;
       returnPage=current;
       B.remember(u,selected);
     }else if(t){
@@ -618,20 +650,16 @@ window.BookUI=(()=>{
     render('bk-practice');
   }
   function study(u){
-    const select=$('study-deck-select');
-    select.querySelector('[data-book-deck]')?.remove();
-    const opt=new Option('本课 · '+B.label(u),'book:'+u.id);
-    opt.dataset.bookDeck='';select.add(opt);select.value=opt.value;
-    switchTab('study');buildStudyQueue();
+    PlanUI.practice(u,current.id===u.id?current.role:PlanUI.practiceRole(u));
   }
   function backLink(u){
     const div=$('book-deck-back');
     div.hidden=!u;
-    div.innerHTML=u?jump('← '+B.label(u)+' · '+esc(u.zh),u.id,current.role,'words'):'';
+    div.innerHTML=u?jump('← '+StudyPlan.title(u,PlanUI.practiceRole(u))+' · '+esc(u.zh),u.id,PlanUI.practiceRole(u)||current.role,'words'):'';
   }
   function endDeck(u){
     return `<div class="ac-sheet wd-finish"><h3>本课词卡已刷完</h3><p class="ac-muted">到期后可在每日单词中复习。</p>
-      <div class="ac-flex">${jump('继续做题 '+icon('arrow'),u.id,current.role,'grammar','ac-btn solid')}
+      <div class="ac-flex">${jump('继续做题 '+icon('arrow'),u.id,PlanUI.practiceRole(u)||current.role,'grammar','ac-btn solid')}
       ${act('再刷一遍',`data-bk-again="${u.id}"`,'ac-btn')}</div></div>`;
   }
   function scrollToPart(id='bk-practice'){
@@ -674,8 +702,8 @@ window.BookUI=(()=>{
     if('bkClear' in d){query=$('bk-query').value='';search();$('bk-query').focus();return}
     if('bkStop' in d){B.follow(null);render('bk-practice');showTinyNotice('已恢复按备考阶段安排。已作答的练习保留。');return}
     if(d.bkMiss){
-      const id=d.bkMiss,item=B.ourQuestion(id);
-      choose({id:item.book,role:B.current().last?.role,part:B.grammar.has(id)?'grammar':'reading'});
+      const id=d.bkMiss,item=B.exercise(id);
+      choose({id:item.book,role:B.current().last?.role,part:LessonPractice.level(id),focus:LessonPractice.get(id)?id:undefined});
       session.retries.add(id);render();scrollToPart('bk-'+id);return;
     }
     const {id,role}=current,u=B.units.get(id);
@@ -684,7 +712,7 @@ window.BookUI=(()=>{
       KoreanAudio.stop();choose({id,role,part:d.bkPart});render('bk-practice');scrollToPart();return;
     }
     if('bkDownload' in d){AudioPacks.download(button,$('bk-audio-status'),AudioPacks.files('book:'+u.id));return}
-    if('bkStudy' in d){study(u);return}
+    if('bkStudy' in d){PlanUI.practice(u,role);return}
     if('bkWord' in d){
       const [key,zh]=u.words[+d.bkWord];
       openWordDetail(B.word(key).id,zh);return;
@@ -707,7 +735,7 @@ window.BookUI=(()=>{
     }
     if(d.bkAnswer){
       const key=d.bkAnswer;
-      if(!B.allIds(u).includes(key)||B.answered(key)&&!session.retries.has(key))return;
+      if(B.exercise(key)?.book!==u.id||B.answered(key)&&!session.retries.has(key))return;
       B.submit(key,+d.pick);
       session.retries.delete(key);
       render('bk-'+key);
@@ -798,5 +826,5 @@ window.BookUI=(()=>{
     const t=B.tracks.get(routes[index]);
     return jump('查看相关教材 '+next(),t.id);
   }
-  return {init,open,home,courseLink,searchTerms,relatedWord,senseCard,backLink,endDeck,refresh,leave,hashTarget,related};
+  return {init,open,home,courseLink,searchTerms,findBooks,findTopics,topicLabel:E.label,topicCategories:E.cats,cover,pageInfo,relatedWord,senseCard,backLink,endDeck,refresh,leave,hashTarget,related};
 })();

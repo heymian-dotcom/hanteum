@@ -17,6 +17,7 @@ OUT = ROOT / 'hanteum-books.xlsx'
 SITE = 'https://heymian-dotcom.github.io/hanteum/'
 INDEX = '學習地圖'
 THEMES = '跨書話題'
+CONTEXT, CLOSE = '語境填空', '詞句精讀'
 GAPS, READ, PATTERNS = '課內填空', '閱讀練習', '句型默寫'
 NAV = 'internal:\'' + INDEX + '\'!A1'
 SHELF, CHAPTERS, WORDS, GOALS = '分冊書架', '各課練習', '跟課詞彙', '階段目標'
@@ -30,7 +31,7 @@ CATS = dict(exam='TOPIK II',new='新延世',old='延世經典',read='延世閱�
             grammar='詞彙與語法',use='專項',teach='教師及兒童')
 TARGETS = dict(words='詞卡',grammar='語法',reading='讀聽',write='表達',sound='發音',
                guide='導讀',build='拼句',**{'class':'課堂'})
-COUNTS = {SHELF:114, CHAPTERS:517, WORDS:6962, GOALS:108, GAPS:673, READ:517, PATTERNS:309, PAGES:95, CLASS:190, SOUND:48, SAY:121,
+COUNTS = {SHELF:114, CHAPTERS:517, WORDS:6962, GOALS:108, GAPS:673, READ:517, CONTEXT:796, CLOSE:589, PATTERNS:309, PAGES:95, CLASS:190, SOUND:48, SAY:121,
           GUIDE:60, THEMES:52, PRESS:181, STUDY:1074, EXAM:32}
 snapshot = r"""
 const fs=require('node:fs'), vm=require('node:vm');
@@ -38,7 +39,7 @@ const c=vm.createContext({TextEncoder});c.window=c;
 const read=file=>fs.readFileSync(file,'utf8');
 for(const name of ['voice','advanced','reading-plus','course-lexicon','course-grammar',
     'book-words','curriculum','book-catalog','book-lessons','book-activities','book-output',
-    'book-goals','book-references','book-resources','book-patterns','book-topics','book-topik','books'])vm.runInContext(read(name+'.js'),c);
+    'book-goals','book-references','book-resources','book-patterns','book-topics','book-topik','books','study-companions','study-exercises'])vm.runInContext(read(name+'.js'),c);
 const s=read('index.html');
 const [w,g,q]=vm.runInContext(s.slice(s.indexOf('const BASE ='),s.indexOf('const IRREGULAR_GUIDES ='))
   +';[BUILTIN_VOCAB,GRAMMAR_BANK,GRAMMAR_CLOZE]',c);
@@ -50,6 +51,8 @@ const tracks=[...B.tracks.values()].map(t=>({
     id:u.id,no:u.no,ko:u.ko,zh:u.zh,role:B.roleOf(u),extra:u.extra,sub:u.sub,pages:u.pages,
     alt:u.alt,focus:u.focus,grammar:u.task.g.map(g=>g[0]),prompt:u.task.w,activities:u.activities,
     models:u.models,sound:u.sound,example:u.soundSample,guides:u.guides,response:u.response,
+    close:c.LessonPractice.ids(u,'reading').map(id=>c.LessonPractice.reading.get(id)),
+    contextual:c.LessonPractice.ids(u,'grammar').map(key=>c.LessonPractice.variants.get(key)[0]),
     extended:c.BOOK_EXTENDED[u.id],lengths:c.BOOK_LENGTHS[u.id],reading:u.task.r,
     clozes:u.task.g.map((row,i)=>{
       const key=u.id+'g'+i,ref=c.BOOK_REFERENCES[key];
@@ -167,7 +170,7 @@ def table(name, desc, brief, headers, widths, typeset, rows, tab=SEA, freeze=2):
     ws.merge_range(1,0,1,right,desc,note)
     ws.write_row(2,0,headers,head)
     ws.autofilter(2,0,n+2,right)
-    exercise = name in (GAPS, READ, PATTERNS)
+    exercise = name in (GAPS, READ, CONTEXT, CLOSE, PATTERNS)
     if name == PATTERNS:
         ws.data_validation(3,6,n+2,6,{'validate':'length','criteria':'<=','value':60,
                            'input_title':'韓文默寫','input_message':'填寫空格所需的整段韓文。清除內容可重新作答。'})
@@ -210,13 +213,14 @@ def table(name, desc, brief, headers, widths, typeset, rows, tab=SEA, freeze=2):
 
 
 volumes, chapters, words, goals, pages, tasks, sounds, essays, articles, press, topics, exam = ([] for _ in range(12))
-gaps, readings = [], []
+gaps, readings, context, close = [], [], [], []
+daily_rng = random.Random(171220)
 rng = random.Random(161211)
 
 
-def shuffle(a,b,c):
+def shuffle(a,b,c,generator=rng):
     order = [a,b,c]
-    rng.shuffle(order)
+    generator.shuffle(order)
     return '\n'.join(chr(65+i)+'    '+s for i,s in enumerate(order)), chr(65+order.index(a))
 
 
@@ -260,6 +264,18 @@ for t in tracks:
         choices,letter = shuffle(ans,b,c)
         jump = train(uid,'reading','read' if t['s']=='Y' else '')
         readings.append([group,no,text,question,choices,'',letter,why,zh,jump])
+        for extra in u['close']:
+            question = extra['questions'][0]
+            choices,letter = shuffle(*extra['choices'],generator=daily_rng)
+            jump = visit('精讀 ›',uid,'read' if t['s']=='Y' else u['role'],'reading/'+extra['id'])
+            close.append([group,no,extra['passage'],question['promptKo'],choices,'',letter,question['explain'],extra['zh'],jump])
+        for drill in u['contextual']:
+            choices,letter = shuffle(drill['answer'],*drill['distractors'],generator=daily_rng)
+            jump = visit('練習 ›',uid,u['role'],'grammar/'+drill['gid'])
+            full = drill['sentence'].replace('___',drill['answer'])
+            assert full in [text, *(r['passage'] for r in u['close'])]
+            context.append([group,no,drill['sentence'].replace('___','（      ）'),drill['zh'],choices,'',
+                            letter,full,drill['why'],jump])
         for seq,(ko,zh,pos,lvl,card) in enumerate(u['words'],1):
             words.append(row+[seq,ko,zh,pos,lvl,card,train(uid,'words')])
         if 'pages' in u:
@@ -318,10 +334,14 @@ for title,desc,brief,hs,items in [
     (GAPS,'另可在應用程式跳到本題，# 為分級表編號，G 為原有手冊編號。','673 題選詞填空及句型辨析，可直接作答',
      ['填空題','中文提示','答案及解說','用法及手冊對照'],gaps),
     (READ,'在應用程式可重聽及查詞。','517 篇短文、選擇題及譯文，可直接作答',
-     ['短文','問題','原文依據','中文翻譯'],readings)]:
+     ['短文','問題','原文依據','中文翻譯'],readings),
+    (CONTEXT,'可按冊次和課號篩選，與應用程式的本課加練對照。','796 道同課加練，按語境選出正確用法',
+     ['填空題','語境提示','完整句子','用法及解說'],context),
+    (CLOSE,'選用當課示範句或配套詞卡例句。回到課文可重聽韓語。','589 道同課精讀題，附解說及中譯',
+     ['原文','問題','原文依據','中文提示或翻譯'],close)]:
     table(title,'G 欄選 A、B 或 C，進度、正解及解析會自動顯示。清空 G 欄可重做。'+desc,
           brief,['系列及冊次','課次',*hs[:2],'選項','作答','正解',*hs[2:],'回到課文'],
-          [17,8,52 if title==READ else 36,25,32,10,8,36,34,12],'VCKTKVCTTL',items,AMBER,3)
+          [17,8,52 if title in (READ,CLOSE,CONTEXT) else 36,25,32,10,8,36,34,12],'VCKTKVCTTL',items,AMBER,3)
 
 prompts = []
 for level,items in data['patterns'].items():
@@ -416,7 +436,8 @@ for i,(name,n,brief) in enumerate(tables,3):
     ws.write_formula(i,3,f"""=COUNTIF('{name}'!$A$4:$A${n+3},"已完成")""",fmt[even,'V'],0)
     ws.write_formula(i,4,f'=D{i+1}/C{i+1}',fmt[even,'P'],0)
     block(i,5,7,brief,fmt[even,'T'])
-strip(19,'01     選書與課程     /     點選左欄開啟原站',sub,27)
+end = len(tables)+3
+strip(end,'01     選書與課程     /     點選左欄開啟原站',sub,27)
 refs = [
     (visit('跟書學   ↗'),'114 冊按 46 組課次編排。並行分冊共用主題和練習。181 條出版社書目包括重疊版本，請勿相加。'),
     (link('香港韓國文化院   ↗','https://hk.korean-culture.org/hk/1073/board/745/read/147051'),
@@ -429,21 +450,21 @@ refs = [
      '全球韓國語及三週完成兩版各 8 冊。短期課程書號、正規班級別和 TOPIK 成績各有不同。'),
     (link('延世大學出版社   ↗','https://press.yonsei.ac.kr/refer/refer.asp'),
      '原書課文、試題和音檔請配合正版教材使用。錄音申請及勘誤可查出版社公告。中文檢索名稱及課內提示沿用程式的簡體中文。')]
-for i,(title,txt) in enumerate(refs,20):
+for i,(title,txt) in enumerate(refs,end+1):
     ws.set_row(i,39)
     block(i,0,1,title,fmt[i%2,'L'])
     block(i,2,7,txt,fmt[i%2,'T'])
-strip(26,'02     備考與資料來源     /     2026 年 12 月',sub,27)
+strip(end+7,'02     備考與資料來源     /     2026 年 12 月',sub,27)
 refs = [
     (link('TOPIK 官方說明   ↗','https://www.niied.go.kr/web/niied/contents/niied_topik'),
      'TOPIK II 六級紙筆試須達 230 分，網考須達 431 分。請用完整限時試卷及獨立批改評估，完成教材清單不保證取得等級。'),
     (link('分級學習清單   ↗',SITE+'hanteum-syllabus.xlsx'),
      '國立國語院 2017 年課程研究（2020 年修訂附表），按 KOGL 第 1 類署名。分級詞項和語法可在另一份清單查閱。'),
     (link('CC BY-SA 2.0 KR   ↗','https://creativecommons.org/licenses/by-sa/2.0/kr/'),
-     '韓國國立國語院《한국어기초사전》詞目、詞性及釋義經整理。詞典文本和改編內容請保留署名及相同授權。'),
+     '韓國國立國語院《한국어기초사전》詞目、釋義及例句經整理及翻譯。詞典文本和改編內容請保留署名及相同授權。'),
     (link('來源、範圍及修訂   ↗','https://github.com/heymian-dotcom/hanteum/blob/main/SOURCES.md'),
      '書名、書號及課次來自世宗學堂財團、延世大學韓國語學堂及出版社等公開資料。配套任務及示例由 한틈 編寫。')]
-for i,(title,txt) in enumerate(refs,27):
+for i,(title,txt) in enumerate(refs,end+8):
     ws.set_row(i,39)
     block(i,0,1,title,fmt[i%2,'L'])
     block(i,2,7,txt,fmt[i%2,'T'])

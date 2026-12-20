@@ -122,7 +122,7 @@ window.CourseUI=(()=>{
   }
   function home(plan){
     const track=state.settings.wordTrack;
-    const title=C.labels[track]||('跟随阶段 · '+C.gradeOf(plan.stage)+' 级');
+    const title=StudyPlan.strict(plan)?'自由练习':C.labels[track]||('备考 · '+C.gradeOf(plan.stage)+' 级');
     return `<button type="button" class="ac-sheet ac-task cr-home" data-cr-nav="grades">
       <span class="ac-tile book">${Academy.icon('book')}</span><span><b>分级课程与拓展</b>
       <small>1–6 级 · 10,635 词项 · 336 语法</small></span>
@@ -135,7 +135,7 @@ window.CourseUI=(()=>{
       <button class="ac-btn" type="button" data-cr-browse="${key}">看词表</button>
       <button class="ac-btn" type="button" data-cr-drill="meaning" data-key="${key}">测词义</button>
     </div>
-    <button class="ac-link cr-pin" type="button" aria-pressed="${selected}" data-cr-track="${key}">${selected?Academy.icon('check')+' 已设为每日新词 · 取消':'设为每日新词优先范围'}</button>`;
+    <button class="ac-link cr-pin" type="button" aria-pressed="${selected}" data-cr-track="${key}">${selected?Academy.icon('check')+' 已设为备考新词 · 取消':'设为备考新词优先范围'}</button>`;
   }
   function numbers(stat){
     return `<div class="cr-numbers">
@@ -147,7 +147,10 @@ window.CourseUI=(()=>{
     const key='n'+level,list=C.byGrade.get(level),stat=C.stats(list),units=C.gradeGrammar[level];
     const mastery=units.filter(g=>state.grammarDone[g.id]).length;
     const spread=C.stages[level].map(n=>STAGE_ORDER.indexOf(n)+1).join('、');
-    const focus=C.labels[state.settings.wordTrack]||'跟随教材阶段';
+    const day=Daily.today(),focus=C.labels[state.settings.wordTrack]||'跟随备考阶段';
+    const today=day.book?StudyPlan.dayLabel(day)+' · '+Books.roles[day.bookRole]:focus;
+    const description=day.book?(StudyPlan.strict(day)?'新词、语法和阅读跟着本课，分级词包可自由练习。':
+      '本课优先，新词不足时补充备考词汇（'+focus+'）。'):'语法和阅读跟随首页的备考阶段。';
     const total=C.stats(C.decks.get('n')),quota=state.settings.dailyNew||10;
     const days=x=>num(Math.ceil(x/quota));
     return `<div class="cr-grades" role="group" aria-label="选择分级课程">
@@ -169,8 +172,9 @@ window.CourseUI=(()=>{
         <button type="button" class="ac-btn" data-cr-drill="cloze" data-key="${key}">填空练习</button></div>
     </section>
     </div>
-    <div class="cr-note"><b>每日新词 · ${esc(focus)}</b><p>每日只发设定的份量，到期复习不限级别。语法和阅读跟随首页学习路线，本级大致对应阶段 ${spread}。教材与分级词表按不同顺序编排，重复的词共用进度。</p>
-      <div class="ac-flex"><button type="button" class="ac-link" data-cr-route="${level}">选教材阶段 ${next()}</button>
+    <div class="cr-note" id="cr-plan"><b>${day.book?'每日教材':'备考新词'} · ${esc(today)}</b><p>${esc(description)}到期复习不限级别，重复的词共用进度。本级大致对应备考阶段 ${spread}。</p>
+      <div class="ac-flex">${PlanUI.change(day.book?'换教材':'选教材')}
+        <button type="button" class="ac-link" data-cr-route="${level}">选备考阶段 ${next()}</button>
         <button type="button" class="ac-link" data-cr-study="daily_srs">回到每日背词 ${next()}</button></div></div>
     <details class="ac-sheet cr-estimate"><summary>按每天 ${quota} 个新词估算　·　本级还需 ${days(stat.left)} 天</summary>
       <p>本级剩 ${num(stat.left)} 项，1–6 级合计剩 ${num(total.left)} 项。若每天把新词额度用在分级词上，初次过完所有未学词约需 ${days(total.left)} 天。</p>
@@ -673,7 +677,7 @@ window.CourseUI=(()=>{
     if($('study-deck-select').value==='daily_srs')buildStudyQueue();
     updateHeaderStats();
     if(activeTab==='course')open();
-    showTinyNotice('每日新词优先 · '+(C.labels[key]||'跟随教材阶段'));
+    showTinyNotice('备考新词 · '+(C.labels[key]||'跟随备考阶段')+(StudyPlan.strict(Daily.today())?'。当前仍按教材学习。':''));
   }
   function study(key){
     $('study-deck-select').value=key;
@@ -716,8 +720,8 @@ window.CourseUI=(()=>{
       window.scrollBy(0,$('cr-standards').getBoundingClientRect().top-top);
     }else if(d.crSettings!==undefined)$('btn-settings').click();
     else if(d.crRoute){
-      switchTab('home');
-      $('path-selector').scrollIntoView({block:'center'});
+      const options=C.stages[+d.crRoute],stage=Daily.today().stage;
+      PlanUI.open('path',null,options.includes(stage)?stage:options[0]);
     }else if(d.crTrack)setTrack(state.settings.wordTrack===d.crTrack?'path':d.crTrack);
     else if(d.crStudy)study(d.crStudy);
     else if(d.crBrowse)browse(d.crBrowse);
@@ -738,9 +742,9 @@ window.CourseUI=(()=>{
       for(const k of keys)group.append(new Option(C.labels[k]+' · '+num(C.decks.get(k).length),k));
       $(id).append(group);
     }
-    $('setting-track').add(new Option('跟随教材阶段','path'));
+    $('setting-track').add(new Option('跟随备考阶段','path'));
     for(const id of ['filter-stage','study-deck-select','drill-stage-filter','setting-track']){
-      if(id!=='setting-track')for(const n of STAGE_ORDER){const item=$(id).querySelector('[value="'+(id==='study-deck-select'?'stage':'')+n+'"]');if(item)item.textContent=STAGE_META[n].name}
+      if(id!=='setting-track')for(const n of STAGE_ORDER){const item=$(id).querySelector('[value="'+(id==='study-deck-select'?'stage':'')+n+'"]');if(item)item.textContent=PlanUI.examTitle(STAGE_ORDER.indexOf(n))}
       opts(id,'分级课程',gradeKeys);
       opts(id,id==='drill-stage-filter'?'词义练习':'更多词包',['n','extra',...extra,'legacy']);
     }
