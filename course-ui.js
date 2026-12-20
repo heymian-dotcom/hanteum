@@ -85,7 +85,27 @@ window.CourseUI=(()=>{
       ${r[10]?tag(C.topics[r[10]]||r[10]):''}${r[22]?tag('2003 · '+r[22]):''}
       ${r[6]?link(C.dictionary(w),'国语院词典'):'<span class="ac-muted">课程释义</span>'}</div>
       ${details?`<dl>${details}</dl>`:''}
+      ${compareWord(w)}
       ${compact&&w.exKo!==r[13]?`<details><summary>再看一个用例</summary>${usage(w)}</details>`:''}</div>`;
+  }
+  function inContext(q){
+    return q.start===undefined?esc(q.ko):
+      esc(q.ko.slice(0,q.start))+'<mark class="mark-ko">'+esc(q.ko.slice(q.start,q.end))+'</mark>'+esc(q.ko.slice(q.end));
+  }
+  function numericReading(q){
+    return q?.spoken?`<p class="ac-muted">读作 <span lang="ko">${esc(q.spoken)}</span></p>`:'';
+  }
+  function contrastLine(q){
+    return `<div class="cr-pair-row"><div class="ac-spread"><strong>${esc(q.answer)}</strong>${audio(C.exAudio(q.ko),'听例句')}</div>
+      <p lang="ko">${inContext(q)}</p>${numericReading(q)}<p class="ac-muted">${esc(q.zh)}</p></div>`;
+  }
+  function compareWord(w){
+    const group=C.familyById.get(w.id),r=w.entry,other=r[25];
+    const examples=group?`<details class="cr-pairs"><summary>同形词辨析 · ${group.length} 种用法</summary>
+      ${group.map(contrastLine).join('')}</details>`:'';
+    const another=other?`<details class="cr-pairs"><summary>${other[0]?'对比另一种意思':'再读一句'}</summary>
+      ${contrastLine({answer:other[0]||r[7],ko:other[1],zh:other[2]})}</details>`:'';
+    return examples+another;
   }
   function usage(w){
     const r=w.entry, ko=r?.[13];
@@ -95,7 +115,7 @@ window.CourseUI=(()=>{
       <div class="ac-spread"><b>${r[14]===1?'配套例句':ko.includes(' / ')?'对话':'用例'}</b>
       <div class="ac-flex">${audio(text,'朗读')}${Speaking.link(text,r[24]||'')}</div></div>
       ${ko.split(' / ').map(k=>`<p lang="ko">${highlightExample(k,w.ko)}</p>`).join('')}
-      ${w.exZh&&!w.legacy?`<details><summary>例句翻译</summary><p>${esc(w.exZh)}</p></details>`:!w.legacy&&r[15]?'<small class="ac-muted">用上面的释义，试着译出整句。</small>':''}</div>`;
+      ${r[24]?`<details><summary>例句翻译</summary><p>${esc(r[24])}</p></details>`:!w.legacy&&r[15]?'<small class="ac-muted">用上面的释义，试着译出整句。</small>':''}</div>`;
   }
   function home(plan){
     const track=state.settings.wordTrack;
@@ -153,6 +173,7 @@ window.CourseUI=(()=>{
       <p>本级剩 ${num(stat.left)} 项，1–6 级合计剩 ${num(total.left)} 项。若每天把新词额度用在分级词上，初次过完所有未学词约需 ${days(total.left)} 天。</p>
       <p>已学过的词不重复计天。实际时间还要考虑到期复习、固定搭配和写作运用。可先抽测再决定优先级。</p>
       <button type="button" class="ac-link" data-cr-settings>调整每日份量 ${next()}</button></details>
+    ${casePanel()}
     ${Contexts.panel(level)}
     ${topicPanel()}
     ${standards()}`;
@@ -311,6 +332,7 @@ window.CourseUI=(()=>{
       <h3>1–6 级课程</h3>
       <p>已学 ${num(known.seen)} / 10,635 个分级词项。原表同形异义、不同词性及词缀分别计项，整理后有 10,074 种不同写法。语法原表共 336 项，每项配两道练习。另有 98 个教材讲解单元，部分用法重叠。</p>
       ${syllabus()}
+      <p>语境辨义覆盖 441 组相同写法的词目，共 1,002 个词项，另有 82 组用法对比，共 1,166 题。听例句时留意搭配和语法。题目沿用已有词卡，不额外计入词汇量。</p>
       <p>分级依据为国立国语院 2017 年《国际通用韩国语标准教育课程应用研究》第 4 阶段的修订附表。原报告第 80–81 页说明词汇目录可按学习需要调整。考试机构没有在等级标准中规定背完多少词就能获六级。</p>
       ${link(official+'reportData/reportDataView.do?mn_id=207&report_seq=932','国立国语院 · 研究报告与分级附表')}
       <p>听说读写 120 项自评依据文化体育观光部 2020-54 号《韩国语标准教育课程》表 3–6。韩文列出原文，中文为学习提示。语境练习按 2017 年研究表 81 的 144 项体裁与情境和表 89 的 100 项文化知识选题。主题练习参考表 13，文化体验与比较参考表 90、91。配套任务、解说、练习和抽测由本站编写，并非历届真题。</p>
@@ -469,6 +491,51 @@ window.CourseUI=(()=>{
   }
 
 
+  function caseCounts(){
+    const all=C.cases[level],done=all.filter(t=>checked(t.key)).length;
+    const retry=all.filter(t=>state.courseChecks[t.key]<0).length;
+    return {done,retry,total:all.length,fresh:all.length-done-retry};
+  }
+  function casePanel(){
+    const {done,retry,total,fresh}=caseCounts();
+    if(!total)return '';
+    return `<section id="cr-disambiguate" class="ac-sheet cr-section">
+      <div class="ac-spread"><h2>看语境辨词义</h2>${tag('答对 '+done+' / '+total)}</div>
+      <p class="ac-muted">读例句，选出这个词在句中的意思。答完可听对照句。相同写法的各个词义按级别加入，单独记录，不影响每日计划。</p>
+      ${meter(done,total)}
+      <div class="ac-spread">
+        <div class="ac-flex cr-actions">
+          <button type="button" class="ac-btn solid" data-cr-cases="next">${fresh?'练新题 · '+Math.min(6,fresh)+' 题':'混合复习 · '+Math.min(6,total)+' 题'}</button>
+          <button type="button" class="ac-btn" data-cr-cases="retry" ${retry?'':'disabled'}>重温错题 · ${retry}</button>
+        </div>
+        <span class="ac-muted">未做 ${fresh}</span>
+      </div>
+    </section>`;
+  }
+  function practiceCases(mode){
+    let pool=C.cases[level],limit=Math.min(6,pool.length);
+    if(mode==='retry')pool=pool.filter(t=>state.courseChecks[t.key]<0);
+    else if(pool.some(t=>!state.courseChecks[t.key]))pool=pool.filter(t=>!state.courseChecks[t.key]);
+    if(!pool.length)return;
+    const seen=new Set(),first=[],again=[];
+    for(const item of shuffle(pool)){
+      (seen.has(item.word.ko)?again:first).push(item);
+      seen.add(item.word.ko);
+    }
+    const items=[...first,...again].slice(0,limit).map(t=>({
+      context:t,title:t.ko,word:t.word,hint:t.word.ko+' 在这里是什么意思？',
+      options:shuffle(t.choices.map(x=>x.answer)),answer:t.answer,explanation:t.zh,speak:C.exAudio(t.ko)
+    }));
+    quiz(items,level+' 级 · 语境辨义');
+  }
+  function rememberCase(item,ok){
+    const id=item.key,time=Math.max(Date.now(),Math.abs(state.courseChecks[id]||0)+1);
+    state.courseChecks[id]=ok?time:-time;
+    saveState();
+    const panel=$('cr-disambiguate');
+    if(panel)panel.outerHTML=casePanel();
+  }
+
   // Short diagnostics are independent of today's assignments. Only explicit
   // actions write to the user's starred list and grammar mistakes.
   function vocabQ(w,bank){
@@ -482,6 +549,7 @@ window.CourseUI=(()=>{
       explanation:q.sentence.replace('___',q.answer)+'　'+g.attach,speak:q.sentence.replace('___',q.answer)};
   }
   function quiz(items,title){
+    const withContext=!!items[0]?.context;
     const dialog=document.createElement('dialog');
     dialog.className='cr-quiz ac-sheet';
     dialog.setAttribute('aria-label',title);
@@ -497,8 +565,9 @@ window.CourseUI=(()=>{
       dialog.innerHTML=header()+(current?`
         ${meter(idx,items.length)}
         <small>${current.word?'词义':'语法'} · ${idx+1} / ${items.length}</small>
-        <h3 lang="ko">${esc(current.title)}</h3>
+        <h3 lang="ko">${withContext?inContext(current.context):esc(current.title)}</h3>
         <p>${esc(current.hint)}</p>
+        ${withContext?audio(current.speak,'听句子'):''}
         <div class="cr-options">${current.options.map((s,index)=>`<button type="button" data-opt="${index}" ${current.unit?'lang="ko"':''}>${esc(s)}</button>`).join('')}</div>
         <div aria-live="polite" class="cr-answer"></div>`:`
         <h3>答对 ${score} / ${items.length}</h3>
@@ -506,7 +575,7 @@ window.CourseUI=(()=>{
         ${missed.map(q=>`<div class="cr-miss"><b lang="ko">${esc(q.title)}</b><p>${esc(q.answer)}</p></div>`).join('')}
         <div class="ac-flex cr-actions">
           ${missed.length?`<button type="button" class="ac-btn solid" data-repeat>重做错题</button>
-          <button type="button" class="ac-btn" data-mark>收藏错词 · 语法加入错题本</button>`:
+          <button type="button" class="ac-btn" data-mark>${withContext?'收藏错词':'收藏错词 · 语法加入错题本'}</button>`:
           '<button type="button" class="ac-btn solid" data-stop>完成</button>'}
         </div>`);
       dialog.scrollTop=0;
@@ -527,6 +596,7 @@ window.CourseUI=(()=>{
       if(b.dataset.opt===undefined||answered)return;
       answered=true;
       const current=items[idx],ok=current.options[+b.dataset.opt]===current.answer;
+      if(withContext)rememberCase(current.context,ok);
       if(ok)score++;
       else mistakes.set(idx,current);
       for(const option of dialog.querySelectorAll('[data-opt]')){
@@ -534,11 +604,15 @@ window.CourseUI=(()=>{
         if(current.options[+option.dataset.opt]===current.answer)option.classList.add('right');
         else if(b===option)option.classList.add('wrong');
       }
+      const comparisons=withContext?current.context.choices.filter(x=>x.key!==current.context.key):[];
       dialog.querySelector('.cr-answer').innerHTML=`<p><b>${ok?'答对了':'答案 · '+esc(current.answer)}</b></p>
-        <p>${esc(current.explanation)}</p><div class="ac-spread">${audio(current.speak)}
+        ${numericReading(current.context)}<p>${esc(current.explanation)}</p>
+        ${comparisons.length?`<details class="cr-pairs" ${ok?'':'open'}><summary>对比其他用法 · ${comparisons.length}</summary>${comparisons.map(contrastLine).join('')}</details>`:''}
+        <div class="ac-spread">${withContext?'':audio(current.speak)}
           <button type="button" class="ac-btn solid" data-next>${idx+1===items.length?'看结果':'下一题'} ${next()}</button></div>`;
       dialog.querySelector('[data-next]').focus({preventScroll:true});
-      dialog.querySelector('[data-next]').scrollIntoView({block:'nearest'});
+      if(withContext)dialog.querySelector('.cr-answer').scrollIntoView({block:'nearest'});
+      else dialog.querySelector('[data-next]').scrollIntoView({block:'nearest'});
     };
     dialog.onclose=()=>{KoreanAudio.stop();dialog.remove();if(activeTab==='grammar')renderGrammarList()};
     render();dialog.showModal();
@@ -623,6 +697,7 @@ window.CourseUI=(()=>{
     else if(d.crGrammar)openGrammar(d.crGrammar);
     else if(d.crPractice)quiz(Daily.variants(d.crPractice).map(clozeQ),'语法填空');
     else if(d.crQuiz)sample(d.crQuiz);
+    else if(d.crCases)practiceCases(d.crCases);
     else if(d.crDetail)openWordDetail(d.crDetail,d.crMeaning);
     else if(d.crSave)saveRef(+d.crSave,+d.crSense||0);
     else if(d.crMore!==undefined){shown+=16;renderRefs()}

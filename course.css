@@ -217,3 +217,14 @@
 .ctx-lookup>div{max-height:min(58vh,440px);overflow-y:auto}
 .ctx-options small{display:block;margin-top:4px;color:var(--muted-foreground);font-weight:400;font-size:12px}
 .cr-quiz.ctx-options{max-height:min(78vh,620px);overflow-y:auto}
+.cr-pairs{margin-top:8px}
+.cr-pairs summary{font-weight:600;color:var(--primary);cursor:pointer;padding:9px 0}
+.cr-pair-row{border-top:1px solid var(--border);padding:10px 0 4px;overflow-wrap:anywhere;font-size:14px}
+.cr-pair-row p[lang=ko]{margin:5px 0;font-size:16px;line-height:1.65}
+.cr-pair-row .ac-spread{gap:5px}
+.cr-pair-row .ac-link{min-height:36px}
+.cr-quiz .cr-pairs{background:var(--background);border-radius:12px;padding:3px 14px}
+.cr-quiz .cr-answer{scroll-margin:14px}
+.cr-quiz [data-next]{margin-inline-start:auto}
+#cr-disambiguate .ac-btn{min-height:44px}
+#cr-disambiguate .cr-actions{margin-top:0}

@@ -165,7 +165,36 @@ window.Curriculum=(()=>{
       bank.push(unit);gradeGrammar[grade].push(unit);grammarById.set(id,unit);
     }
   }
-  function mount(vocab,bank,questions){addWords(vocab);addGrammar(bank,questions)}
+  // Standalone contrast drills use their own history. The first two source
+  // rows become a choice at the same level, then later meanings join in.
+  const cases=Array.from({length:7},()=>[]),familyById=new Map();
+  function addCases(){
+    function register(items){
+      for(const item of items){
+        const grade=Math.max(item.word.grade,items[1].word.grade);
+        const choices=items.filter(q=>q.word.grade<=grade);
+        cases[grade].push({...item,grade,choices});
+        applied.add(item.key);
+      }
+    }
+    for(const group of window.COURSE_CONTRASTS||[]){
+      const items=group.map(([id,answer,phrase,zh,spoken])=>{
+        const word=byCourse.get('n'+id),start=phrase.indexOf('['),end=phrase.indexOf(']');
+        const ko=phrase.replace('[','').replace(']','');
+        return {key:'hx'+id,word,answer,ko,zh,spoken,start,end:end-1};
+      });
+      for(const item of items)familyById.set(item.word.id,items);
+      register(items);
+    }
+    for(const w of decks.get('n')){
+      const r=w.entry,second=r[25];
+      if(!second?.[0])continue;
+      const key='cx'+r[0].slice(1);
+      register([{key:key+'a',word:w,answer:r[7],ko:r[13],zh:r[24]},
+        {key:key+'b',word:w,answer:second[0],ko:second[1],zh:second[2]}]);
+    }
+  }
+  function mount(vocab,bank,questions){addWords(vocab);addGrammar(bank,questions);addCases()}
   function belongs(w,key){
     if(key==='extra')return w.entry&&!w.grade&&!w.isCustom;
     if(key==='legacy')return w.legacy;
@@ -196,7 +225,7 @@ window.Curriculum=(()=>{
   function cue(w){
     if(!w.entry)return '';
     if(w.pos==='affix'||audio(w)!==w.ko)return audio(w);
-    if(!w.homonym)return '';
+    if(!w.homonym&&(!w.entry[25]?.[0]||w.legacy))return '';
     const r=w.entry;
     return r[5]||r[16]?.[0]||r[9]||r[13];
   }
@@ -216,7 +245,7 @@ window.Curriculum=(()=>{
     }
     return value;
   }
-  return {mount,stages,gradeOf,posId,banks,labels,topics,posLabel,posZH,stageMap,decks,byGrade,bySpell,byId,byDict,byCourse,
+  return {mount,cases,familyById,stages,gradeOf,posId,banks,labels,topics,posLabel,posZH,stageMap,decks,byGrade,bySpell,byId,byDict,byCourse,
     grammarById,gradeGrammar,rank,spelling,normalize,stats,isFresh,isSolid,newWords,belongs,keyOf,label,rowName,
     canInflect,audio,exAudio,cue,dictionary,mergeChecks};
 })();

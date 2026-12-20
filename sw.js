@@ -1,11 +1,11 @@
 // Bump this version whenever a shell file changes. Installation is atomic. A new
 // shell waits until existing tabs close or the user accepts the update.
 const SHELL_PREFIX = 'hanteum-shell:' + self.registration.scope + ':';
-const CACHE_NAME = SHELL_PREFIX + 'v13';
+const CACHE_NAME = SHELL_PREFIX + 'v14';
 const AUDIO_CACHE_NAME = 'hanteum-audio-v1';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png',
-  './search-fold.js', './course.css', './course-lexicon.js', './course-reference.js', './course-senses.js', './course-grammar.js', './course-skills.js', './course-culture.js', './course-topics.js', './curriculum.js', './course-ui.js', './audio-packs.js',
+  './search-fold.js', './course.css', './course-lexicon.js', './course-contrasts.js', './course-reference.js', './course-senses.js', './course-grammar.js', './course-skills.js', './course-culture.js', './course-topics.js', './curriculum.js', './course-ui.js', './audio-packs.js',
   './daily.css', './daily-material.js', './daily-readings.js', './course-texts.js', './course-forms.js', './contexts.js', './daily.js', './daily-ui.js',
   './seoul.svg', './audio/index.js', './voice.js', './academy.js', './academy.css',
   './advanced.js', './reading-plus.js', './listening-data.js', './writing.js',

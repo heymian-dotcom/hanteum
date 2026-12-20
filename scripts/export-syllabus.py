@@ -16,8 +16,9 @@ OUT = ROOT / 'hanteum-syllabus.xlsx'
 NAV = '總覽'
 CORE, EXTRA, GRAM, TEXT = '分級詞彙', '拓展與補充', '分級語法', '教材語法'
 SKILLS, TOPICS, FUN, SOUNDS, CULTURE, CONTEXT = '能力目標', '主題表達', '交際功能', '發音聽辨', '文化任務', '語境閱讀'
+CASES = '語境辨義'
 NUM = {CORE: 10635, EXTRA: 6970, GRAM: 336, TEXT: 98, SKILLS: 120, TOPICS: 71, FUN: 52,
-       SOUNDS: 41, CULTURE: 111, CONTEXT: 244}
+       SOUNDS: 41, CULTURE: 111, CONTEXT: 244, CASES: 1166}
 KEYS = {'a': '常用補充', 'p': '固定詞組', 'i': '慣用語', 's': '諺語', 'r': '精讀詞句',
         'u': '課文補充', 'x': '例句拓展'}
 STATES = ['未學', '練習中', '待重溫', '已掌握']
@@ -207,6 +208,29 @@ table(CONTEXT, '研究表 81、89。144 項體裁與場景及 100 項文化知�
         '　'.join(w[0]+' · '+w[1] for w in r[6]), r[7], r[0]] for r in texts], '#98612A')
 
 
+# The two earliest rows unlock together. Later meanings join at their own grade.
+contrast = []
+for family in read_array('course-contrasts', 'COURSE_CONTRASTS'):
+    minimum = words[family[1][0]-1][1]
+    for number, answer, ko, zh, *spoken in family:
+        if spoken:
+            ko += '  讀作 ' + spoken[0]
+        row = words[number-1]
+        grade = max(row[1], minimum)
+        others = ' ／ '.join(a[1] for a in family if a[0] != number and words[a[0]-1][1] <= grade)
+        contrast.append([grade, row[2], ko, '同形詞', answer, zh, others, row[0], row[1]])
+for r in words:
+    if len(r) > 25 and r[25][0]:
+        other, sample, translation = r[25]
+        contrast.append([r[1], r[2], r[13], '比較用法', r[7], r[24], other, r[0], r[1]])
+        contrast.append([r[1], r[2], sample, '比較用法', other, translation, r[7], r[0], r[1]])
+assert len(set(x[2] for x in contrast)) == len(contrast)
+table(CASES, '先看例句選詞義，再向右核對。練習級別取決於何時學到可比較的意思。詞卡編號與原分級詞彙相同。',
+      [('練習級別', 15, 'c'), ('詞目', 19, 'b'), ('韓文例句', 62, 'k'), ('題型', 16, 'c'),
+       ('本句詞義', 33, 't'), ('例句翻譯', 48, 't'), ('可對照的其他意思', 46, 't'),
+       ('詞卡編號', 16, 'c'), ('原表級別', 16, 'c')],
+      sorted(contrast, key=lambda item: (item[0], item[1])), '#98612A')
+
 ws = tabs[NAV]
 page(ws, PINE)
 ws.fit_to_pages(1, 1)
@@ -255,7 +279,8 @@ notes = ['分級詞彙原序，含標音、用例及搭配', '6,853 項拓展及
          '保留原表次序，每項配兩個例句', '保留舊版課程單元，與分級表有交叉',
          '聽、說、讀、寫各 30 個學習目標', '每組含六個可用詞語與參考答案',
          '說明、建議、表態、情緒及禮儀', '從音節、音變到語調與口語聽辨',
-         '生活體驗與跨文化比較', '新編語境練習目錄，不包含原版閱讀']
+         '生活體驗與跨文化比較', '新編語境練習目錄，不包含原版閱讀',
+         '同形詞與多義詞，連同原句、譯文及對照詞義']
 for i, ((name, count), message) in enumerate(zip(NUM.items(), notes), 13):
     ws.set_row(i, 25)
     ws.merge_range(i, 0, i, 1, '', link)
@@ -263,7 +288,7 @@ for i, ((name, count), message) in enumerate(zip(NUM.items(), notes), 13):
     ws.write(i, 2, count, cells[i % 2, 'n'])
     ws.write_formula(i, 3, counted(name), cells[i % 2, 'v'], 0)
     ws.merge_range(i, 4, i, 6, message, cells[i % 2, 't'])
-banner(23, '03     考試與來源     /     點選左欄查看原文', minor)
+banner(24, '03     考試與來源     /     點選左欄查看原文', minor)
 refs = [
     ('NIIED    /    TOPIK II', 'https://www.niied.go.kr/web/niied/contents/niied_topik',
      '六級分數為紙筆試 230–300 分、網考 431–600 分。聆聽、寫作及閱讀計入總分。口語另考。'),
@@ -283,7 +308,7 @@ refs = [
      '中文解說與應用程式相同，主要使用簡體中文。詞典編號指原站詞條，部分慣用語和諺語共用宿主詞編號。'),
     ('開啟 한틈 韓語', APP+'#course',
      '分級清單供學習規劃，並非考試指定範圍。請用未做過的限時試卷及獨立寫作批改評估備考進度。')]
-for i, (name, url, message) in enumerate(refs, 24):
+for i, (name, url, message) in enumerate(refs, 25):
     ws.set_row(i, 39)
     ws.merge_range(i, 0, i, 1, '', link)
     ws.write_url(i, 0, url, link, name)

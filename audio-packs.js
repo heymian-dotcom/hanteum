@@ -5,7 +5,7 @@ window.AudioPacks=(()=>{
   const $=id=>document.getElementById(id);
   const packs={today:'今天的学习内容',n1:'1 级词汇',n2:'2 级词汇',n3:'3 级词汇',n4:'4 级词汇',n5:'5 级词汇',n6:'6 级词汇',
     a:'常用补充',p:'固定词组',i:'惯用语',s:'谚语',r:'精读词句',u:'课文补充',x:'例句拓展',legacy:'原版四语卡',grammar:'语法与填空',reading:'阅读短文',
-    practice:'能力任务、交际与发音',topics:'主题与文化表达',speaking:'跟读场景',listening:'听力材料',all:'全部内置语音'};
+    contrast:'看语境辨词义',practice:'能力任务、交际与发音',topics:'主题与文化表达',speaking:'跟读场景',listening:'听力材料',all:'全部内置语音'};
   let lengths;
   const live=new WeakMap(),size=200;
   function index(){
@@ -26,6 +26,8 @@ window.AudioPacks=(()=>{
     };
     function word(w){
       add(Curriculum.audio(w));add(Curriculum.exAudio(w.exKo));
+      if(w.entry?.[25])add(Curriculum.exAudio(w.entry[25][1]));
+      for(const t of Curriculum.familyById.get(w.id)||[])add(t.ko);
       if(w.legacy){
         add(w.ko);add(Curriculum.exAudio(w.entry?.[13]));
         if(Curriculum.canInflect(w)){
@@ -56,6 +58,8 @@ window.AudioPacks=(()=>{
       for(const w of [...due.slice(0,100),...todo])word(w);
       for(const t of plan.grammar)grammar(Daily.grammar(t.id));
       for(const t of plan.reading)reading(Daily.reading(t.id));
+    }else if(pack==='contrast'){
+      for(const items of Curriculum.cases)for(const t of items)add(Curriculum.exAudio(t.ko));
     }else if(pack==='topics'){
       for(const t of COURSE_TOPICS)add(t[5]);
       for(const t of COURSE_CULTURE)add(t[5]);
