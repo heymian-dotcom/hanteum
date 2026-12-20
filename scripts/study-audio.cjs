@@ -7,7 +7,7 @@ const local = file => path.resolve(__dirname, '..', file);
 const read = file => readFileSync(local(file), 'utf8');
 const scope = vm.createContext({TextEncoder});
 scope.window = scope;
-for (const file of ['course-lexicon.js', 'course-contrasts.js', 'course-grammar.js', 'course-skills.js', 'course-culture.js', 'course-topics.js', 'course-texts.js', 'daily-material.js', 'daily-readings.js', 'voice.js', 'speaking-data.js', 'audio/index.js', 'advanced.js', 'listening-data.js', 'reading-plus.js']) {
+for (const file of ['course-lexicon.js', 'book-words.js', 'book-lessons.js', 'book-activities.js', 'book-output.js', 'book-patterns.js', 'book-topics.js', 'course-contrasts.js', 'course-grammar.js', 'course-skills.js', 'course-culture.js', 'course-topics.js', 'course-texts.js', 'daily-material.js', 'daily-readings.js', 'voice.js', 'speaking-data.js', 'audio/index.js', 'advanced.js', 'listening-data.js', 'reading-plus.js']) {
   vm.runInContext(read(file), scope, {filename:file});
 }
 const html = read('index.html');
@@ -39,10 +39,25 @@ for (const w of vocab) {
     add(c.past);
   }
 }
-for (const row of scope.NIKL_ROWS) {
+for (const row of scope.NIKL_ROWS.concat(scope.BOOK_WORDS)) {
   add(row[20]||row[2]);
   add(row[13].replaceAll(' / ',' '));
   if(row[25])add(row[25][1].replaceAll(' / ',' '));
+}
+for (const [,example] of Object.values(scope.BOOK_EXAMPLES)) add(example);
+for (const {r,g} of Object.values(scope.BOOK_TASKS)) {
+  add(r[0]);
+  for (const item of g) add(item[1].replace(/[\[\]]/g,''));
+}
+for (const row of scope.BOOK_TOPICS) add(row[3]);
+for (const rows of Object.values(scope.BOOK_PATTERNS)) {
+  for (const [,,,sentence] of rows) add(sentence.replace(/[\[\]]/g,''));
+}
+for (const [response] of Object.values(scope.BOOK_RESPONSES)) add(response);
+for (const a of Object.values(scope.BOOK_MODELS)) add(a[2*a[4]]);
+for (const [sample] of Object.values(scope.BOOK_SOUNDS)) add(sample);
+for (const group of Object.values(scope.BOOK_GUIDES)) {
+  for (const [,question] of group) add(question);
 }
 for (const family of scope.COURSE_CONTRASTS) {
   for (const [, ,phrase, ,spoken] of family)add(phrase.replace(/[\[\]]/g,''),'f',spoken);

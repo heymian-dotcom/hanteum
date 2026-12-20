@@ -141,6 +141,9 @@ window.Academy = (() => {
   function home(){
     const {index,book,title,objective,listening,writing,tip,lo,hi}=lesson();
     const plan=Daily.today(), progress=Daily.progress(plan);
+    const u=Books.units.get(plan.book),topic=Books.press.get(plan.bookRef);
+    const order=plan.bookStep+1;
+    const topicName=topic?.study[plan.bookStep][0];
     const start={study:'daily',grammar:'grammar',reading:'read',home:'history'}[Daily.next()];
     const action=progress.complete===3?'查看学习记录':progress.active?'继续学习':'开始学习';
     const tasks=[
@@ -155,15 +158,16 @@ window.Academy = (() => {
     $('panel-home').innerHTML=`
       ${Exam.active()||ws.activeExam?`<div class="ac-sheet ac-spread ex-box ac-resume"><b>限时模考 · ${Exam.active()||'写作'}</b><button class="ac-btn solid" data-act="${Exam.active()?'exam':'writing'}">返回试卷 ${icon('arrow')}</button></div>`:''}
       <article class="ac-hero">
-        <div class="ac-kicker"><span>阶段 ${pad(index+1)} / 10</span> ${book}</div>
-        <h2>${title}</h2>
-        <p>${objective}</p>
+        <div class="ac-kicker">${u?`<span>每日教材</span> ${topic?esc(topic.zh)+' · '+order:Books.label(u)}`:`<span>阶段 ${pad(index+1)} / 10</span> ${book}`}</div>
+        <h2>${esc(topicName||u?.zh||title)}</h2>
+        ${topic?`<p>配套练习 · ${Books.label(u)}　${esc(u.zh)}</p>`:u?`<p lang="ko">${esc(u.alt?.[plan.bookRole]||u.ko)}</p>`:`<p>${objective}</p>`}
         <div class="ac-flex"><button class="ac-btn solid" data-act="${start}">${action} ${icon('arrow')}</button>
-          <button class="ac-link" data-act="path">${icon('swap')} 切换阶段</button></div>
+          ${u?`<button class="ac-link" data-bk-open="${topic?.id||u.id}" data-bk-role="${topic?order:plan.bookRole}">${icon('book')} 进入本课</button>`:`<button class="ac-link" data-act="path">${icon('swap')} 切换阶段</button>`}</div>
       </article>
       <div class="ac-columns">
         <div>
           ${DailyUI.overview(plan)}
+          ${BookUI.home(plan)}
           ${CourseUI.home(plan)}
           <div class="ac-heading"><h2>自由练习</h2><button class="ac-link" data-act="mistakes">错题复习 · ${mistakes} ${icon('next')}</button></div>
           <div class="ac-sheet ac-tasks ac-free">${tasks.map(([symbol,act,label,detail,tag])=>`
@@ -184,7 +188,7 @@ window.Academy = (() => {
           </div>
         </div>
       </div>
-      <div class="ac-heading"><h2>学习路线</h2><button class="ac-link" data-act="diagnose">10 题测起点 ${icon('next')}</button></div>
+      <div class="ac-heading"><h2>学习路线</h2><div class="ac-flex">${BookUI.related(index)}<button class="ac-link" data-act="diagnose">10 题测起点 ${icon('next')}</button></div></div>
       <div class="ac-route" id="path-selector">${paths.map(([text,t,desc],i)=>{
         const deck=Curriculum.stageMap.get(STAGE_ORDER[i]);
         const count=deck.filter(w=>getProg(w.id).status==='known').length;
@@ -192,7 +196,7 @@ window.Academy = (() => {
          <small>${pad(i+1)}${index===i?' · 当前':''}</small><b>${text}</b><span>${t}</span>
          <div class="ac-meter"><div style="width:${100*count/deck.length}%"></div></div><small>${count} / ${deck.length} 词</small></button>`;
       }).join('')}</div>
-      <p class="ac-muted ac-foot">选择阶段后，语法和阅读跟随阶段。新词可在设置里单独选级别，到期复习涵盖全部阶段。教材名称用于标示学习进度，内容为配套练习。</p>
+      <p class="ac-muted ac-foot">以上是 TOPIK 备考阶段。选用每日教材时，当课词句优先，剩余份量按这里的阶段和设置补充。到期复习涵盖全部阶段。</p>
       <div id="ac-review" class="ac-sheet" hidden></div>`;
   }
   function click(e){

@@ -131,7 +131,9 @@ window.DailyUI=(()=>{
   }
   const listen=text=>`<button type="button" data-speak="${esc(text)}" class="ac-link dy-audio">▶ 朗读</button>`;
   function note(item,q){
-    const g=Daily.grammar(item.id),ex=g.examples.find(e=>e.ko!==q.full)||g.examples[0];
+    const g=Daily.grammar(item.id);
+    if(g.book)return `<p class="dy-label">${item.graded?'本课用法 · '+esc(g.pattern):'按中文语境完成韩语句子'}</p>`;
+    const ex=g.examples.find(e=>e.ko!==q.full)||g.examples[0];
     return `<details class="dy-note" ${item.reason==='new'||item.graded?'open':''}>
         <summary>${item.reason==='new'?'今天的用法':'回顾用法'}</summary>
         <h3>${esc(g.pattern)}</h3><p>${esc(g.zh)}</p><p>${esc(g.attach)}</p>
@@ -152,7 +154,7 @@ window.DailyUI=(()=>{
       ${checked&&selected?`<div class="dy-feedback ${a===q.answer?'':'dy-error'}" role="status">
         <b>${a===q.answer?'答对了':'你选了 '+CIRCLED_NUMS[a]+' · 正确答案 '+CIRCLED_NUMS[q.answer]}</b>
         <p>${esc(s==='grammar'?(q.why||q.cueMeaning+'。'+Daily.grammar(t.id).attach):q.explain)}</p>
-        ${s==='grammar'?`<p lang="ko">${esc(q.full)}</p><div class="ac-flex">${listen(q.full)}${Speaking.link(q.full,q.zh)}</div>`:''}
+        ${s==='grammar'?`<p lang="ko">${esc(q.full)}</p><div class="ac-flex">${listen(q.full)}${Speaking.link(q.full,q.zh)}</div>${BookGrammar.help(t.id)}`:''}
       </div>`:''}</div>`;
   }
   function draw(s){
@@ -162,8 +164,11 @@ window.DailyUI=(()=>{
     const optional=index>=required;
     const item=rows[index],t=retry||item,qs=Daily.questions(s,t),done=Daily.progress(plan)[s];
     const reading=isGrammar?null:Daily.reading(item.id);
+    const book=Books.units.get(Books.ourQuestion(item.id)?.book);
+    const pub=book&&plan.book===book.id?Books.press.get(plan.bookRef):null;
+    const addition=item.reason==='lesson';
     if(reading)activeReadingId=item.id;
-    const reason=retry?'重练':optional?'选做 · 错题重温':({review:'间隔复习',mistake:'错题重温',resume:'接着上次',new:isGrammar?'新用法':'新文章'})[t.reason];
+    const reason=retry?'重练':optional?(addition?'选做 · 同课练习':'选做 · 错题重温'):({review:'间隔复习',mistake:'错题重温',resume:'接着上次',new:isGrammar?'新用法':'新文章'})[t.reason];
     const pending=plan[s].indexOf(resume(plan[s]));
     const review=rows.findIndex((row,i)=>i>=required&&!row.graded);
     const exam=$('reading-exam-mode').checked;
@@ -172,7 +177,7 @@ window.DailyUI=(()=>{
         ${Contexts.caption(reading)}
         ${reading.vocab?.length?`<div class="ac-flex">${Contexts.chips(reading.vocab)}</div>`:''}
         ${Contexts.forms(reading)}
-        <button type="button" data-more="reading" class="ac-link">查看全文与笔记 ${icon('next')}</button>
+        <button type="button" data-more="reading" class="ac-link">${book?'返回教材与词表':'查看全文与笔记'} ${icon('next')}</button>
       </details>`:'';
     root.innerHTML=`
       <div class="ac-spread dy-title"><h2>${archive?date+' · ':''}${archive?'':'今日'}${names[s]} <small>${done} / ${required} ${unit[s]}</small></h2>
@@ -180,10 +185,11 @@ window.DailyUI=(()=>{
       <div class="dy-pager">${rows.map((row,i)=>{
         const review=i>=required;
         if(review&&!Daily.started(row)&&(pending>=0||archive))return '';
-        const label=review?'选做 · 重温'+(rows.length>required+1?' '+(i-required+1):''):'第 '+(i+1)+(isGrammar?' 课':' 篇');
+        const label=review?(row.reason==='lesson'?'选做 · 同课':'选做 · 重温')+(rows.length>required+1?' '+(i-required+1):''):'第 '+(i+1)+(isGrammar?' 课':' 篇');
         return `<button data-lesson="${i}" type="button" aria-pressed="${index===i}" ${archive&&!row.graded?'disabled':''}>
           ${label} ${row.graded?icon('check'):''}</button>`;
       }).join('')}</div>
+      ${pub?`<button type="button" class="ac-link bk-dy" data-bk-open="${pub.id}" data-bk-role="${plan.bookStep+1}">${icon('book')} ${esc(pub.zh)} · ${esc(pub.study[plan.bookStep][0])} ${icon('next')}</button>`:book?`<button type="button" class="ac-link bk-dy" data-bk-open="${book.id}" data-bk-role="${plan.bookRole||''}">${icon('book')} ${Books.label(book)} · ${esc(book.zh)} ${icon('next')}</button>`:''}
       <article class="ac-sheet ex-box dy-main">
         <div class="ac-spread"><span class="dy-label">${reason}</span>
           <span class="ac-muted">${optional?'不计入每日份量':isGrammar?'学一个用法 · 做一道题':esc(reading.level)+' · 共 '+qs.length+' 题'}</span></div>
@@ -197,17 +203,17 @@ window.DailyUI=(()=>{
           <button type="button" class="ac-btn solid" data-submit ${t.answers.every(Number.isInteger)?'':'disabled'}>提交本篇</button></div>`:''}
         ${extra}
         ${t.graded?`<div class="dy-footer">
-          <p>${archive?'历史记录':retry?'重练不改变首次成绩':optional?'选做已完成 · 今日进度不变':pending<0?'今日'+names[s]+'已完成':'已保存本题进度'}${!Daily.passed(s,t)&&!retry&&!archive?' · 已收进错题本':''}</p>
+          <p>${archive?'历史记录':retry?'重练不改变首次成绩':optional?'选做已完成 · 今日进度不变':pending<0?'今日'+names[s]+'已完成':'已保存本题进度'}${!Daily.passed(s,t)&&!retry&&!archive?(book?' · 已收进教材错题':' · 已收进错题本'):''}</p>
           <div class="ac-spread">
             <div class="ac-flex">
               ${!archive?'<button type="button" class="ac-link" data-again>再练一次</button>':''}
-              ${isGrammar?'<button type="button" class="ac-link" data-more="grammar">查看语法手册</button>':''}
+              ${isGrammar?`<button type="button" class="ac-link" data-more="grammar">${book?'返回教材':'查看语法手册'}</button>`:''}
             </div>
             ${archive?'<button class="ac-btn" data-today>回到今天</button>':pending<0?nextButton(s):`<button type="button" class="ac-btn solid" data-lesson="${pending}">继续第 ${pending+1} ${isGrammar?'课':'篇'} ${icon('arrow')}</button>`}
           </div>
           ${!archive&&pending<0&&review>=0?`<div class="dy-review">
-            <div><b>错题重温 · 选做</b>
-            <p class="ac-muted">${Daily.started(rows[review])?'已保存上次作答。':isGrammar?'换个句子再试一次。':'再读一篇之前答错的文章。'}不影响今日进度。</p></div>
+            <div><b>${rows[review].reason==='lesson'?'同课练习':'错题重温'} · 选做</b>
+            <p class="ac-muted">${Daily.started(rows[review])?'已保存上次作答。':rows[review].reason==='lesson'?'补做今日教材的配套题。':isGrammar?'换个句子再试一次。':'再读一篇之前答错的文章。'}不影响今日进度。</p></div>
             <button type="button" class="ac-btn" data-lesson="${review}">${Daily.started(rows[review])?'接着做':'开始重温'}</button>
           </div>`:''}
         </div>`:''}
@@ -223,6 +229,8 @@ window.DailyUI=(()=>{
     if(b.hasAttribute('data-settings')){$('btn-settings').click();return}
     if(b.hasAttribute('data-today')){open(s);window.scrollTo(0,0);return}
     if(b.dataset.more){
+      const unit=Books.ourQuestion(real.id)?.book;
+      if(unit){switchTab('books',{id:unit,role:state.daily[v.date].bookRole,part:s});return}
       if(s==='grammar')jumpToGrammar(real.id);else jumpToReading(real.id);
       return;
     }
@@ -247,6 +255,7 @@ window.DailyUI=(()=>{
     }else return;
     draw(s);
     if(t.graded){
+      if(v.retry&&Books.ourQuestion(t.id))Books.recordDaily(t,Daily.questions(s,t)[0]);
       const result=lessonRoot(s).querySelector('.dy-feedback');
       const footer=lessonRoot(s).querySelector('.dy-footer');
       const fits=footer&&result&&footer.getBoundingClientRect().bottom-result.getBoundingClientRect().top<innerHeight-160;

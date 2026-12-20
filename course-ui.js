@@ -4,7 +4,7 @@ window.CourseUI=(()=>{
   'use strict';
   const C=Curriculum,$=id=>document.getElementById(id);
   const stages=['','日常生活','生活与社交','校园与职场','公共议题','专业沟通','学术论证'];
-  const grades=[1,2,3,4,5,6], extra=['a','p','i','s','r','u','x'];
+  const grades=[1,2,3,4,5,6], extra=['a','p','i','s','r','u','x','b'];
   const gradeKeys=grades.map(n=>'n'+n);
   const skills=['听力','口语','阅读','写作'],skillIds=['l','s','r','w'];
   const pages={grades:'分级',extra:'拓展',use:'表达',culture:'文化',sounds:'发音',dictionary:'词典'};
@@ -51,10 +51,11 @@ window.CourseUI=(()=>{
     }
     return result.flat();
   }
-  function choices(w,words){
+  function choices(w,words,meaning){
     const fmt=x=>x.zh;
     const meanings=x=>[x.zh,...(x.entry?.[19]||[])].flatMap(s=>String(s).split(/[，、；,;/]/)).filter(Boolean);
     const used=new Set(meanings(w)),others=[];
+    if(meaning)for(const part of meanings({zh:meaning}))used.add(part);
     function offer(x,strict){
       if(!x||x.ko===w.ko||!x.zh||x.zh==='—'||(strict&&(x.pos!==w.pos||x.grade!==w.grade)))return;
       const parts=meanings(x);
@@ -100,12 +101,14 @@ window.CourseUI=(()=>{
       <p lang="ko">${inContext(q)}</p>${numericReading(q)}<p class="ac-muted">${esc(q.zh)}</p></div>`;
   }
   function compareWord(w){
-    const group=C.familyById.get(w.id),r=w.entry,other=r[25];
+    const group=C.familyById.get(w.id),r=w.entry,other=r[25],book=window.BOOK_EXAMPLES?.[r[0]];
     const examples=group?`<details class="cr-pairs"><summary>同形词辨析 · ${group.length} 种用法</summary>
       ${group.map(contrastLine).join('')}</details>`:'';
     const another=other?`<details class="cr-pairs"><summary>${other[0]?'对比另一种意思':'再读一句'}</summary>
       ${contrastLine({answer:other[0]||r[7],ko:other[1],zh:other[2]})}</details>`:'';
-    return examples+another;
+    const paired=book?`<details class="cr-pairs"><summary>跟书学 · ${esc(book[0])}</summary>
+      ${contrastLine({answer:book[0],ko:book[1],zh:book[2]})}</details>`:'';
+    return examples+another+paired;
   }
   function usage(w){
     const r=w.entry, ko=r?.[13];
@@ -338,7 +341,7 @@ window.CourseUI=(()=>{
       <p>听说读写 120 项自评依据文化体育观光部 2020-54 号《韩国语标准教育课程》表 3–6。韩文列出原文，中文为学习提示。语境练习按 2017 年研究表 81 的 144 项体裁与情境和表 89 的 100 项文化知识选题。主题练习参考表 13，文化体验与比较参考表 90、91。配套任务、解说、练习和抽测由本站编写，并非历届真题。</p>
       ${link(official+'etcData/etcDataView.do?mn_id=208&etc_seq=657','文化体育观光部 · 韩国语标准教育课程')}
       <h3>补充学习与查阅</h3>
-      <p>2003 年《韩国语学习用词汇目录》用于安排同级常用写法的先后，另补 855 词。频度按写法参考，不代表义项或真题出现次数。再加词组、惯用语、谚语、266 项精读词句、1,728 项从教材和例句选出的补充词及原版卡，合计 17,605 张卡，共 17,035 种写法。</p>
+      <p>2003 年《韩国语学习用词汇目录》用于安排同级常用写法的先后，另补 855 词。频度按写法参考，不代表义项或真题出现次数。再加词组、惯用语、谚语、266 项精读词句、1,728 项从教材和例句选出的补充词、584 项跟书学词句及原版卡，合计 18,189 张卡，共 17,603 种写法。</p>
       ${link(official+'etcData/etcDataView.do?mn_id=208&etc_seq=71','国立国语院 · 学习用词表')}
       <p>词典索引摘编自韩国国立国语院《韩国语基础词典》，含转引条和语法表达，和词卡有重叠。词目、释义、例句与活用等按学习需要整理和节选。长音符号 ː 和斜线分隔的不同读法据词典标示。发音为韩语合成示范，不一定体现长短音及每个读法。查辞典可核对原文和可用原音。</p>
       <div class="ac-flex">${link('https://krdict.korean.go.kr/kor/kboardPolicy/copyRightTermsInfo','词典使用条款')}
@@ -355,6 +358,31 @@ window.CourseUI=(()=>{
   const refId=r=>r[10]||r[0];
   const lexKey=(id,sense)=>String(id)+(sense?'_'+sense:'');
   const senses=id=>window.KR_SENSES?.['r'+id]||[];
+  // Dictionary data stays compressed in the offline cache. Inflate small batches
+  // on demand, yielding between them and exposing only a completed index.
+  async function unpack(key,expected){
+    if(window[key])return;
+    const chunks=window[key+'_GZ'],list=key==='NIKL_REF';
+    if(!Array.isArray(chunks))throw Error('missing '+key);
+    const decoder=new TextDecoder('utf-8',{fatal:true});
+    const out=list?[]:{};
+    let count=0,last=performance.now();
+    for(const packed of chunks){
+      const s=atob(packed),b=new Uint8Array(s.length);
+      for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
+      const rows=JSON.parse(decoder.decode(HanteumGunzip(b)));
+      if(list)out.push(...rows);
+      else for(const [id,values] of rows)out[id]=values;
+      count+=rows.length;
+      if(performance.now()-last>20){
+        await new Promise(done=>setTimeout(done,0));
+        last=performance.now();
+      }
+    }
+    if(count!==expected)throw Error('incomplete '+key);
+    delete window[key+'_GZ'];
+    window[key]=out;
+  }
   let supplement;
   function loadSenses(){
     if(window.KR_SENSES)return Promise.resolve();
@@ -362,7 +390,7 @@ window.CourseUI=(()=>{
     supplement=new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       script.src='./course-senses.js';
-      script.onload=()=>window.KR_SENSES?resolve():reject();
+      script.onload=()=>unpack('KR_SENSES',12325).then(resolve,reject);
       script.onerror=reject;
       document.head.append(script);
     }).catch(()=>{
@@ -377,7 +405,7 @@ window.CourseUI=(()=>{
     loadReference=new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       script.src='./course-reference.js';
-      script.onload=()=>window.NIKL_REF?.length?resolve():reject();
+      script.onload=()=>unpack('NIKL_REF',56555).then(resolve,reject);
       script.onerror=reject;
       document.head.append(script);
     }).catch(()=>{
@@ -633,6 +661,7 @@ window.CourseUI=(()=>{
     $('panel-course').innerHTML=`<div class="ac-spread cr-heading"><h2>分级课程</h2>${sourceLink()}</div>
       <div class="cr-switch cr-pages" role="group" aria-label="课程内容">
       ${Object.entries(pages).map(([key,name])=>`<button type="button" data-cr-nav="${key}" aria-pressed="${page===key}">${name}</button>`).join('')}</div>
+      ${page==='grades'?BookUI.courseLink(level):''}
       ${content[page]()}`;
     if(page==='dictionary')startDict();
   }

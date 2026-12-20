@@ -4,7 +4,7 @@ window.Curriculum=(()=>{
   'use strict';
   const stages=[[],[6],[7,8],[1,2,3],[4,5],[9],[10]];
   const gradeOf=stage=>stages.findIndex(xs=>xs.includes(stage));
-  const banks={n:'分级词汇',a:'常用补充',p:'固定词组',i:'惯用语',s:'谚语',r:'精读词句',u:'课文补充',x:'例句拓展'};
+  const banks={n:'分级词汇',a:'常用补充',p:'固定词组',i:'惯用语',s:'谚语',r:'精读词句',u:'课文补充',x:'例句拓展',b:'跟书学词句'};
   const groups={구:'词组',관용구:'惯用语',속담:'谚语','문법‧표현':'语法表达',명사:'名词',동사:'动词',형용사:'形容词',부사:'副词',
     관형사:'冠形词',수사:'数词',의존명사:'依存名词',접사:'词缀',대명사:'代词',감탄사:'叹词',줄어든말:'缩略语',
     고유명사:'专有名词',품사없음:'表达',보조동사:'辅助动词',보조형용사:'辅助形容词',조사:'助词',어미:'词尾',
@@ -12,7 +12,7 @@ window.Curriculum=(()=>{
   const topics={'개념':'概念与关系','인간':'人和身心','사회 생활':'社会生活','삶':'生活与经历','경제 생활':'经济生活',
     '정치와 행정':'政治与行政','식생활':'饮食','교육':'教育','주생활':'居住','문화':'文化','자연':'自然','의생활':'衣着',
     '동식물':'动植物','종교':'宗教','과학':'科学','스포츠':'体育'};
-  const labels={n:'全部分级词',a:'常用补充',p:'固定词组',i:'惯用语',s:'谚语',r:'精读词句',u:'课文补充',x:'例句拓展',extra:'全部拓展',legacy:'原版四语卡'};
+  const labels={n:'全部分级词',a:'常用补充',p:'固定词组',i:'惯用语',s:'谚语',r:'精读词句',u:'课文补充',x:'例句拓展',b:'跟书学词句',extra:'全部拓展',legacy:'原版四语卡'};
   for(let n=1;n<=6;n++)labels['n'+n]=n+' 级词汇';
   const posZH=s=>String(s||'').replace(/\s/g,'').split(/[/∙‧·.・]/).map(t=>groups[t]||t).join(' / ');
   const posId=s=>({동사:'verb',형용사:'adj',명사:'noun',부사:'adv',관용구:'idiom',속담:'proverb',구:'phrase',접사:'affix'}[s]||'other');
@@ -97,7 +97,7 @@ window.Curriculum=(()=>{
     const legacy=new Map(vocab.map(w=>[w.id,w]));
     for(const w of vocab)w.legacy=true;
     const rows=Array.from({length:7},()=>[]);
-    for(const r of NIKL_ROWS){
+    for(const r of NIKL_ROWS.concat(window.BOOK_WORDS||[])){
       const [key,grade,ko,,part,,,,pron,root]=r;
       const prev=legacy.get(r[21]);
       const origin=/^[\u3400-\u9fff]+$/.test(root)?'hanja':/[a-zA-Z]/.test(root)?'loan':root?'mixed':r[6]&&['n','a'].includes(key[0])?'native':'other';
@@ -203,7 +203,7 @@ window.Curriculum=(()=>{
   }
   // The user's explicit daily word preference is independent of the
   // course stage for grammar and reading. Overdue reviews have no filter.
-  function newWords(stage,limit,custom=[]){
+  function newWords(stage,limit,custom=[],priority=[]){
     const fresh=[],seen=new Set();
     function take(words){
       if(fresh.length>=limit)return;
@@ -214,6 +214,7 @@ window.Curriculum=(()=>{
         }
       }
     }
+    take(priority);
     const focus=decks.get(state.settings.wordTrack);
     if(focus)take(focus);
     take(stageMap.get(stage)||[]);

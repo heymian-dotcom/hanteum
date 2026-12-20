@@ -17,10 +17,10 @@ NAV = '總覽'
 CORE, EXTRA, GRAM, TEXT = '分級詞彙', '拓展與補充', '分級語法', '教材語法'
 SKILLS, TOPICS, FUN, SOUNDS, CULTURE, CONTEXT = '能力目標', '主題表達', '交際功能', '發音聽辨', '文化任務', '語境閱讀'
 CASES = '語境辨義'
-NUM = {CORE: 10635, EXTRA: 6970, GRAM: 336, TEXT: 98, SKILLS: 120, TOPICS: 71, FUN: 52,
+NUM = {CORE: 10635, EXTRA: 7554, GRAM: 336, TEXT: 98, SKILLS: 120, TOPICS: 71, FUN: 52,
        SOUNDS: 41, CULTURE: 111, CONTEXT: 244, CASES: 1166}
 KEYS = {'a': '常用補充', 'p': '固定詞組', 'i': '慣用語', 's': '諺語', 'r': '精讀詞句',
-        'u': '課文補充', 'x': '例句拓展'}
+        'u': '課文補充', 'x': '例句拓展', 'b': '跟書學詞句'}
 STATES = ['未學', '練習中', '待重溫', '已掌握']
 PINE, TEAL, LIME, INK, MUTED = '#103C34', '#176954', '#B6E8CB', '#173F3C', '#536D68'
 APP = 'https://heymian-dotcom.github.io/hanteum/'
@@ -37,7 +37,7 @@ snapshot = r"""
 const fs=require('node:fs'),vm=require('node:vm');
 const c=vm.createContext({TextEncoder}); c.window=c;
 const read=f=>fs.readFileSync(f,'utf8');
-for(const name of ['voice','advanced','reading-plus','course-lexicon','course-grammar','curriculum']){
+for(const name of ['voice','advanced','reading-plus','course-lexicon','course-grammar','book-words','curriculum']){
   vm.runInContext(read(name+'.js'),c);
 }
 const s=read('index.html');
@@ -47,7 +47,7 @@ if(w.length===1000)c.Curriculum.mount(w,g,q);
 console.log(JSON.stringify([w.filter(x=>x.legacy&&!x.entry),g.filter(x=>!x.source),Object.fromEntries(w.map(x=>[x.id,x.ko]))]));
 """
 legacy, old_g, labels = json.loads(subprocess.check_output(['node', '-e', snapshot], cwd=ROOT))
-words = read_array('course-lexicon', 'NIKL_ROWS')
+words = read_array('course-lexicon', 'NIKL_ROWS') + read_array('book-words', 'BOOK_WORDS')
 units = read_array('course-grammar', 'NIKL_GRAMMAR')
 tasks = read_array('course-skills', 'NIKL_SKILLS')
 texts = read_array('course-texts', 'COURSE_TEXTS')
@@ -55,7 +55,7 @@ topics = read_array('course-topics', 'COURSE_TOPICS')
 functions = read_array('course-skills', 'NIKL_FUNCTIONS')
 sounds = read_array('course-skills', 'NIKL_SOUNDS')
 culture = read_array('course-culture', 'COURSE_CULTURE')
-assert len(legacy) == 117 and len(labels) == 17605
+assert len(legacy) == 117 and len(labels) == 18189 and len(set(labels.values())) == 17603
 assert [r[0] for r in words if r[1]] == ['n' + str(x) for x in range(1, 10636)]
 wc = Counter(r[1] for r in words)
 gc = Counter(r[0] for r in units)
@@ -164,7 +164,7 @@ vfields = [('韓文', 32, 'b'), ('中文釋義', 34, 't'), ('詞類', 17, 'c'), 
            ('韓文例句或用例', 81, 'k'), ('編號', 14, 'c'), ('詞典編號', 16, 'c')]
 table(CORE, '國立國語院修訂附表。原詞目後的數字用於區分同形詞。級別是教學分級，詞項編號 n 對應原表行號。',
       [('級別', 12, 'c'), *vfields], [vrow(r) for r in words if r[1]])
-table(EXTRA, '按來源篩選。包含 6,853 項拓展及 117 張獨立教材卡。空白表示未收錄該欄資料。',
+table(EXTRA, '按來源篩選。包含 6,853 項原有拓展、584 張跟書學詞卡及 117 張原版補充卡。空白表示未收錄該欄資料。',
       [('來源', 17, 'c'), *vfields], [vrow(r) for r in words if not r[1]] + [original(w) for w in legacy])
 
 examples = [('例句一', 48, 'k'), ('中譯一', 33, 't'), ('例句二', 48, 'k'), ('中譯二', 33, 't')]
@@ -269,13 +269,13 @@ for n in range(1, 7):
         ws.write(j, col, value, cells[n % 2, 'v' if col in [0,2,4] else 'n'])
     for col, t in [(5, CORE), (6, GRAM)]:
         ws.write_formula(j, col, counted(t, j+1), cells[n % 2, 'n'], 0)
-banner(10, '詞項按原表編號計算，包含同形異義、不同詞性及詞綴。分級表有 10,074 種寫法，全套詞卡有 17,035 種寫法。', expl, 31)
+banner(10, '詞項按原表編號計算，包含同形異義、不同詞性及詞綴。分級表有 10,074 種寫法，全套詞卡有 17,603 種寫法。', expl, 31)
 banner(11, '02     學習清單     /     點選名稱開啟分頁', minor)
 ws.set_row(12, 26)
 ws.merge_range('A13:B13', '學習清單', head)
 ws.write_row('C13', ['總項數', '已掌握'], head)
 ws.merge_range('E13:G13', '涵蓋範圍', head)
-notes = ['分級詞彙原序，含標音、用例及搭配', '6,853 項拓展及 117 張原教材卡',
+notes = ['分級詞彙原序，含標音、用例及搭配', '7,437 項拓展及 117 張原教材卡',
          '保留原表次序，每項配兩個例句', '保留舊版課程單元，與分級表有交叉',
          '聽、說、讀、寫各 30 個學習目標', '每組含六個可用詞語與參考答案',
          '說明、建議、表態、情緒及禮儀', '從音節、音變到語調與口語聽辨',
@@ -306,6 +306,8 @@ refs = [
      '詞典文本及其改編內容依此授權共享。轉載時請保留署名、來源與相同授權。'),
     ('詳細資料及修訂', 'https://github.com/heymian-dotcom/hanteum/blob/main/SOURCES.md',
      '中文解說與應用程式相同，主要使用簡體中文。詞典編號指原站詞條，部分慣用語和諺語共用宿主詞編號。'),
+    ('跟書學    /    分冊與課次表', APP+'hanteum-books.xlsx',
+     '世宗及延世共 114 冊，517 個單元。另附延世出版社總目，點選課次可開啟同主題練習。'),
     ('開啟 한틈 韓語', APP+'#course',
      '分級清單供學習規劃，並非考試指定範圍。請用未做過的限時試卷及獨立寫作批改評估備考進度。')]
 for i, (name, url, message) in enumerate(refs, 25):

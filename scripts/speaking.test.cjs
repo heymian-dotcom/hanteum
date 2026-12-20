@@ -148,3 +148,51 @@ test('offline microphone A/B, opt-in transcript difference, clearing tracks and 
   assert.equal(await p.locator('.sp-result').count(),0);
   assert.equal(await p.isChecked('#sp-asr'),false);
 });
+
+test('classroom voice can compare two unscripted takes offline, uses no recognizer and releases its own microphone',{
+  skip:spawnSync('ffmpeg',['-version']).status!==0
+},async t=>{
+  const p=await setup(t,true);
+  const act=k=>p.click('[data-bkv="'+k+'"]');
+  const start=async()=>{
+    await act('start');
+    await p.waitForSelector('#bkv-meter');
+    await p.waitForFunction(()=>document.getElementById('bkv-meter')?.value>.04);
+  };
+  await p.evaluate(()=>switchTab('books',{id:'K4B-09',role:'act'}));
+  await p.context().setOffline(true);
+  await p.reload();
+  await p.waitForSelector('#bk-record');
+  const first=await p.evaluate(()=>JSON.stringify(state.bookStudy));
+  await start();
+  await p.waitForFunction(()=>document.getElementById('bkv-time').textContent.startsWith('0:01'));
+  await act('finish');
+  await act('play0');
+  assert.equal(await p.innerText('[data-bkv=play0]'),'停止');
+  await start();
+  await p.waitForFunction(()=>document.getElementById('bkv-time').textContent.startsWith('0:01'));
+  await act('finish');
+  assert.equal(await p.locator('.bkv-row').count(),2);
+  await act('play1');
+  const [file]=await Promise.all([p.waitForEvent('download'),act('save1')]);
+  const wav=fs.readFileSync(await file.path());
+  assert.equal(wav.subarray(0,4).toString(),'RIFF');
+  assert.equal(wav.readUInt32LE(40),wav.length-44);
+  assert.equal(await p.evaluate(()=>JSON.stringify(state.bookStudy)),first);
+  await act('clear');
+  assert.equal(await p.locator('.bkv-row').count(),0);
+  await start();
+  await p.click('.bk-part[data-bk-part="grammar"]');
+  assert.equal(await p.locator('#bk-record').count(),0);
+  await p.click('.bk-part[data-bk-part="class"]');
+  assert.equal(await p.locator('.bkv-row').count(),0);
+  await start();
+  await p.click('[data-tab=home]');
+  assert.deepEqual(await p.evaluate(()=>mics.map(t=>t.readyState)),['ended','ended','ended','ended']);
+  assert.deepEqual(await p.evaluate(()=>starts),[]);
+  await p.click('[data-tab=books]');
+  await p.evaluate(()=>navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('denied','NotAllowedError')));
+  await act('start');
+  await p.waitForFunction(()=>document.querySelector('.bkv-note')?.textContent.includes('权限未开启'));
+  assert.equal(await p.locator('[data-bkv=start]').count(),1);
+});

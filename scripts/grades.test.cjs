@@ -16,7 +16,7 @@ test('graded reference totals, independent homonyms, links, coverage and audio',
     for(const [key,words] of C.bySpell){
       if(words.length>1&&new Set(words.map(C.cue)).size!==words.length)failures.push(['hints',key]);
     }
-    for(const r of NIKL_ROWS){
+    for(const r of NIKL_ROWS.concat(BOOK_WORDS)){
       const w=C.byCourse.get(r[0]);
       if(!w||C.byId.get(w.id)!==w||!r[7]||!r[13]||!/[가-힣]/.test(r[13])||!/[㐀-鿿]/.test(r[7]))failures.push(['required',r[0]]);
       if(!w.legacy&&C.canInflect(w))failures.push(['verified',w.id]);
@@ -43,12 +43,12 @@ test('graded reference totals, independent homonyms, links, coverage and audio',
     };
   });
   assert.deepEqual(answers.fails,[]);
-  assert.deepEqual(answers.counts,[17488,17605,10074,17035]);
-  assert.deepEqual(answers.decks,{n:10635,a:855,p:1120,i:2227,s:657,r:266,u:608,x:1120,extra:6853,legacy:1000,n1:735,n2:1100,n3:1655,n4:2200,n5:2365,n6:2580});
+  assert.deepEqual(answers.counts,[18072,18189,10074,17603]);
+  assert.deepEqual(answers.decks,{n:10635,a:855,p:1120,i:2227,s:657,r:266,u:608,x:1120,b:584,extra:7437,legacy:1000,n1:735,n2:1100,n3:1655,n4:2200,n5:2365,n6:2580});
   assert.deepEqual(answers.missing,[]);
   assert.equal(answers.overlap,883);
   assert.deepEqual(answers.courses,[5965,336,434,871,52,41,24,120]);
-  assert.equal(answers.allocation,17605);
+  assert.equal(answers.allocation,18189);
   assert.equal(answers.loaded,false);
 });
 
@@ -88,7 +88,7 @@ test('full study history, storage quota fallback, Gist truncation and recovery',
       return [Object.keys(merged.progress).length,merged.courseChecks,now,called,JSON.parse(local).progressFormat,local.length,p.length,document.getElementById('cr-save-warning').hidden];
     }finally{window.fetch=original}
   });
-  assert.equal(data[0],17605);
+  assert.equal(data[0],18189);
   assert.deepEqual(data[1],{l1_0:data[2],w6_4:-data[2],fn51:data[2],ph40:data[2]});
   assert.deepEqual(data[3],[['https://gist.githubusercontent.com/test/abc123/raw/def/hanteum_sync.json','omit',false]]);
   assert.equal(data[4],'tuples1');
@@ -98,7 +98,7 @@ test('full study history, storage quota fallback, Gist truncation and recovery',
   await p.waitForSelector('.dy-tasks');
   const after=await p.evaluate(()=>[Object.keys(state.progress).length,state.progress[BUILTIN_VOCAB[0].id].legacyMarker,
     getProg(BUILTIN_VOCAB[11].id).starred,studyQueue.length,JSON.parse(JSON.stringify(state)).progressFormat||null]);
-  assert.deepEqual(after,[17605,'keep',true,0,null]);
+  assert.deepEqual(after,[18189,'keep',true,0,null]);
 });
 
 

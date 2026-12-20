@@ -11,12 +11,15 @@ from zipfile import ZipFile
 import json
 
 from openpyxl import load_workbook
+from dictionary_data import parts
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def read_array(filename, symbol):
     script = (ROOT / filename).read_text('utf-8')
+    if symbol == 'NIKL_REF':
+        return list(parts(script, symbol))
     return json.JSONDecoder().raw_decode(script.split('window.' + symbol + ' = ', 1)[1])[0]
 
 

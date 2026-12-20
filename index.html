@@ -232,6 +232,7 @@
   <link rel="stylesheet" href="./speaking.css">
   <link rel="stylesheet" href="./daily.css">
   <link rel="stylesheet" href="./course.css">
+  <link rel="stylesheet" href="./books.css">
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] min-h-full">
 
@@ -289,6 +290,7 @@
     <nav class="max-w-5xl mx-auto px-3 sm:px-5 flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-[var(--card-border)]" aria-label="主导航">
       <button data-tab="home" class="nav-tab">学习首页</button>
       <button data-tab="study" class="nav-tab">单词</button>
+      <button data-tab="books" class="nav-tab">教材</button>
       <button data-tab="course" class="nav-tab">分级课程</button>
       <button data-tab="speaking" class="nav-tab">发音纠正</button>
       <button data-tab="grammar" class="nav-tab">语法<span hidden id="tab-grammar-count"></span></button>
@@ -307,6 +309,7 @@
 
     <p id="cr-save-warning" class="cr-save-warning" hidden role="alert">本机存储不足或被禁用。新进度未保存，请在关闭前到设置导出 JSON 备份。</p>
     <section id="panel-home" class="tab-panel hidden"></section>
+    <section id="panel-books" class="tab-panel hidden"></section>
     <section id="panel-course" class="tab-panel hidden"></section>
     <section id="panel-speaking" class="tab-panel hidden"></section>
     <section id="panel-listening" class="tab-panel hidden"></section>
@@ -314,6 +317,7 @@
     <section id="panel-exam" class="tab-panel hidden"></section>
     <!-- ==================== TAB 1: 今日速学 (SRS CONTINUOUS STUDY) ==================== -->
     <section id="panel-study" class="tab-panel space-y-4">
+      <div id="book-deck-back" hidden></div>
       <details class="deck-list"><summary>分阶段词卡 · 切换教材</summary>
       <div id="stage-roadmap-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div></details>
 
@@ -378,6 +382,7 @@
       </div>
       <div id="today-grammar" class="dy-lesson"></div>
       <div class="dy-library space-y-4" hidden>
+      <div class="ac-spread"><b>语法手册</b><button type="button" class="ac-link" data-bk-open="forms">按教材练填空 →</button></div>
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3">
         <div class="flex flex-wrap items-center gap-2">
           <div class="relative flex-1 min-w-[200px]">
@@ -884,7 +889,7 @@
       <div class="space-y-3 text-xs sm:text-sm">
         <section class="cr-install">
           <div>
-            <strong id="app-version">한틈 · v15</strong>
+            <strong id="app-version">한틈 · v16</strong>
             <p id="offline-status" role="status">正在确认离线教材…</p>
           </div>
           <button type="button" class="ac-btn" id="check-updates">检查更新</button>
@@ -1066,6 +1071,16 @@
 <script src="./exam.js"></script>
 <script src="./search-fold.js"></script>
 <script src="./course-lexicon.js"></script>
+<script src="./book-catalog.js"></script>
+<script src="./book-words.js"></script>
+<script src="./book-lessons.js"></script>
+<script src="./book-activities.js"></script>
+<script src="./book-output.js"></script>
+<script src="./book-goals.js"></script>
+<script src="./book-resources.js"></script>
+<script src="./book-patterns.js"></script>
+<script src="./book-topics.js"></script>
+<script src="./book-topik.js"></script>
 <script src="./course-contrasts.js"></script>
 <script src="./course-grammar.js"></script>
 <script src="./course-skills.js"></script>
@@ -1077,7 +1092,9 @@
 <script src="./daily-readings.js"></script>
 <script src="./course-texts.js"></script>
 <script src="./course-forms.js"></script>
+<script src="./book-forms.js"></script>
 <script src="./contexts.js"></script>
+<script src="./books.js"></script>
 <script src="./daily.js"></script>
 <script src="./daily-ui.js"></script>
 <script src="./speaking-data.js"></script>
@@ -1085,7 +1102,16 @@
 <script src="./pronunciation.js"></script>
 <script src="./recorder.js"></script>
 <script src="./speaking.js"></script>
+<script src="./dict-inflate.js"></script>
 <script src="./course-ui.js"></script>
+<script src="./book-review.js"></script>
+<script src="./book-record.js"></script>
+<script src="./book-press-ui.js"></script>
+<script src="./book-references.js"></script>
+<script src="./book-grammar.js"></script>
+<script src="./book-pattern-ui.js"></script>
+<script src="./book-topic-ui.js"></script>
+<script src="./book-ui.js"></script>
 <script src="./audio-packs.js"></script>
 <script>
 /* Standalone theme bootstrap: ONLY runs if opened outside Antigravity (e.g. phone Safari/Chrome) */
@@ -4251,6 +4277,7 @@ function defaultState() {
   return {
     daily: {},
     courseChecks: {},
+    bookStudy: Books.empty(),
     progress: {},        // { [id]: { status:'new'|'learning'|'known', reps:0, interval:0, ease:2.5, nextReview:0, starred:false, updatedAt:0 } }
     grammarDone: {},     // { [gid]: true }
     grammarMistakes: {}, // { [gid]: { count: 1, lastWrong: ts } }
@@ -4418,6 +4445,7 @@ function loadState() {
       ...parsed,
       daily: Daily.merge(Daily.migrate(parsed)),
       courseChecks: Curriculum.mergeChecks(parsed.courseChecks),
+      bookStudy: Books.merge(parsed.bookStudy),
       progress: parsed.progress || {},
       grammarDone: parsed.grammarDone || {},
       grammarMistakes: parsed.grammarMistakes || {},
@@ -4668,6 +4696,7 @@ function mergeStates(local, remote) {
     progress,
     daily: Daily.merge(Daily.migrate(L),Daily.migrate(R)),
     courseChecks: Curriculum.mergeChecks(L.courseChecks,R.courseChecks),
+    bookStudy: Books.merge(L.bookStudy,R.bookStudy),
     grammarDone,
     grammarMistakes,
     readingDone,
@@ -4819,6 +4848,7 @@ function stateSyncDigest(st) {
   return canonicalJSON({
     daily: st.daily || {},
     courseChecks: st.courseChecks || {},
+    bookStudy: st.bookStudy || Books.empty(),
     progress: st.progress || {},
     grammarDone: st.grammarDone || {},
     grammarMistakes: st.grammarMistakes || {},
@@ -4872,6 +4902,7 @@ async function syncWithCloud({ silent = false, source = 'manual' } = {}) {
         if (activeTab === 'grammar') renderGrammarList();
         if (activeTab === 'reading') renderReadingTab();
         if (activeTab === 'vocab') renderVocabList(false);
+        if (activeTab === 'books') BookUI.refresh();
       }
     }
     const needPush = !remote || (cfg.provider === 'gist' && !cfg.gistId) || source === 'push' || stateSyncDigest(state) !== remoteDigest;
@@ -5284,13 +5315,17 @@ function buildStudyQueue(reshuffle = false, opts = {}) {
   const isDue = (p) => isWordDue(p, now);
   let list = [];
 
-  if (mode === 'daily_srs') {
+  const unit=mode.startsWith('book:')?Books.units.get(mode.slice(5)):null;
+  BookUI.backLink(unit);
+  if(unit){
+    list=Books.deck(unit);
+  } else if (mode === 'daily_srs') {
     const due = words.filter(w => isDue(getProg(w.id)))
       .sort((a, b) => (getProg(a.id).nextReview || 0) - (getProg(b.id).nextReview || 0));
 
     const quota = Math.max(0, (state.settings.dailyNew || 10) + (state.stats.extraNewToday || 0) - (state.stats.todayNewCount || 0));
     const priority = Academy.stage();
-    const unseen = Curriculum.newWords(priority,quota,state.customWords);
+    const unseen = Curriculum.newWords(priority,quota,state.customWords,Books.wordPriority(Daily.today(),quota));
     list = [...due, ...unseen];
   } else if (mode.startsWith('stage') || Curriculum.decks.has(mode) || mode==='filtered') {
     const sw = mode==='filtered'?getFilteredVocab():(Curriculum.decks.get(mode)||Curriculum.stageMap.get(+mode.slice(5))||[]);
@@ -5347,6 +5382,10 @@ function renderFlashcard() {
   const mode = document.getElementById('study-deck-select').value;
 
   if (!studyQueue.length) {
+    if(mode.startsWith('book:')&&Books.units.has(mode.slice(5))){
+      stage.innerHTML=BookUI.endDeck(Books.units.get(mode.slice(5)))+previousRatingBar();
+      return;
+    }
     const isDailyDone = mode === 'daily_srs';
     const dueAt=allWords().map(w=>getProg(w.id)).filter(p=>p.status==='learning' && !p.interval && p.nextReview>Date.now()).map(p=>p.nextReview);
     let wait='';
@@ -5384,6 +5423,8 @@ function renderFlashcard() {
 
   const plan=Daily.today();
   const achieved=mode==='daily_srs'&&plan.words>=plan.goal;
+  const chapter=Books.units.get(mode==='daily_srs'?plan.book:mode.startsWith('book:')?mode.slice(5):'');
+  const lessonZh=Books.meaning(chapter,w);
   stage.innerHTML = `
     <article class="wd-card bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden ${cardRevealed?'wd-open':'wd-front'}">
       <div class="px-4 sm:px-6 py-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
@@ -5407,7 +5448,7 @@ function renderFlashcard() {
       <div class="px-4 sm:px-6 py-6 sm:py-7 text-center space-y-3">
         <div class="flex items-center justify-center gap-2.5 flex-wrap">
           <h2 class="text-3xl sm:text-4xl font-bold tracking-tight ${w.ko.length>16?'wd-long cr-proverb':w.ko.length>5?'wd-long':''}" lang="ko" aria-live="polite">${esc(w.ko)}</h2>
-          ${Speaking.link(Curriculum.audio(w), cardRevealed ? w.zh : '', w.pron)}
+          ${Speaking.link(Curriculum.audio(w), cardRevealed ? lessonZh||w.zh : '', w.pron)}
           <button id="btn-card-speak" type="button" title="朗读韩语发音 (S)"
             class="w-8 h-8 rounded-full bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center justify-center text-xs transition-colors">
             ▶
@@ -5441,6 +5482,7 @@ function renderFlashcard() {
 
       ${cardRevealed ? `
         <div class="px-4 sm:px-6 pb-5 space-y-4 border-t border-[var(--card-border)] pt-4 animate-fade">
+          ${BookUI.senseCard(w,lessonZh)}
           ${renderMultilingualGrid(w)}
 
           ${w.bridge ? `
@@ -5521,13 +5563,14 @@ function rateCurrentCard(quality) {
   lastRating={day:todayStr(),word,quality,before:{...getProg(word.id)},queue:studyQueue.slice(),index:studyIndex,revealed:cardRevealed};
   recordRating(word.id, quality);
   lastRating.ratedAt=getProg(word.id).updatedAt;
-  if (document.getElementById('study-deck-select').value === 'daily_srs') {
+  const mode=document.getElementById('study-deck-select').value;
+  if (mode==='daily_srs'||mode.startsWith('book:')) {
     // recordRating schedules another try in five minutes. Do not immediately
     // put a forgotten card back in front of the learner, even on the last card.
     studyQueue.splice(studyIndex,1);
     if (studyIndex >= studyQueue.length) studyIndex=0;
     cardRevealed=false; cardConjExpanded=false; cardHintLevel=0;
-    if (!studyQueue.length) {
+    if (mode==='daily_srs'&&!studyQueue.length) {
       studyQueue=allWords().filter(w=>isWordDue(getProg(w.id)));
     }
     renderFlashcard();
@@ -5649,6 +5692,7 @@ function renderGrammarList() {
         </div>
 
         `}
+        ${BookGrammar.reverse(g)}
         <!-- Attachment Rules + Compare -->
         <div class="space-y-1.5 text-xs sm:text-sm">
           <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
@@ -6294,6 +6338,7 @@ function openWordDetail(id, meaning) {
       </div>
 
       ${Contexts.related(w,meaning)}
+      ${BookUI.relatedWord(w,meaning)}
       ${renderMultilingualGrid(w)}
 
       ${w.bridge ? `
@@ -7078,6 +7123,7 @@ function encodeSyncCode(st) {
     v: 2,
     dy: st.daily || {},
     ck: st.courseChecks || {},
+    bs: st.bookStudy || Books.empty(),
     p: st.progress || {},
     gd: st.grammarDone || {},
     gm: st.grammarMistakes || {},
@@ -7111,6 +7157,7 @@ function decodeSyncCode(code) {
         ...defaultState(),
         daily: parsed.dy || {},
         courseChecks: Curriculum.mergeChecks(parsed.ck),
+        bookStudy: Books.merge(parsed.bs),
         progress: parsed.p || {},
         grammarDone: parsed.gd || {},
         grammarMistakes: parsed.gm || {},
@@ -7191,6 +7238,7 @@ function switchTab(tab, target) {
       try {history.replaceState(history.state, '', location.pathname + location.search)} catch {}
     }
   }
+  if (activeTab === 'books' && tab !== 'books') BookUI.leave();
   if (activeTab === 'writing') Writing.leave();
   if (activeTab === 'listening' || activeTab === 'exam') Exam.leave();
   KoreanAudio.stop();
@@ -7210,6 +7258,7 @@ function switchTab(tab, target) {
   if (tab==='study' && document.getElementById('study-deck-select').value==='daily_srs' && !studyQueue.length && allWords().some(w=>isWordDue(getProg(w.id))))buildStudyQueue();
   DailyUI.header();
   if (tab === 'home') Academy.home();
+  if (tab === 'books') BookUI.open(target);
   if (tab === 'course') CourseUI.open(target);
   if (tab === 'listening') Exam.listen(target);
   if (tab === 'speaking') Speaking.open(target);
@@ -7684,7 +7733,7 @@ function initEvents() {
       return;
     }
     resetArmed = false; btn.textContent = '清空进度';
-    state.daily = {}; state.courseChecks = {}; state.progress = {}; state.grammarDone = {}; state.grammarMistakes = {};
+    state.daily = {}; state.courseChecks = {}; state.bookStudy = Books.empty(); state.progress = {}; state.grammarDone = {}; state.grammarMistakes = {};
     state.readingDone = {}; state.readingMistakes = {};
     state.syncMeta = defaultSyncMeta();
     readingSessionAns = {}; readingStudyRevealed = {};
@@ -7758,9 +7807,12 @@ initEvents();
 Academy.init();
 DailyUI.init();
 CourseUI.init();
+BookUI.init();
 AudioPacks.init();
-switchTab(location.hash === '#speaking' ? 'speaking' : location.hash==='#course'?'course':'home');
+if(BookUI.hashTarget())switchTab('books',BookUI.hashTarget());
+else switchTab(location.hash === '#speaking' ? 'speaking' : location.hash==='#course'?'course':'home');
 window.addEventListener('hashchange', () => {
+  if(BookUI.hashTarget())switchTab('books',BookUI.hashTarget());
   if (location.hash === '#speaking' && activeTab !== 'speaking') switchTab('speaking');
   if (location.hash === '#course' && activeTab !== 'course') switchTab('course');
 });

@@ -66,7 +66,7 @@ window.KoreanRecorder = (() => {
     };
   }
 
-  let worklet;
+  const worklets=new WeakMap();
   function create(context, {onMeter, onLimit, onInterrupt, withSpeech=false, seconds=25}) {
     let stream, input, processor, mute, speech, limit, length=0, chunks=[], closed=false;
     function release(cancel){
@@ -104,7 +104,9 @@ window.KoreanRecorder = (() => {
         input=context.createMediaStreamSource(stream);
         if(context.audioWorklet && window.AudioWorkletNode){
           try {
-            await (worklet ||= context.audioWorklet.addModule('./mic-worklet.js'));
+            // The book recorder and pronunciation coach own separate contexts.
+            if(!worklets.has(context))worklets.set(context,context.audioWorklet.addModule('./mic-worklet.js'));
+            await worklets.get(context);
             if(closed)return;
             processor=new AudioWorkletNode(context,'hanteum-pcm',{channelCount:1,channelCountMode:'explicit'});
             processor.port.onmessage=e=>receive(e.data);

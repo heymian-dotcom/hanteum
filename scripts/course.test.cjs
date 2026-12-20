@@ -30,7 +30,7 @@ test('ten paths, placement, grammar, timed exams, saved work and past paper keys
   const act=a=>page.locator('[data-ex="'+a+'"]').first().click();
   const tab=a=>page.click('[data-tab="'+a+'"]');
   const sizes=await page.evaluate(()=>[BUILTIN_VOCAB.length,GRAMMAR_BANK.length,GRAMMAR_CLOZE.length,TOPIK_READING_BANK.length]);
-  assert.deepEqual(sizes,[17605,434,752,55]);
+  assert.deepEqual(sizes,[18189,434,752,55]);
   for(const kind of ['reading','listening']){
     const ids=await page.evaluate(k=>Exam.paper(k).flatMap(g=>g.questions.map(q=>Number(q.num))),kind);
     assert.deepEqual(ids,Array.from({length:50},(_,i)=>i+1));

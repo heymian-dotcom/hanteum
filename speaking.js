@@ -101,7 +101,7 @@ window.Speaking = (() => {
     const ko=promptText(), pron=part?sound:target.pron;
     const scene=scenes.find(s=>s.items.includes(target));
     const count=scene?.items.filter(i=>progress.attempts[all.indexOf(i)]).length;
-    const label=external?({study:'单词',grammar:'语法',listening:'听力',exam:'模考',vocab:'词库'}[external.from]||'学习'):scene.scene;
+    const label=external?({study:'单词',grammar:'语法',books:'教材',listening:'听力',exam:'模考',vocab:'词库'}[external.from]||'学习'):scene.scene;
     const text=focus?esc(ko).replace(esc(focus),'<mark>'+esc(focus)+'</mark>'):esc(ko);
     const size=scene?.groupSize;
     const start=size?Math.floor(scene.items.indexOf(target)/size)*size:0;

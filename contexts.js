@@ -10,7 +10,7 @@ window.Contexts=(()=>{
   const lessons=[];
   const byWord=new Map();
   const match=v=>{
-    const exact=CONTEXT_IDS[v.ko+'|'+v.zh];
+    const exact=v.wordId||(v.ko==='올리다'&&v.zh==='上传发布'?'nikl_b411':CONTEXT_IDS[v.ko+'|'+v.zh]);
     if(exact)return C.byId.get(exact);
     const entries=C.bySpell.get(C.spelling(v.ko))||[];
     if(entries.length===1)return entries[0];
