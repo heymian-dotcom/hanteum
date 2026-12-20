@@ -1,6 +1,6 @@
 # 한틈 韩语 · TOPIK II 纸笔试备考
 
-[打开应用](https://heymian-dotcom.github.io/hanteum/)　·　[教材书架](https://heymian-dotcom.github.io/hanteum/#books)　·　[教材练习 Excel](https://heymian-dotcom.github.io/hanteum/hanteum-books.xlsx)　·　[分级课程](https://heymian-dotcom.github.io/hanteum/#course)　·　[发音纠正](https://heymian-dotcom.github.io/hanteum/#speaking)　·　[来源与范围](SOURCES.md)　·　[自评清单 Excel](https://heymian-dotcom.github.io/hanteum/hanteum-syllabus.xlsx)
+[打开应用](https://heymian-dotcom.github.io/hanteum/)　·　[教材书架](https://heymian-dotcom.github.io/hanteum/#books)　·　[繁體手機索引 PDF](https://heymian-dotcom.github.io/hanteum/hanteum-guide.pdf)　·　[教材练习 Excel](https://heymian-dotcom.github.io/hanteum/hanteum-books.xlsx)　·　[分级课程](https://heymian-dotcom.github.io/hanteum/#course)　·　[发音纠正](https://heymian-dotcom.github.io/hanteum/#speaking)　·　[来源与范围](SOURCES.md)　·　[自评清单 Excel](https://heymian-dotcom.github.io/hanteum/hanteum-syllabus.xlsx)
 
 静态网页应用，支持手机、平板和电脑。v16 保留原版的学习记录、收藏、自建词包与同步接口。练习界面以简体中文和韩文为主，搜索支持繁简中文。原版词卡保留日语与英语对照。
 
@@ -24,6 +24,7 @@
 | [延世阅读](https://heymian-dotcom.github.io/hanteum/#books/R3/reader) | 1–6 册 | 120 个单元，其中第 3、4 册另有逐篇导读、提示及笔记共 60 组 |
 | [延世短期](https://heymian-dotcom.github.io/hanteum/#books/G8/short) | 全球韩国语、三周完成各 8 本 | 每册 15 课，对照三周班和暑期特别班。正规课程与 TOPIK 均到 6 级 |
 
+- **手机索引**　可另存[八页繁体中文索引](hanteum-guide.pdf)，点书名、课题或页码跳转。网页链接可能会在 Safari 打开，想接着以前的进度做题请从原来的主屏幕图标进入。
 - **不记得册次**　[按话题找课](https://heymian-dotcom.github.io/hanteum/#books/themes) 串联全部 517 个单元。例如[退换货与维修](https://heymian-dotcom.github.io/hanteum/#books/themes/22)会列出世宗、新延世、经典版和短期课程的 7 课。每个话题都有韩语问题、录音、答题要点和关联模拟题。跨书话题的自评与笔记单独保存。
 - **选择学习进度**　进一课点「设为每日教材」，把当课单词、语法与阅读排入今日计划。新词优先级接在到期复习之后。已答的题保留，其余按份量安排，多出的同课题在选做中。听力、跟读、听写与开放作答可另行练习。
 - **跟书节奏**　默认「学完本课」，本课词卡均评过一次并已交配套语法与阅读题后，下个学习日再前进。做过的题会腾出名额给备考练习。「答过一题」做过本课任一每日题就可前进。「手动标记」等自己确认。标记本册已读或专题完成，可在下个学习日进入下一项。每天最多进一课，漏学几天也不会跳课。
@@ -108,6 +109,7 @@
 ## 核验与来源
 
 - 在项目根目录执行 `node scripts/study-audio.cjs` 检查教材与音频对应。执行 `node --test scripts/*.test.cjs` 运行课程、语音和离线测试，浏览器测试需本机安装 Playwright 和 Chromium，可用 CHROMIUM_PATH 指定浏览器。安装 FFmpeg 可启用音频解码和模拟麦克风测试。另装 Playwright WebKit 后，以 `HANTEUM_WEBKIT=1 node --test scripts/*.test.cjs` 运行双浏览器的触控、跨日和进度测试。
+- 手机 PDF 可用 `node scripts/export-guide.cjs` 生成，需要 Playwright、Chromium 和 Noto Sans CJK HK、KR 字体。
 - 两个清单分别由 `python scripts/export-syllabus.py` 和 `python scripts/export-books.py` 生成，依赖 Node 和 XlsxWriter 3。只读取内置教材，不读取个人学习数据。
 - 维护者可用 `python scripts/generate-audio.py` 为新增教材补录缺少的合成音。该脚本会将待合成的内置文本发送给语音服务，日常学习无需运行。依赖见脚本文件头。
 - 原版词条读音及编号参考国立国语院《韩国语基础词典》，经 [hunspell-dict-ko](https://github.com/spellcheck-ko/hunspell-dict-ko/tree/606164264399ca037325bd41750f9c108ed4c290/data) 核对，原版读音表省略长音符号。分级词表和词典索引在有标记时采用词典长音符号 ː。voice.js 中两张词典对照表依 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供。
