@@ -32,7 +32,7 @@ window.LessonPractice=(()=>{
       }
       const list=[first,...STUDY_PASSAGES[book]||[]];
       list.forEach(([ref,translation,prompt,a,b,c,explain,...drills],index)=>{
-        const passage=ref?samples.get(ref):model[i],zh=translation||model[i+1];
+        const passage=!index&&window.STUDY_LINES?.[book]||(ref?samples.get(ref):model[i]),zh=translation||model[i+1];
         const id=book+'x'+(index||''),answer=(13*u.index+book.charCodeAt(0)+u.t.l+1+index*2)%3;
         const options=[b,c];options.splice(answer,0,a);
         const r={id,book,ref,band:'daily',title:u.zh+' · '+(ref?'词句精读':'情境精读')+(list.length>1?' '+(index+1):''),

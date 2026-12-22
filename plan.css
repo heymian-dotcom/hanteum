@@ -82,7 +82,7 @@
 }
 
 /* The selector is a native modal with a scrollable catalogue and pinned actions. */
-html.pl-lock,html.pl-lock body{overflow:hidden;overscroll-behavior:none}
+html.pl-lock,html.pl-lock body,html.wn-lock{overflow:hidden;overscroll-behavior:none}
 #plan-picker{width:min(570px,94vw);max-width:none;max-height:none;height:min(820px,92vh);height:min(820px,92dvh);margin:auto;border:1px solid var(--border);border-radius:22px;background:var(--card);color:var(--foreground);font-size:14px;line-height:1.55;overflow:hidden;box-shadow:0 20px 75px #06252224;padding:0;--pad:20px}
 #plan-picker[open]{display:flex;flex-direction:column}
 #plan-picker::backdrop{background:#0e242375;backdrop-filter:blur(3px)}
@@ -108,6 +108,7 @@ html.pl-lock,html.pl-lock body{overflow:hidden;overscroll-behavior:none}
 .pl-resume{background:var(--tint);border-radius:14px;padding:12px 14px;margin-bottom:10px}
 .pl-resume b,.pl-result b{font-size:15px;color:var(--foreground);margin-top:2px}
 .pl-resume small,.pl-resume svg,.pl-result svg,.pl-more{color:var(--primary)}
+.pl-result .bk-cover b{color:inherit;margin-top:0}
 .pl-explain{line-height:1.7;margin:10px 0}
 .pl-more{width:100%;justify-content:center;font-weight:650;min-height:42px}
 .pl-group{padding:12px 0 20px}

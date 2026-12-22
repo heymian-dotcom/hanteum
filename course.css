@@ -238,7 +238,8 @@
 
 /* Reserve the status lines so checking and repairing the offline copy
    don't move the daily controls or their tap targets mid-update. */
-#modal-settings>div{overflow-anchor:none;overscroll-behavior:contain}
+#modal-settings>div{overflow-anchor:none}
+:is(#modal-detail,#modal-add,#modal-batch,#modal-settings)>div{overscroll-behavior:contain}
 .cr-install>div{min-width:0}
 .cr-install{display:flex;gap:14px;align-items:center;justify-content:space-between;border-radius:14px;padding:12px 14px;background:var(--tint);font-size:14px}
 .cr-install strong{color:var(--primary);font-weight:680}

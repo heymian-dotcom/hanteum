@@ -91,8 +91,12 @@ window.Speaking = (() => {
   }
   function back(){
     if(!external)return;
-    const {from,modalWord,listening,scroll}=external;
+    const {from,modalWord,listening,scroll,opened}=external;
     switchTab(from,external.scope||listening);
+    if(opened?.length){
+      const groups=document.querySelectorAll('#panel-'+from+' details');
+      for(const i of opened)if(groups[i])groups[i].open=true;
+    }
     if(modalWord)openWordDetail(modalWord);
     window.scrollTo(0,scroll);
   }

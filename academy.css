@@ -18,6 +18,7 @@ header #app-subtitle {font-size:11px;letter-spacing:.04em;margin-top:2px}
 header button:not(.nav-tab){border-radius:9px;min-height:34px}
 header nav {position:relative}
 header nav .nav-tab{padding:12px clamp(14px,2.3vw,27px);font-size:14px;transition:color .2s}
+@media(min-width:1000px){header nav .nav-tab{padding-inline:clamp(9px,1.45vw,18px)}}
 header nav .nav-tab:first-child{padding-left:10px;padding-right:14px}
 header .nav-tab[aria-current=page]{color:var(--primary);font-weight:700}
 select, input, textarea {max-width:100%;min-width:0}

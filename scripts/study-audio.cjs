@@ -7,7 +7,7 @@ const local = file => path.resolve(__dirname, '..', file);
 const read = file => readFileSync(local(file), 'utf8');
 const scope = vm.createContext({TextEncoder});
 scope.window = scope;
-for (const file of ['course-lexicon.js', 'book-words.js', 'book-lessons.js', 'book-activities.js', 'book-output.js', 'book-patterns.js', 'book-topics.js', 'course-contrasts.js', 'course-grammar.js', 'course-skills.js', 'course-culture.js', 'course-topics.js', 'course-texts.js', 'daily-material.js', 'daily-readings.js', 'voice.js', 'speaking-data.js', 'audio/index.js', 'advanced.js', 'listening-data.js', 'reading-plus.js']) {
+for (const file of ['course-lexicon.js', 'book-words.js', 'book-lessons.js', 'book-activities.js', 'book-output.js', 'book-patterns.js', 'book-topics.js', 'study-companions.js', 'course-contrasts.js', 'course-grammar.js', 'course-skills.js', 'course-culture.js', 'course-topics.js', 'course-texts.js', 'daily-material.js', 'daily-readings.js', 'voice.js', 'speaking-data.js', 'audio/index.js', 'advanced.js', 'listening-data.js', 'reading-plus.js']) {
   vm.runInContext(read(file), scope, {filename:file});
 }
 const html = read('index.html');
@@ -45,6 +45,7 @@ for (const row of scope.NIKL_ROWS.concat(scope.BOOK_WORDS)) {
   if(row[25])add(row[25][1].replaceAll(' / ',' '));
 }
 for (const [,example] of Object.values(scope.BOOK_EXAMPLES)) add(example);
+for (const line of Object.values(scope.STUDY_LINES)) add(line);
 for (const {r,g} of Object.values(scope.BOOK_TASKS)) {
   add(r[0]);
   for (const item of g) add(item[1].replace(/[\[\]]/g,''));
@@ -99,11 +100,14 @@ if (process.argv.includes('--json')) {
   }
   assert.equal(indexed.length, scope.HANTEUM_AUDIO_BYTES.length, 'stale byte index');
   indexed.forEach((file,i)=>assert.equal(statSync(file).size,scope.HANTEUM_AUDIO_BYTES[i],file));
-  const missing = clips.filter(([voice, text]) => !scope.KoreanAudio.has(text, voice));
+  // Sentences corrected since the last recording session. The device voice reads them until generate-audio.py has run.
+  const pending = new Set(JSON.parse(read('scripts/unrecorded.json')));
+  const missing = clips.filter(([voice, text]) => !scope.KoreanAudio.has(text, voice) && !pending.has(text));
+  for (const text of pending) assert(clips.some(c => c[1] === text) && !scope.KoreanAudio.has(text), 'stale entry in unrecorded.json: ' + text);
   if (missing.length) {
     console.error('Missing recordings', missing.length, missing.slice(0, 5).map(([v,t])=>[v,t.slice(0,45)]));
     process.exitCode = 1;
   } else {
-    console.log('Indexed files:', indexed.length, 'spoken items:', clips.length, 'all present.');
+    console.log('Indexed files:', indexed.length, 'spoken items:', clips.length, pending.size ? pending.size + ' still to record.' : 'all present.');
   }
 }

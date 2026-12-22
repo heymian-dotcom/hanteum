@@ -4,7 +4,7 @@ const {setup,chromium,webkit}=require('./study-context.cjs');
 
 test('every repeated graded headword has one distinct prompt per row and a playable contrast',async t=>{
   const p=await setup(t);
-  const result=await p.evaluate(()=>{
+  const result=await p.evaluate(pending=>{
     const C=Curriculum,all=C.cases.flat(),pack=new Set(AudioPacks.files('contrast')),bad=[];
     const rows=C.decks.get('n'),forms=new Map();
     for(const w of rows)forms.set(w.ko,(forms.get(w.ko)||0)+1);
@@ -17,14 +17,14 @@ test('every repeated graded headword has one distinct prompt per row and a playa
       if(!t.ko||!t.zh||!t.answer||t.choices.length<2||!t.choices.some(x=>x.key===t.key)||
         t.choices.some(x=>x.word.ko!==t.word.ko||x.word.grade>t.grade)||
         new Set(t.choices.map(x=>x.answer)).size!==t.choices.length||
-        !pack.has(KoreanAudio.url(C.exAudio(t.ko)))||t.ko.includes('[')||t.ko.includes(']')||
+        !(pack.has(KoreanAudio.url(C.exAudio(t.ko)))||pending.includes(C.exAudio(t.ko)))||t.ko.includes('[')||t.ko.includes(']')||
         (t.key.startsWith('hx')&&!(t.start>=0&&t.end>t.start&&t.end<=t.ko.length)))bad.push(t.key);
     }
     const updated=C.mergeChecks(Object.fromEntries(all.map(x=>[x.key,1])),{hx26:-2,hx999999:-6});
     const value=n=>C.byCourse.get('n'+n).entry;
     return {
       bad:bad.slice(0,10),counts:[repeated.length,C.familyById.size,new Set(repeated.map(x=>x.ko)).size,
-        all.length,new Set(all.map(x=>x.key)).size,new Set(all.map(x=>x.ko)).size,pack.size,Object.keys(updated).length],
+        all.length,new Set(all.map(x=>x.key)).size,new Set(all.map(x=>x.ko)).size,pack.size+all.filter(t=>pending.includes(C.exAudio(t.ko))).length,Object.keys(updated).length],
       history:[updated.hx26,!!updated.hx999999],
       numbers:all.filter(t=>t.spoken).map(t=>[t.ko,t.spoken]),
       perGrade:C.cases.slice(1).map(a=>a.length),
@@ -32,13 +32,13 @@ test('every repeated graded headword has one distinct prompt per row and a playa
       pair:all.filter(x=>x.word.ko==='배'&&x.key.startsWith('hx')).map(t=>[t.grade,t.choices.length]),
       links:all.filter(x=>x.key.startsWith('hx')).every(x=>C.familyById.get(x.word.id).find(t=>x.key===t.key))
     };
-  });
+  },require('./unrecorded.json'));
   assert.deepEqual(result.bad,[]);
-  assert.deepEqual(result.counts,[1002,1002,441,1166,1166,1166,1166,1166]);
+  assert.deepEqual(result.counts,[1002,1002,441,1170,1170,1170,1170,1170]);
   assert.deepEqual(result.history,[-2,false]);
   assert.equal(result.numbers.length,4);
   assert.ok(result.numbers.every(([display,spoken])=>/\d/.test(display)&&!/[\d\[\]]/.test(spoken)));
-  assert.deepEqual(result.perGrade,[48,74,210,223,372,239]);
+  assert.deepEqual(result.perGrade,[48,74,214,223,372,239]);
   assert.equal(result.links,true);
   assert.deepEqual(result.pair,[[1,3],[1,3],[1,3],[2,4]]);
   assert.match(result.contexts[0],/蒸/);

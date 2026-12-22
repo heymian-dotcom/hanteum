@@ -1,5 +1,7 @@
 // Original daily reading and grammar questions for each lesson. See study-exercises.js.
 // Word references retain the source and licensing of the graded examples in SOURCES.md.
+// Exercises whose sentence is no longer the example on the card.
+window.STUDY_LINES = {"G4-05":"여행지에서 가족사진을 찍었어요."};
 window.STUDY_COMPANIONS = {
 "K1A-00":[null,null,"‘고’와 모음이 같은 글자는 무엇입니까?","노","나","누","고 和 노 都用元音 ㅗ。나 用 ㅏ，누 用 ㅜ。",["구","거","그","第一组固定声母 ㄱ，按 ㅏ、ㅗ、ㅜ 变换元音，与第二组的 누 对应的是 구。"]],
 "K1A-01":[null,null,"이 사람의 이름은 무엇입니까?","유진","유미","수진","저는 유진이에요 是自我介绍，下一句才问对方的姓名。",["이에요","예요","이예요","유진 以收音 ㄴ 结尾，名词后用 이에요。"]],

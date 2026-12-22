@@ -18,7 +18,7 @@ CORE, EXTRA, GRAM, TEXT = '分級詞彙', '拓展與補充', '分級語法', '�
 SKILLS, TOPICS, FUN, SOUNDS, CULTURE, CONTEXT = '能力目標', '主題表達', '交際功能', '發音聽辨', '文化任務', '語境閱讀'
 CASES = '語境辨義'
 NUM = {CORE: 10635, EXTRA: 7554, GRAM: 336, TEXT: 98, SKILLS: 120, TOPICS: 71, FUN: 52,
-       SOUNDS: 41, CULTURE: 111, CONTEXT: 244, CASES: 1166}
+       SOUNDS: 41, CULTURE: 111, CONTEXT: 244, CASES: 1170}
 KEYS = {'a': '常用補充', 'p': '固定詞組', 'i': '慣用語', 's': '諺語', 'r': '精讀詞句',
         'u': '課文補充', 'x': '例句拓展', 'b': '跟書學詞句'}
 STATES = ['未學', '練習中', '待重溫', '已掌握']

@@ -58,7 +58,7 @@
 .dy-week button[aria-current],.dy-week b{font-weight:690;color:var(--primary)}
 .dy-week button:hover .dy-day{box-shadow:0 0 0 3px var(--tint)}
 .dy-week p{color:var(--muted-foreground);font-size:13px;text-align:center;margin-top:15px}
-.dy-history{background:var(--card);color:var(--foreground);width:min(460px,94vw);max-height:85vh;padding:20px;line-height:1.7;font-size:14px;margin:auto}
+.dy-history{overscroll-behavior:contain;background:var(--card);color:var(--foreground);width:min(460px,94vw);max-height:85vh;padding:20px;line-height:1.7;font-size:14px;margin:auto}
 .dy-history::backdrop{background:#09221c70}
 .dy-history h2,.dy-title h2{font-size:20px;font-weight:700}
 .dy-history h3{font-size:15px;font-weight:650;margin-top:16px}

@@ -51,7 +51,7 @@ for(const engine of [chromium,...(process.env.HANTEUM_WEBKIT?[webkit]:[])]){
     await p.waitForSelector('.dy-tasks');
     await p.tap('#btn-settings');
     await waitText('文字教材可离线使用');
-    assert.equal(await p.evaluate(()=>Curriculum.cases.flat().length),1166);
+    assert.equal(await p.evaluate(()=>Curriculum.cases.flat().length),1170);
     assert.deepEqual(await p.evaluate(()=>Daily.today().grammar[0]),initial.answer);
     await p.tap('#btn-close-settings');
     await p.tap('[data-tab=grammar]');

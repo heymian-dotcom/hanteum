@@ -10,8 +10,15 @@ window.PastPapers = (() => {
       '44142 31142 32232 13131 34141 31123 34224 41413 32134 22424']
   };
   const store='hanteum_papers_v1';
-  let saved={}, selected='102nd';
+  let saved={}, drafts={}, selected='102nd';
   try{saved=JSON.parse(localStorage.getItem(store))||{}}catch{}
+  try{drafts=JSON.parse(localStorage.getItem(store+'_draft'))||{}}catch{}
+  // An unfinished sheet comes back as typed. A checked one shows its last saved answers.
+  const sheet=i=>drafts[selected]?.[i]??saved[selected]?.[i]??'';
+  function keep(values){
+    if(values)drafts[selected]=values;else delete drafts[selected];
+    try{localStorage.setItem(store+'_draft',JSON.stringify(drafts))}catch{}
+  }
   const part=['Listening','Reading','Writing'];
   const link=(url,t)=>`<a class="ac-link" target="_blank" rel="noopener noreferrer" href="${url}">${t} ↗</a>`;
   function render(){
@@ -25,8 +32,8 @@ window.PastPapers = (() => {
         ${link(pdf(i,'Test-Paper'),'试卷')}${i===0?link('https://files.topikguide.com/listening/'+n+'-TOPIK-II-Listening-Audio-File.mp3','音频')+link(pdf(i,'Transcript'),'原文'):''}
         ${link(pdf(i,'Answers'),'参考答案')}</div>`).join('')}
       <form id="past-score"><p class="ac-muted">听读每题 2 分。按题号顺序填 50 个选项数字（1–4），漏答填 0，可加空格。写作请对照答案自评或请老师批改。</p>
-        ${keys[selected].map((_,i)=>`<label>${i?'阅读':'听力'} 1–50 <textarea required rows="2" inputmode="numeric" name="sheet${i}" placeholder="每 5 题一组，如 13204 23114 …">${esc(saved[selected]?.[i]||'')}</textarea></label>`).join('')}
-        <div class="ac-flex"><label>写作分数 <input type="number" name="writing" min="0" max="100" placeholder="选填" value="${esc(saved[selected]?.[2]??'')}"></label><button class="ac-btn solid">核对并保存</button></div>
+        ${keys[selected].map((_,i)=>`<label>${i?'阅读':'听力'} 1–50 <textarea required rows="2" inputmode="numeric" name="sheet${i}" placeholder="每 5 题一组，如 13204 23114 …">${esc(sheet(i))}</textarea></label>`).join('')}
+        <div class="ac-flex"><label>写作分数 <input type="number" name="writing" min="0" max="100" placeholder="选填" value="${esc(sheet(2))}"></label><button class="ac-btn solid">核对并保存</button></div>
       </form><div aria-live="polite" id="past-out"></div>
       <p class="ac-muted">每届保留最近一次核分记录，仅存本机，与模拟题分开统计。</p></article>`;
   }
@@ -49,13 +56,13 @@ window.PastPapers = (() => {
       out.innerHTML=`<b>第 ${parseInt(selected)} 届 · 听力 ${points[0]}　阅读 ${points[1]}</b><p>${data[2]===''?'冲六级，写作至少需要 '+(230-sum)+' 分。'+(sum<130?'需先提升听读成绩。':''):'含写作合计 '+sum+' / 300，'+(sum>=230?'达到六级分数线。':'距六级还差 '+(230-sum)+' 分。')}</p>`+
         mistakes.map((m,i)=>`<p>${i?'阅读':'听力'}错漏（题号 → 正解）<br>${m.join('　')||'全部正确'}</p>`).join('');
       if(e){
-        saved[selected]=data;
+        saved[selected]=data;keep();
         try{localStorage.setItem(store,JSON.stringify(saved))}catch{showTinyNotice('无法保存真题记录。')}
       }
     }
     form.onsubmit=check;
-    form.oninput=()=>{out.textContent=''};
-    if(saved[selected])check();
+    form.oninput=()=>{out.textContent='';keep(Array.from(new FormData(form).values()))};
+    if(saved[selected]&&!drafts[selected])check();
   }
   return {render,attach};
 })();

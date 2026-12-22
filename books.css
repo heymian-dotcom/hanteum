@@ -317,7 +317,7 @@
 .bq-question{margin-bottom:17px}
 .bq-question h2{margin:10px 0 3px;line-height:1.4}
 .bq-question .bq-line{background:var(--background);border-radius:12px;padding:16px;margin:14px 0 8px;font-size:20px;line-height:1.85;overflow-wrap:anywhere}
-.bq-line mark{color:var(--primary);font-weight:700;border-bottom:2px solid var(--primary);background:var(--tint)}
+.bq-line mark{display:inline-block;max-width:100%;color:var(--primary);font-weight:700;border-bottom:2px solid var(--primary);background:var(--tint)}
 .bq-input{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted-foreground);margin-top:18px}
 #panel-books #bq-entry{padding-inline:12px;font-size:18px;color:var(--foreground);background:var(--background);min-height:48px;margin:5px 0 0}
 .bq-out{margin:12px 0;background:var(--tint);border-radius:12px;padding:14px;overflow-wrap:anywhere}

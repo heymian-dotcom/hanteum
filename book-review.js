@@ -27,8 +27,10 @@ window.BookReview=(()=>{
         seen.add(w.ko);
         items.push({lesson:u.id,words:[w,...distractors].map(x=>x.id),order:shuffle([0,1,2,3])});
       }else{
-        const opts=B.ids(u,part==='r'?'reading':'grammar');
-        items.push({id:choose(opts.filter(k=>B.answered(k)?.pick>0))||choose(opts),order:shuffle([0,1,2])});
+        const all=B.ids(u,part==='r'?'reading':'grammar'),left=all.filter(k=>!seen.has(k)),opts=left.length?left:all;
+        const id=choose(opts.filter(k=>B.answered(k)?.pick>0))||choose(opts);
+        seen.add(id);
+        items.push({id,order:shuffle([0,1,2])});
       }
     }
     return {items,index:0};
@@ -142,9 +144,11 @@ window.BookReview=(()=>{
     const t=fromRoute(current.id),role=current.role,k=b.dataset.bv;
     if(!t||!k)return false;
     let run=get(t,role);
+    // The page can still show a round that a reset or an import has replaced.
+    if(!run)return true;
     const item=run.items[run.index];
     if(k==='pick'&&item&&!hasAnswer(item)&&item.order.includes(+b.dataset.value))item.pick=+b.dataset.value;
-    else if(k==='next'&&item&&hasAnswer(item))run.index++;
+    else if(k==='next'&&item&&hasAnswer(item)){run.index++;window.holdTaps?.('[data-bv=pick],[data-bv=new],[data-bv=retry],[data-bk-open]')}
     else if(k==='new'&&!item)run=make(t,role);
     else if(k==='retry'&&!item&&run.items.some(q=>q.pick>0))run={previous:run.previous??score(run.items),index:0,
       items:run.items.filter(q=>q.pick>0).map(({pick,...q})=>({...q,order:shuffle(q.order)}))};

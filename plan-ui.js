@@ -66,7 +66,8 @@ window.PlanUI=(()=>{
   function extra(){
     const plan=current(),increase=Math.min(5,P.room(plan));
     if(increase<1)return;
-    state.stats.extraNewToday=(state.stats.extraNewToday||0)+increase;
+    // New words learned in other decks count toward today, so the extra ones start from there.
+    state.stats.extraNewToday=Math.max(state.stats.extraNewToday||0,(state.stats.todayNewCount||0)-(state.settings.dailyNew||10))+increase;
     Daily.noteWords();saveState();use('daily_srs');
     showTinyNotice('今日再加 '+increase+' 个'+(P.strict(plan)?'本课':'')+'新词');
   }
@@ -177,8 +178,10 @@ window.PlanUI=(()=>{
   }
   function enter(){
     const mode=select().value;
-    if(!studyQueue.length&&['daily_srs','due'].includes(mode)&&P.due().length)buildStudyQueue();
-    else render();
+    // Words may have been added, starred or filtered on another tab.
+    if(['starred','custom','filtered'].includes(mode)||!studyQueue.length&&['daily_srs','due'].includes(mode)&&P.due().length)
+      buildStudyQueue(false,{preserveCurrent:true,keepOrder:true});
+    else renderFlashcard();
   }
   function settings(){
     const d=current(),u=B.units.get(d.book);

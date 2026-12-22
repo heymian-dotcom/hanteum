@@ -229,7 +229,7 @@ window.CourseUI=(()=>{
     </section>`;
   }
   function extensions(){
-    const help=['补充 2003 年学习用词表中尚未覆盖的词项。','把词放进惯常组合里，记搭配和语境。','先从对话推断含义，再检查实际用法。','在阅读中辨认寓意，留意使用场合。','补充阅读里遇到的词组、专业用语和特殊词义。每张都有双语例句。','从阅读题、听力稿、语法和主题练习选出的补充用词。','从例句中重复出现的词语继续拓展。含口语、书面语及文化用词。'];
+    const help=['补充 2003 年学习用词表中尚未覆盖的词项。','把词放进惯常组合里，记搭配和语境。','先从对话推断含义，再检查实际用法。','在阅读中辨认寓意，留意使用场合。','补充阅读里遇到的词组、专业用语和特殊词义。每张都有双语例句。','从阅读题、听力稿、语法和主题练习选出的补充用词。','从例句中重复出现的词语继续拓展。含口语、书面语及文化用词。','世宗、延世等教材课文用到的词和表达，每张都有双语例句。'];
     const st=C.stats(C.decks.get('extra'));
     return `<div class="cr-intro"><div class="ac-spread"><h2>拓展词库 · ${num(st.total)} 项</h2>
       <button type="button" class="ac-link" data-cr-browse="extra">浏览全部 ${next()}</button></div>
@@ -352,7 +352,7 @@ window.CourseUI=(()=>{
       <h3>1–6 级课程</h3>
       <p>已学 ${num(known.seen)} / 10,635 个分级词项。原表同形异义、不同词性及词缀分别计项，整理后有 10,074 种不同写法。语法原表共 336 项，每项配两道练习。另有 98 个教材讲解单元，部分用法重叠。</p>
       ${syllabus()}
-      <p>语境辨义覆盖 441 组相同写法的词目，共 1,002 个词项，另有 82 组用法对比，共 1,166 题。听例句时留意搭配和语法。题目沿用已有词卡，不额外计入词汇量。</p>
+      <p>语境辨义覆盖 441 组相同写法的词目，共 1,002 个词项，另有 84 组用法对比，共 1,170 题。听例句时留意搭配和语法。题目沿用已有词卡，不额外计入词汇量。</p>
       <p>分级依据为国立国语院 2017 年《国际通用韩国语标准教育课程应用研究》第 4 阶段的修订附表。原报告第 80–81 页说明词汇目录可按学习需要调整。考试机构没有在等级标准中规定背完多少词就能获六级。</p>
       ${link(official+'reportData/reportDataView.do?mn_id=207&report_seq=932','国立国语院 · 研究报告与分级附表')}
       <p>听说读写 120 项自评依据文化体育观光部 2020-54 号《韩国语标准教育课程》表 3–6。韩文列出原文，中文为学习提示。语境练习按 2017 年研究表 81 的 144 项体裁与情境和表 89 的 100 项文化知识选题。主题练习参考表 13，文化体验与比较参考表 90、91。配套任务、解说、练习和抽测由本站编写，并非历届真题。</p>
@@ -454,14 +454,17 @@ window.CourseUI=(()=>{
       if(!q){results[0].push(r);continue}
       const word=C.normalize(r[1]);
       if(word.includes(q)||roots.includes(r[1]))results[word===q||roots.includes(r[1])?0:word.startsWith(q)?1:2].push(r);
-      else if((r[4]&&(C.normalize(r[4]).includes(q)||foldChinese(r[4]).includes(zh)))||r[6].some(s=>s.includes(zh)||s.includes(q)))results[3].push(r);
+      else if((r[4]&&(C.normalize(r[4]).includes(q)||foldChinese(r[4]).includes(zh)))||r[6].some(s=>s.includes(zh)||s.includes(q)))
+        results[r[6].some(s=>s.split(/[，、；,;]/).some(x=>foldChinese(x.trim())===zh))?0:3].push(r);
     }
     openRows=results.flat();
     renderRefs();
   }
   function refAction(id,i){
     const card=C.byDict.get(id), sense=senses(id)[i];
-    const matches=card&&(!sense||card.zh===sense[0]||card.entry?.[7]===sense[0]||(!i&&card.exKo===sense[2]));
+    // The card keeps the dictionary's Korean definition, while its Chinese is often corrected.
+    const taught=card?senses(id).findIndex(s=>s[1]===card.koDef):-1;
+    const matches=card&&(!sense||(taught>=0?taught===i:card.zh===sense[0]||card.entry?.[7]===sense[0]||(!i&&card.exKo===sense[2])));
     const w=matches?card:userWords.get(lexKey(id,i));
     if(w)return `<button type="button" class="ac-btn" data-cr-detail="${esc(w.id)}">${w.isCustom?'已收入':C.label(w)} · 看卡片</button>`;
     return `<button type="button" class="ac-btn" data-cr-save="${id}" data-cr-sense="${i}">＋ 加入生词</button>`;
@@ -510,13 +513,23 @@ window.CourseUI=(()=>{
     let debounce;
     function update(){query=field.value.trim();pos=selector.value;band=$('cr-band').value;shown=16;findRefs()}
     field.oninput=e=>{clearTimeout(debounce);if(!e.isComposing)debounce=setTimeout(()=>{if(field.isConnected)update()},100)};
-    field.oncompositionend=update;
+    field.addEventListener('compositionend',update);
     selector.onchange=update;$('cr-band').onchange=update;
     await Promise.all([loadDict(),loadSenses()]);
     if(!window.NIKL_REF||!field.isConnected)return;
     for(const p of new Set(NIKL_REF.map(r=>r[2])))selector.add(new Option(C.posZH(p),p));
     selector.value=pos;
     findRefs();
+  }
+  let parts;
+  // The dictionary's part of speech for each headword, or nothing when it cannot be loaded.
+  async function wordParts(){
+    await loadDict();
+    if(!parts&&window.NIKL_REF){
+      parts=new Map();
+      for(const r of NIKL_REF)parts.set(r[1],(parts.get(r[1])||new Set()).add(C.posId(r[2])));
+    }
+    return parts||new Map();
   }
   function saveRef(id,i=0){
     const ref=openRows.find(r=>refId(r)===id);
@@ -530,7 +543,7 @@ window.CourseUI=(()=>{
     const entry=['ref'+key,0,ko,'',part,senses(id).length?example||definition:'',ref[0],zh,pron,root,topic,'','',example,2,definition,[],[],[],meanings.filter(m=>m!==zh)];
     state.customWords.unshift(C.settle({id:'dict_'+key,homonym:senses(id).length>1,sense:i,ko,pron:pron?'['+pron+']':'',pos,zh,ja:'',en:'',origin:hanja?'hanja':'other',
       hanja,stage:0,rule:'',trapRegular:false,exKo:example,exHighlight:ko,exZh,exJa:'',bridge:'',
-      collocations:[],ref:id,entry,isCustom:true}));
+      collocations:[],ref:id,entry,isCustom:true,addedAt:Date.now()}));
     saveState();updateHeaderStats();findRefs();
     if($('study-deck-select').value==='custom')buildStudyQueue(false,{preserveCurrent:true});
     showTinyNotice('已收入自建词包 · '+ko);
@@ -795,5 +808,5 @@ window.CourseUI=(()=>{
     });
   }
   function refresh(){if(activeTab==='course'&&page!=='dictionary')open()}
-  return {open,refresh,init,home,searchWords,dictionaryDetails,usage,choices,findRefs};
+  return {open,refresh,init,home,searchWords,dictionaryDetails,usage,choices,findRefs,wordParts};
 })();

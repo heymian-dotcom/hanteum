@@ -255,7 +255,7 @@ window.DailyUI=(()=>{
   function interact(s,e){
     const b=e.target.closest('button');
     if(!b||b.disabled||activeTab!==s)return;
-    if(b.dataset.scope){open(s,b.dataset.scope);window.scrollTo(0,0);return}
+    if(b.dataset.scope){KoreanAudio.stop();open(s,b.dataset.scope);window.scrollTo(0,0);return}
     if(!lessonRoot(s).contains(b)||checkDate())return;
     const v=view[s], real=Daily.lessons(state.daily[v.date],s)[v.index], t=v.retry||real;
     if(b.hasAttribute('data-settings')){$('btn-settings').click();return}
@@ -288,6 +288,7 @@ window.DailyUI=(()=>{
     }else return;
     draw(s);
     if(t.graded){
+      window.holdTaps?.('.dy-footer button, [data-dy-go], [data-lesson]');
       if(v.retry&&Books.exercise(t.id))Books.recordDaily(t,Daily.questions(s,t)[0]);
       const result=lessonRoot(s).querySelector('.dy-feedback');
       const footer=lessonRoot(s).querySelector('.dy-footer');
@@ -307,6 +308,7 @@ window.DailyUI=(()=>{
     rolloverDailyStatsIfNeeded(state);
     Daily.today();
     if(view[activeTab]&&!view[activeTab].library)open(activeTab);
+    if(activeTab==='books')BookUI.refresh();
     buildStudyQueue(false);
     updateHeaderStats();
     arm();

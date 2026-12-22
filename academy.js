@@ -51,8 +51,7 @@ window.Academy = (() => {
       extra.textContent='综合加练 · 中长篇';
     }
     $('panel-home').addEventListener('click', click);
-    $('btn-settings').addEventListener('click', voices);
-    $('btn-goal-chip').addEventListener('click', voices);
+    document.addEventListener('hanteum:settings', voices);
     window.speechSynthesis?.addEventListener?.('voiceschanged', voices);
     document.querySelector('header').addEventListener('click',e=>{if(e.target.closest('#app-title,#brand-mark')) switchTab('home')});
   }
