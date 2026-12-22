@@ -117,3 +117,18 @@ test('turning sync off during a sync holds, and a reset does not come back from 
   });
   assert.deepEqual(reset,[0,false,true]);
 });
+
+test('two open windows keep each other\'s answers',async t=>{
+  const p=await setup(t);
+  const [q]=await Promise.all([p.waitForEvent('popup'),p.evaluate(()=>{window.open(location.href)})]);
+  await q.waitForSelector('.dy-tasks');
+  const ids=await p.evaluate(()=>BUILTIN_VOCAB.slice(0,8).map(w=>w.id));
+  await q.evaluate(ids=>{for(const id of ids.slice(0,4))recordRating(id,3)},ids);
+  await p.waitForFunction(id=>state.progress[id]?.status==='known',ids[3]);
+  await p.clock.setFixedTime(new Date('2026-12-21T09:05:00+08:00'));
+  await p.evaluate(ids=>{recordRating(ids[4],1);toggleStar(ids[0]);state.customWords.unshift({id:'custom_9',ko:'새말',zh:'新词',pos:'noun',rule:'noun',isCustom:true,addedAt:Date.now()});saveState()},ids);
+  await q.waitForFunction(()=>state.customWords.length===1);
+  await q.evaluate(ids=>recordRating(ids[5],2),ids);
+  const kept=await q.evaluate(ids=>{const s=JSON.parse(localStorage.getItem(STORAGE_KEY));return [ids.map(id=>s.progress[id]?.status||''),s.progress[ids[0]].starred,s.customWords.length]},ids);
+  assert.deepEqual(kept,[['known','known','known','known','learning','learning','',''],true,1]);
+});

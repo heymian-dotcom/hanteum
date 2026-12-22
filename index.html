@@ -5059,6 +5059,37 @@ function stateSyncDigest(st) {
   });
 }
 
+// Redraws what the learner is looking at after answers from elsewhere came in.
+function showMerged(source) {
+  updateHeaderStats();
+  if (studyQueue.length === 0) {
+    buildStudyQueue(false);
+  } else if (source === 'boot' && !studySessionTouched && studyIndex === 0 && !cardRevealed && !cardHintLevel && !cardConjExpanded) {
+    buildStudyQueue(false);
+  } else if (source !== 'push') {
+    buildStudyQueue(false, { preserveCurrent: true });
+  }
+  if (activeTab === 'grammar') renderGrammarList();
+  if (activeTab === 'reading') renderReadingTab();
+  if (activeTab === 'vocab') renderVocabList(false);
+  if (activeTab === 'books') BookUI.refresh();
+}
+
+// The app is open twice and the other window saved. Its answers are taken in here,
+// so that the next save from this window does not undo them.
+window.addEventListener('storage', e => {
+  if (e.key !== STORAGE_KEY || !e.newValue || lockedRecord) return;
+  try {
+    const other = JSON.parse(e.newValue);
+    if (other.progressFormat === 'tuples1') { other.progress = restoreWordProgress(other.progress); delete other.progressFormat; }
+    const before = stateSyncDigest(state), merged = mergeStates(state, other);
+    if (stateSyncDigest(merged) === before) return;
+    state = merged;
+    savedSettings = null;
+    showMerged('window');
+  } catch {}
+});
+
 async function syncWithCloud({ silent = false, source = 'manual' } = {}) {
   if (lockedRecord) return false;
   const cfg = loadCloudCfg();
@@ -5088,18 +5119,7 @@ async function syncWithCloud({ silent = false, source = 'manual' } = {}) {
         state = merged;
         savedSettings = null;
         saveState(true);
-        updateHeaderStats();
-        if (studyQueue.length === 0) {
-          buildStudyQueue(false);
-        } else if (source === 'boot' && !studySessionTouched && studyIndex === 0 && !cardRevealed && !cardHintLevel && !cardConjExpanded) {
-          buildStudyQueue(false);
-        } else if (source !== 'push') {
-          buildStudyQueue(false, { preserveCurrent: true });
-        }
-        if (activeTab === 'grammar') renderGrammarList();
-        if (activeTab === 'reading') renderReadingTab();
-        if (activeTab === 'vocab') renderVocabList(false);
-        if (activeTab === 'books') BookUI.refresh();
+        showMerged(source);
       }
     }
     // Sync may have been turned off or pointed elsewhere while the download was running.
