@@ -15,11 +15,44 @@ window.Curriculum=(()=>{
   const labels={n:'全部分级词',a:'常用补充',p:'固定词组',i:'惯用语',s:'谚语',r:'精读词句',u:'课文补充',x:'例句拓展',b:'跟书学词句',extra:'全部拓展',legacy:'原版四语卡'};
   for(let n=1;n<=6;n++)labels['n'+n]=n+' 级词汇';
   const posZH=s=>String(s||'').replace(/\s/g,'').split(/[/∙‧·.・]/).map(t=>groups[t]||t).join(' / ');
-  const posId=s=>({동사:'verb',형용사:'adj',명사:'noun',부사:'adv',관용구:'idiom',속담:'proverb',구:'phrase',접사:'affix'}[s]||'other');
+  const posIds={동사:'verb',보조동사:'verb',형용사:'adj',보조형용사:'adj',명사:'noun',고유명사:'noun',부사:'adv',관용구:'idiom',속담:'proverb',구:'phrase',접사:'affix'};
+  const posId=(s,key)=>{
+    const part=String(s||'').replace(/\s/g,'');
+    if(/^(?:동사\/형용사|형용사\/동사)$/.test(part))return INFLECT.verbs.has(key)?'verb':'adj';
+    return posIds[part]||(part.startsWith('명사/')?'noun':'other');
+  };
   const posLabel=w=>w.entry&&!w.legacy?posZH(w.entry[4]):({noun:'名词',adj:'形容词',verb:'动词',adv:'副词'}[w.pos]||w.pos);
   const audio=w=>w.entry?.[20]||w.ko;
   const exAudio=s=>(s||'').replaceAll(' / ',' ');
-  const canInflect=w=>(w.pos==='verb'||w.pos==='adj')&&(!w.entry||w.legacy);
+  const limited=w=>w.legacy?null:INFLECT.limited[w.entry?.[6]]||null;
+  const canInflect=w=>(w.pos==='verb'||w.pos==='adj')&&!limited(w);
+  const adjectivePhrase=new Set(Object.entries(INFLECT.adjectives).flatMap(([k,s])=>s.split(' ').map(n=>k+n)));
+  // Homographs follow the reviewed dictionary entry, everything else its spelling.
+  function settle(w){
+    if(w.entry)w.pos=posId(w.entry[4],w.entry[0]);
+    const inflects=canInflect(w);
+    w.rule=inflects?INFLECT.rules[w.entry?.[6]]||detectRule(w.ko):limited(w)?'limited':w.pos;
+    w.trapRegular=inflects&&w.rule==='regular'&&['ㅂ','ㄷ','ㅅ','ㅎ'].includes(decompose(w.ko.at(-2))?.jong);
+    return w;
+  }
+  // Words saved from the dictionary before inflection was available carry the rule 'verified'.
+  const settleSaved=words=>{for(const w of words)if(w?.rule==='verified'&&w.entry)settle(w);return words};
+  // The word that changes shape on this card: itself, the last word of a phrase, or ~적 + 이다.
+  function inflection(w){
+    if(canInflect(w))return w;
+    if(!w.entry||w.legacy)return null;
+    const key=w.entry[0],part=w.entry[4];
+    if(/관형사.명사$/.test(part)&&w.ko.endsWith('적'))return {ko:w.ko+'이다',pos:'adj',rule:'copula',noun:w.ko};
+    // -되다, -하다 and 어떡하다 inflect like the verbs they contain.
+    if((part==='접사'||part==='줄어든말')&&/[되하]다$/.test(w.ko)){
+      const ko=w.ko.replace(/^-/,'');
+      return {ko,pos:'verb',rule:detectRule(ko),phrase:w.ko};
+    }
+    if(!/^(?:구|관용구|표현)$/.test(part)||!w.ko.endsWith('다')||INFLECT.fixed.has(key))return null;
+    const ko=w.ko.replace(/\[.*?\]|\(.*?\)/g,'').trim().split(/\s+/).at(-1);
+    const pos=INFLECT.copula.has(key)||adjectivePhrase.has(key)?'adj':'verb';
+    return {ko,pos,rule:INFLECT.copula.has(key)?'copula':INFLECT.regular.has(key)?'regular':detectRule(ko),phrase:w.ko};
+  }
   const label=w=>w.isCustom?'自建词包':w.grade?w.grade+' 级词汇':banks[w.group]||'教材补充';
   const keyOf=w=>w.grade?'n'+w.grade:w.group||(w.legacy?'legacy':'custom');
   const rowName=r=>r[3]||r[2];
@@ -93,21 +126,31 @@ window.Curriculum=(()=>{
     }
     return merged;
   }
+  // Chinese for the example and the Korean definition live in course-examples.js.
+  const translated=new Map();
+  function addExample(r){
+    const [zh,definition]=window.COURSE_EXAMPLES?.[r[0]]||[];
+    if(zh&&!r[24])r[24]=zh;
+    if(r[24])translated.set(r[13],r[24]);
+    return definition||'';
+  }
+  const translation=ko=>translated.get(ko)||'';
   function addWords(vocab){
     const legacy=new Map(vocab.map(w=>[w.id,w]));
     for(const w of vocab)w.legacy=true;
     const rows=Array.from({length:7},()=>[]);
     for(const r of NIKL_ROWS.concat(window.BOOK_WORDS||[])){
       const [key,grade,ko,,part,,,,pron,root]=r;
+      const koDef=addExample(r);
       const prev=legacy.get(r[21]);
       const origin=/^[\u3400-\u9fff]+$/.test(root)?'hanja':/[a-zA-Z]/.test(root)?'loan':root?'mixed':r[6]&&['n','a'].includes(key[0])?'native':'other';
       const w=prev||{
-        id:'nikl_'+key, ko, pos:posId(part), pron:pron?'['+pron+']':'',
-        origin,hanja:origin==='hanja'?root:'',stage:0,rule:'verified',trapRegular:false,
+        id:'nikl_'+key, ko, pos:posId(part,key), pron:pron?'['+pron+']':'',
+        origin,hanja:origin==='hanja'?root:'',stage:0,rule:'',trapRegular:false,
         zh:r[7],ja:r[11],en:r[12],bridge:'',exKo:r[13],exZh:r[24]||'',exJa:'',exHighlight:ko,collocations:r[16]||[]
       };
-      Object.assign(w,{entry:r,grade,group:key[0],priority:priority(r)});
-      if(!prev)rows[grade].push(w);
+      Object.assign(w,{entry:r,grade,group:key[0],priority:priority(r),koDef});
+      if(!prev)rows[grade].push(settle(w));
     }
     for(const w of vocab)identify(w);
     for(const key of gradePriority){
@@ -230,6 +273,53 @@ window.Curriculum=(()=>{
     const r=w.entry;
     return r[5]||r[16]?.[0]||r[9]||r[13];
   }
+  // Find the form a sentence uses. The prepared index of dictionary examples decides first,
+  // otherwise a token has to be one of the generated forms or a stem followed by a real ending.
+  const afterStem=/^(?:고|이$|지|게|기|는|네|자|던|도록|거나|거든|거늘|겠|든|답|습니|다가|다면|다고|다는|다니|다$|느|냐|구나|군|나요|나$|더|곤|며|면|니|려|러|시|신|세|십|셨|실)/;
+  const afterVowel=/^(?:$|서|도|요|야|라|지|주|준|줄|보|본|볼|봐|봤|버|있|놓|두|가|간|갈|갔|오|온|올|왔|내|낸|냈|드|대|달|다|진|질|졌|져|줬|줘|선|썼)/;
+  const parts=new WeakMap();
+  function formParts(f){
+    if(!parts.has(f))parts.set(f,(()=>{
+      const x=conjugate(f.ko,f.pos,f.rule);
+      if(!x)return null;
+      const base=x.nikka.replace(/니까$/,''),past=x.past.replace(/어요$/,'');
+      // Written Korean keeps the long forms: 통제되었다, 복원하여.
+      const long=decompose(x.stem.at(-1)).jong?'':x.stem.endsWith('하')?'여':'어';
+      return {stem:x.stem,past,open:x.aeoStem,base,long:long&&x.stem+long,longPast:long&&x.stem+(long==='여'?'였':'었'),
+        exact:[x.present,x.modPresent,x.modPast,x.modFuture,f.ko].filter(Boolean),formal:x.formal.slice(0,-1)};
+    })());
+    return parts.get(f);
+  }
+  function formOf(token,f){
+    const c=formParts(f);
+    if(!c)return false;
+    if(token.startsWith(c.past)||c.exact.some(x=>x===token||x.length>1&&token.startsWith(x))||token.startsWith(c.formal))return true;
+    if(c.long&&token.startsWith(c.longPast))return true;
+    const rest=(p,re)=>token.startsWith(p)&&re.test(token.slice(p.length));
+    return rest(c.stem,afterStem)||rest(c.open,afterVowel)||(c.long&&rest(c.long,afterVowel))||rest(c.base,/^(?:니|면|며|므로|려|러|시|신|세|십|셨|실|나$|나요)/);
+  }
+  function findForm(text,w){
+    const plain=text.indexOf(w.ko),f=inflection(w);
+    if(!f||f.noun)return plain<0?null:[plain,plain+w.ko.length];
+    const tokens=[...text.matchAll(/[가-힣]+/g)].map(m=>[m[0],m.index]);
+    const words=f.phrase?f.phrase.replace(/\[.*?\]|\(.*?\)/g,'').trim().split(/\s+/).slice(0,-1).reverse():[];
+    const follows=(i,n)=>{const prev=tokens[i-1-n]?.[0];return !!prev&&(prev.startsWith(words[n])||words[n].startsWith(prev))};
+    const tests=[
+      ...(words.length?[([t],i)=>follows(i,0)&&(Contexts.roots(t).includes(f.ko)||formOf(t,f))]:[]),
+      ([t])=>Contexts.roots(t).includes(f.ko),
+      ([t])=>formOf(t,f)&&!(t!==f.ko&&bySpell.has(t))
+    ];
+    for(const test of tests){
+      const i=tokens.findIndex(test);
+      if(i<0)continue;
+      // Take in the words before it as long as they are those of the phrase.
+      let n=0;
+      while(n<words.length&&follows(i,n))n++;
+      return [tokens[i-n][1],tokens[i][1]+tokens[i][0].length];
+    }
+    return null;
+  }
+  const definition=w=>w.koDef||(/[가-힣]/.test(w.entry?.[15])?w.entry[15]:'');
   function dictionary(w){
     const no=w.entry?.[6];
     return Number.isSafeInteger(no)&&no>0?'https://krdict.korean.go.kr/chn/dicSearch/SearchView?ParaWordNo='+no:KoreanAudio.dictionaryUrl(w.ko);
@@ -248,5 +338,5 @@ window.Curriculum=(()=>{
   }
   return {mount,cases,familyById,stages,gradeOf,posId,banks,labels,topics,posLabel,posZH,stageMap,decks,byGrade,bySpell,byId,byDict,byCourse,
     grammarById,gradeGrammar,rank,spelling,normalize,stats,isFresh,isSolid,newWords,belongs,keyOf,label,rowName,
-    canInflect,audio,exAudio,cue,dictionary,mergeChecks};
+    canInflect,limited,inflection,settle,settleSaved,findForm,translation,definition,audio,exAudio,cue,dictionary,mergeChecks};
 })();

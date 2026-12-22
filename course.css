@@ -14,7 +14,14 @@
 .cr-evidence dt{min-width:3.5em;font-size:12px;color:var(--muted-foreground)}
 .cr-evidence dd{margin:0;min-width:0}
 .cr-example p[lang=ko],.cr-model p[lang=ko]{font-size:17px;font-weight:500;line-height:1.75;margin:9px 0 2px}
-.cr-example+.cr-example,.cr-evidence+.cr-example{margin-top:12px}
+.cr-example+.cr-example,.cr-evidence+.cr-example,.cr-example+.cr-evidence{margin-top:12px}
+.cr-example .cr-zh{color:var(--foreground);margin:0 0 6px}
+.cr-example .cr-form{padding-top:8px;margin-top:8px;border-top:1px solid var(--card-border)}
+.cr-form b{color:var(--foreground)}
+.cr-def{display:grid;grid-template-columns:4.6em 1fr auto;align-items:baseline;gap:10px}
+.cr-def+.cr-def{margin-top:6px;padding-top:6px;border-top:1px solid var(--card-border)}
+.cr-def>span{font-size:12px;color:var(--muted-foreground)}
+.cr-def button{min-width:30px;min-height:30px;font-size:12px;color:var(--muted-foreground)}
 .cr-evidence .cr-example{padding:8px 0 0;border:0}
 .cr-evidence .ac-link,.cr-play{min-height:30px}
 .cr-play span{font-size:10px}

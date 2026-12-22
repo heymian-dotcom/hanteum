@@ -19,7 +19,7 @@ test('graded reference totals, independent homonyms, links, coverage and audio',
     for(const r of NIKL_ROWS.concat(BOOK_WORDS)){
       const w=C.byCourse.get(r[0]);
       if(!w||C.byId.get(w.id)!==w||!r[7]||!r[13]||!/[가-힣]/.test(r[13])||!/[㐀-鿿]/.test(r[7]))failures.push(['required',r[0]]);
-      if(!w.legacy&&C.canInflect(w))failures.push(['verified',w.id]);
+      if(!w.legacy&&['verb','adj'].includes(w.pos)&&!C.limited(w)&&(!C.canInflect(w)||!RULE_META[w.rule]))failures.push(['inflection',w.id]);
       if(!KoreanAudio.url(C.audio(w))||!KoreanAudio.url(C.exAudio(r[13])))failures.push(['audio',w.id]);
     }
     for(const [i,row] of NIKL_GRAMMAR.entries()){

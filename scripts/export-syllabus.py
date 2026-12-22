@@ -37,16 +37,20 @@ snapshot = r"""
 const fs=require('node:fs'),vm=require('node:vm');
 const c=vm.createContext({TextEncoder}); c.window=c;
 const read=f=>fs.readFileSync(f,'utf8');
-for(const name of ['voice','advanced','reading-plus','course-lexicon','course-grammar','book-words','curriculum']){
+for(const name of ['voice','advanced','reading-plus','course-lexicon','course-examples','course-inflect','course-grammar','book-words','curriculum']){
   vm.runInContext(read(name+'.js'),c);
 }
 const s=read('index.html');
 const [w,g,q]=vm.runInContext(s.slice(s.indexOf('const BASE ='),s.indexOf('const IRREGULAR_GUIDES ='))
   +';[BUILTIN_VOCAB,GRAMMAR_BANK,GRAMMAR_CLOZE]',c);
 if(w.length===1000)c.Curriculum.mount(w,g,q);
-console.log(JSON.stringify([w.filter(x=>x.legacy&&!x.entry),g.filter(x=>!x.source),Object.fromEntries(w.map(x=>[x.id,x.ko]))]));
+console.log(JSON.stringify([w.filter(x=>x.legacy&&!x.entry),g.filter(x=>!x.source),Object.fromEntries(w.map(x=>[x.id,x.ko])),
+  Object.fromEntries(w.map(x=>{
+    const f=c.Curriculum.inflection(x),k=f&&vm.runInContext('conjugate',c)(f.ko,f.pos,f.rule);
+    return [x.entry?.[0]||x.id,[x.entry?.[24]||x.exZh||'',c.Curriculum.definition(x),k?[k.present,k.past,k.modPresent].join(' · '):'']];
+  }))]));
 """
-legacy, old_g, labels = json.loads(subprocess.check_output(['node', '-e', snapshot], cwd=ROOT))
+legacy, old_g, labels, study = json.loads(subprocess.check_output(['node', '-e', snapshot], cwd=ROOT))
 words = read_array('course-lexicon', 'NIKL_ROWS') + read_array('book-words', 'BOOK_WORDS')
 units = read_array('course-grammar', 'NIKL_GRAMMAR')
 tasks = read_array('course-skills', 'NIKL_SKILLS')
@@ -149,19 +153,21 @@ def table(name, description, fields, rows, color=TEAL, fixed=3):
 
 def vrow(raw):
     r = raw + [''] * (25-len(raw))
-    return [r[1] or KEYS[r[0][0]], r[2], r[7], r[4], r[8], r[3] or r[2], r[5],
-            ' · '.join(r[16] or []), r[13], r[0], r[6] or '']
+    zh, definition, forms = study[r[0]]
+    return [r[1] or KEYS[r[0][0]], r[2], r[7], definition, r[4], r[8], forms, r[3] or r[2], r[5],
+            ' · '.join(r[16] or []), r[13], zh, r[0], r[6] or '']
 
 
 def original(w):
     pos = {'noun': '명사', 'verb': '동사', 'adj': '형용사', 'adv': '부사'}
-    return ['原版補充', w['ko'], w['zh'], pos.get(w['pos'], w['pos']), w['pron'].strip('[]'),
-            w['ko'], '', ' · '.join(w.get('collocations', [])), w['exKo'], w['id'], '']
+    zh, definition, forms = study[w['id']]
+    return ['原版補充', w['ko'], w['zh'], definition, pos.get(w['pos'], w['pos']), w['pron'].strip('[]'),
+            forms, w['ko'], '', ' · '.join(w.get('collocations', [])), w['exKo'], zh, w['id'], '']
 
 
-vfields = [('韓文', 32, 'b'), ('中文釋義', 34, 't'), ('詞類', 17, 'c'), ('標音', 30, 'k'),
-           ('原詞目', 33, 'k'), ('辨義提示', 39, 'k'), ('常見搭配', 55, 'k'),
-           ('韓文例句或用例', 81, 'k'), ('編號', 14, 'c'), ('詞典編號', 16, 'c')]
+vfields = [('韓文', 32, 'b'), ('中文釋義', 34, 't'), ('韓文釋義', 48, 'k'), ('詞類', 17, 'c'), ('標音', 30, 'k'),
+           ('現在 · 過去 · 定語', 40, 'k'), ('原詞目', 33, 'k'), ('辨義提示', 39, 'k'), ('常見搭配', 55, 'k'),
+           ('韓文例句或用例', 81, 'k'), ('例句中譯', 60, 't'), ('編號', 14, 'c'), ('詞典編號', 16, 'c')]
 table(CORE, '國立國語院修訂附表。原詞目後的數字用於區分同形詞。級別是教學分級，詞項編號 n 對應原表行號。',
       [('級別', 12, 'c'), *vfields], [vrow(r) for r in words if r[1]])
 table(EXTRA, '按來源篩選。包含 6,853 項原有拓展、584 張跟書學詞卡及 117 張原版補充卡。空白表示未收錄該欄資料。',
@@ -220,7 +226,7 @@ for family in read_array('course-contrasts', 'COURSE_CONTRASTS'):
         others = ' ／ '.join(a[1] for a in family if a[0] != number and words[a[0]-1][1] <= grade)
         contrast.append([grade, row[2], ko, '同形詞', answer, zh, others, row[0], row[1]])
 for r in words:
-    if len(r) > 25 and r[25][0]:
+    if len(r) > 25 and r[25] and r[25][0]:
         other, sample, translation = r[25]
         contrast.append([r[1], r[2], r[13], '比較用法', r[7], r[24], other, r[0], r[1]])
         contrast.append([r[1], r[2], sample, '比較用法', other, translation, r[7], r[0], r[1]])
@@ -275,7 +281,7 @@ ws.set_row(12, 26)
 ws.merge_range('A13:B13', '學習清單', head)
 ws.write_row('C13', ['總項數', '已掌握'], head)
 ws.merge_range('E13:G13', '涵蓋範圍', head)
-notes = ['分級詞彙原序，含標音、用例及搭配', '7,437 項拓展及 117 張原教材卡',
+notes = ['分級詞彙原序，含變形、例句及中譯', '7,437 項拓展及 117 張原教材卡',
          '保留原表次序，每項配兩個例句', '保留舊版課程單元，與分級表有交叉',
          '聽、說、讀、寫各 30 個學習目標', '每組含六個可用詞語與參考答案',
          '說明、建議、表態、情緒及禮儀', '從音節、音變到語調與口語聽辨',

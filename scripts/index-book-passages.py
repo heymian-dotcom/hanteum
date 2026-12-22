@@ -12,7 +12,7 @@ root = Path(__file__).resolve().parents[1]
 snapshot = """
 const fs=require('node:fs'),vm=require('node:vm');
 const c=vm.createContext({TextEncoder});c.window=c;
-for(const name of ['voice','advanced','reading-plus','course-lexicon','course-grammar','book-words','book-lessons','curriculum']){
+for(const name of ['voice','advanced','reading-plus','course-lexicon','course-grammar','book-words','book-lessons','course-inflect','curriculum']){
   vm.runInContext(fs.readFileSync(name+'.js','utf8'),c);
 }
 const s=fs.readFileSync('index.html','utf8');

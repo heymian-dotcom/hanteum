@@ -73,12 +73,14 @@ window.CourseUI=(()=>{
   function dictionaryDetails(w,compact=false){
     const r=w.entry;
     if(!r)return '';
+    // Empty columns are '' in a few rows and missing in most.
+    const join=(xs,mark=' · ')=>xs?xs.join(mark):'';
     const details=[
       summary('本义',compact&&r[7]!==w.zh?r[7]:''),
-      summary('释义',r[15]!==r[7]?r[15]:''),
+      summary('释义',r[15]!==r[7]&&!/[가-힣]/.test(r[15])?r[15]:''),
       summary('原语',r[9]&&r[9]!==w.hanja?r[9]:''),
-      summary('活用',r[17]?.join(' · ')),summary('搭配',r[16]?.join(' · ')),
-      summary('相关',r[18]?.join(' · ')),summary('其他义',r[19]?.join(' / ')),
+      summary('活用',C.inflection(w)?'':join(r[17])),summary('搭配',join(r[16])),
+      summary('相关',join(r[18])),summary('其他义',join(r[19],' / ')),
       summary('词典标音',w.legacy&&r[8]&&'['+r[8]+']'!==w.pron?'['+r[8]+']':''),
       summary('示范读法',r[20]),summary('分级原表',r[3])
     ].join('');
@@ -113,12 +115,22 @@ window.CourseUI=(()=>{
   function usage(w){
     const r=w.entry, ko=r?.[13];
     if(!ko)return '';
-    const text=C.exAudio(ko);
+    const text=C.exAudio(ko),whole=r[24]||C.translation(ko);
+    const turns=ko.split(' / '),lines=whole.split(' / '),paired=lines.length===turns.length;
+    let form='';
+    const sentences=turns.map((k,i)=>{
+      const hit=C.findForm(k,w);
+      if(hit&&!form)form=k.slice(...hit);
+      const shown=hit?esc(k.slice(0,hit[0]))+`<mark class="mark-ko">${esc(k.slice(...hit))}</mark>`+esc(k.slice(hit[1])):esc(k);
+      return `<p lang="ko">${shown}</p>${paired&&whole?`<p class="cr-zh">${esc(lines[i])}</p>`:''}`;
+    }).join('');
+    const f=C.inflection(w);
     return `<div class="cr-example">
       <div class="ac-spread"><b>${r[14]===1?'配套例句':ko.includes(' / ')?'对话':'用例'}</b>
-      <div class="ac-flex">${audio(text,'朗读')}${Speaking.link(text,r[24]||'')}</div></div>
-      ${ko.split(' / ').map(k=>`<p lang="ko">${highlightExample(k,w.ko)}</p>`).join('')}
-      ${r[24]?`<details><summary>例句翻译</summary><p>${esc(r[24])}</p></details>`:!w.legacy&&r[15]?'<small class="ac-muted">用上面的释义，试着译出整句。</small>':''}</div>`;
+      <div class="ac-flex">${audio(text,'朗读')}${Speaking.link(text,whole)}</div></div>
+      ${sentences}${whole&&!paired?`<p class="cr-zh">${esc(whole)}</p>`:''}
+      ${f&&!f.noun&&form&&!form.endsWith(f.ko)?`<p class="ac-muted cr-form">句中变形　<b lang="ko">${esc(form)}</b> ← <span lang="ko">${esc(f.phrase||f.ko)}</span></p>`:''}
+      ${whole?'':'<small class="ac-muted">词典原例句，暂无中文译文。</small>'}</div>`;
   }
   function home(plan){
     const track=state.settings.wordTrack;
@@ -512,11 +524,12 @@ window.CourseUI=(()=>{
     if(state.customWords.some(w=>w.ref===id&&lexKey(w.ref,w.sense)===key))return;
     const [,ko,part,pron,root,topic,meanings,explanation,use]=ref;
     const [zh,definition,example]=senses(id)[i]||[meanings[0],explanation,use],pos=C.posId(part);
+    const exZh=C.translation(example);
     const hanja=/^[\u3400-\u9fff]+$/.test(root)?root:'';
     const entry=['ref'+key,0,ko,'',part,senses(id).length?example||definition:'',ref[0],zh,pron,root,topic,'','',example,2,definition,[],[],[],meanings.filter(m=>m!==zh)];
-    state.customWords.unshift({id:'dict_'+key,homonym:senses(id).length>1,sense:i,ko,pron:pron?'['+pron+']':'',pos,zh,ja:'',en:'',origin:hanja?'hanja':'other',
-      hanja,stage:0,rule:'verified',trapRegular:false,exKo:example,exHighlight:ko,exZh:'',exJa:'',bridge:'',
-      collocations:[],ref:id,entry,isCustom:true});
+    state.customWords.unshift(C.settle({id:'dict_'+key,homonym:senses(id).length>1,sense:i,ko,pron:pron?'['+pron+']':'',pos,zh,ja:'',en:'',origin:hanja?'hanja':'other',
+      hanja,stage:0,rule:'',trapRegular:false,exKo:example,exHighlight:ko,exZh,exJa:'',bridge:'',
+      collocations:[],ref:id,entry,isCustom:true}));
     saveState();updateHeaderStats();findRefs();
     if($('study-deck-select').value==='custom')buildStudyQueue(false,{preserveCurrent:true});
     showTinyNotice('已收入自建词包 · '+ko);
@@ -753,7 +766,6 @@ window.CourseUI=(()=>{
     for(const [key,zh] of Object.entries(C.topics))$('filter-topic').add(new Option(zh,key));
     for(const [key,zh] of Object.entries({phrase:'词组',idiom:'惯用语',proverb:'谚语',affix:'词缀',other:'其他及兼类词'}))$('filter-pos').add(new Option(zh,key));
     $('filter-origin').add(new Option('混合词','mixed'));
-    $('filter-rule').add(new Option('词典及分级条目','verified'));
     $('study-deck-select').add(new Option('词库 · 当前筛选结果','filtered'));
     for(const n of grades)$('grammar-cat').add(new Option('分级 '+n+' 级 · '+C.gradeGrammar[n].length+' 项','nikl'+n));
     $('cr-reset').onclick=()=>browse('all');

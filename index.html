@@ -573,6 +573,9 @@
             <option value="s_irreg">ㅅ 不规则</option>
             <option value="h_irreg">ㅎ 不规则</option>
             <option value="l_drop">ㄹ 脱落</option>
+            <option value="reo_irreg">러 不规则</option>
+            <option value="contract">特殊缩略</option>
+            <option value="twin">缩略词干</option>
             <option value="trap">⚠️ 易混规则词</option>
             <option value="hada">하다 活用</option>
           </select>
@@ -624,6 +627,7 @@
             <option value="s_irreg">ㅅ 不规则</option>
             <option value="h_irreg">ㅎ 不规则</option>
             <option value="l_drop">ㄹ 脱落</option>
+            <option value="reo_irreg">러 不规则</option>
           </select>
           <button id="conj-speak-btn" type="button" class="px-3 py-2 rounded-lg bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-xs">
             朗读
@@ -797,6 +801,7 @@
               <option value="s_irreg">ㅅ不规则</option>
               <option value="h_irreg">ㅎ不规则</option>
               <option value="l_drop">ㄹ脱落</option>
+              <option value="reo_irreg">러不规则</option>
             </select>
           </label>
         </div>
@@ -891,7 +896,7 @@
       <div class="space-y-3 text-xs sm:text-sm">
         <section class="cr-install">
           <div>
-            <strong id="app-version">한틈 · v17</strong>
+            <strong id="app-version">한틈 · v18</strong>
             <p id="offline-status" role="status">正在确认离线教材…</p>
           </div>
           <button type="button" class="ac-btn" id="check-updates">检查更新</button>
@@ -1074,6 +1079,8 @@
 <script src="./exam.js"></script>
 <script src="./search-fold.js"></script>
 <script src="./course-lexicon.js"></script>
+<script src="./course-examples.js"></script>
+<script src="./course-inflect.js"></script>
 <script src="./book-catalog.js"></script>
 <script src="./book-words.js"></script>
 <script src="./book-lessons.js"></script>
@@ -1195,18 +1202,23 @@ const KNOWN_RULE_MAP = {
   '우습다':'b_irreg','고되다':'regular','수줍다':'regular','가렵다':'b_irreg','더럽다':'b_irreg',
   '사납다':'b_irreg','날카롭다':'b_irreg','해롭다':'b_irreg','이롭다':'b_irreg','풍요롭다':'b_irreg',
   '두껍다':'b_irreg','어둡다':'b_irreg','무덥다':'b_irreg',
+  '겹다':'b_irreg','아깝다':'b_irreg','두텁다':'b_irreg','따갑다':'b_irreg','매섭다':'b_irreg','마렵다':'b_irreg',
+  '정답다':'b_irreg','아니꼽다':'b_irreg','메스껍다':'b_irreg','버겁다':'b_irreg','여쭙다':'b_irreg','깁다':'b_irreg',
   // ㄷ irregular
   '듣다':'d_irreg','걷다':'d_irreg','묻다':'d_irreg','싣다':'d_irreg','깨닫다':'d_irreg','일컫다':'d_irreg',
+  '긷다':'d_irreg','붇다':'d_irreg','눋다':'d_irreg','치닫다':'d_irreg','내닫다':'d_irreg','겯다':'d_irreg','파묻다':'regular',
   // 르 irregular
   '모르다':'reu_irreg','다르다':'reu_irreg','빠르다':'reu_irreg','고르다':'reu_irreg','부르다':'reu_irreg',
   '기르다':'reu_irreg','누르다':'reu_irreg','흐르다':'reu_irreg','오르다':'reu_irreg','자르다':'reu_irreg',
   '서두르다':'reu_irreg','게으르다':'reu_irreg','배부르다':'reu_irreg','올바르다':'reu_irreg','마르다':'reu_irreg',
   '어르다':'reu_irreg','바르다':'reu_irreg','가르다':'reu_irreg','지르다':'reu_irreg','찌르다':'reu_irreg',
   '나르다':'reu_irreg','구르다':'reu_irreg','두르다':'reu_irreg','치르다':'eu_irreg',
+  // 러 irregular
+  '푸르다':'reo_irreg',
   // ㅡ irregular
   '바쁘다':'eu_irreg','따르다':'eu_irreg','쓰다':'eu_irreg','기쁘다':'eu_irreg','슬프다':'eu_irreg',
   '예쁘다':'eu_irreg','아프다':'eu_irreg','나쁘다':'eu_irreg','고프다':'eu_irreg','크다':'eu_irreg',
-  '끄다':'eu_irreg','잠그다':'eu_irreg','담그다':'eu_irreg','들르다':'eu_irreg','뜨다':'eu_irreg',
+  '끄다':'eu_irreg','잠그다':'eu_irreg','담그다':'eu_irreg','들르다':'eu_irreg','뜨다':'eu_irreg','다다르다':'eu_irreg','우러르다':'eu_irreg',
   '모으다':'eu_irreg','치우다':'regular','트다':'eu_irreg',
   // ㅅ irregular
   '낫다':'s_irreg','짓다':'s_irreg','잇다':'s_irreg','붓다':'s_irreg','젓다':'s_irreg','긋다':'s_irreg',
@@ -1214,12 +1226,24 @@ const KNOWN_RULE_MAP = {
   '그렇다':'h_irreg','이렇다':'h_irreg','저렇다':'h_irreg','어떻다':'h_irreg',
   '빨갛다':'h_irreg','파랗다':'h_irreg','노랗다':'h_irreg','까맣다':'h_irreg','하얗다':'h_irreg',
   '동그랗다':'h_irreg','커다랗다':'h_irreg',
+  // Contracted stems. Vowel endings use the full verb: 갖다 → 가져요, 머물다 → 머물러요
+  '갖다':'twin','딛다':'twin','내딛다':'twin','뵙다':'twin','찾아뵙다':'twin',
+  '머물다':'twin','서툴다':'twin','서둘다':'twin','건들다':'twin',
+  '그러다':'contract','이러다':'contract','저러다':'contract','어쩌다':'contract','푸다':'contract',
   // Regular traps
   '입다':'regular','잡다':'regular','좁다':'regular','뽑다':'regular','씹다':'regular','접다':'regular','업다':'regular',
   '닫다':'regular','받다':'regular','믿다':'regular','얻다':'regular','쏟다':'regular','묻히다':'regular',
   '웃다':'regular','씻다':'regular','벗다':'regular','빗다':'regular','빼앗다':'regular','솟다':'regular',
   '좋다':'regular','넣다':'regular','놓다':'regular','쌓다':'regular','많다':'regular','괜찮다':'regular','싫다':'regular','낳다':'regular','닿다':'regular','끊다':'regular'
 };
+
+// Short forms and the full verbs that supply their vowel endings.
+const FULL_VERB = {
+  '갖다':'가지다','딛다':'디디다','내딛다':'내디디다','뵙다':'뵈다','찾아뵙다':'찾아뵈다',
+  '머물다':'머무르다','서툴다':'서투르다','서둘다':'서두르다','건들다':'건드리다'
+};
+// Compounds keep the class of their last part: 드러눕다 follows 눕다, 결정짓다 follows 짓다.
+const COMPOUND_FINALS = ['ㅂ','ㄷ','ㅅ','ㅎ'];
 
 function detectRule(dictForm) {
   if (!dictForm || !dictForm.endsWith('다') || dictForm.length < 2) return 'regular';
@@ -1230,9 +1254,17 @@ function detectRule(dictForm) {
   if (!d) return 'regular';
   if (lastChar === '하') return 'hada';
   if (d.jong === 'ㄹ') return 'l_drop';
+  if (dictForm.length > 3 && dictForm.endsWith('적이다')) return 'copula';
+  if (d.jong === 'ㅎ' && stem.length >= 2 && '맣갛겋렇랗멓얗옇'.includes(lastChar)) return 'h_irreg';
+  if (COMPOUND_FINALS.includes(d.jong) || lastChar === '르') {
+    for (let i = 1; i < stem.length; i++) {
+      const known = KNOWN_RULE_MAP[dictForm.slice(i)];
+      if (known) return known;
+    }
+  }
   if (lastChar === '르' && stem.length >= 2) return 'reu_irreg';
   if (d.jung === 'ㅡ' && d.jong === '') return 'eu_irreg';
-  if (stem.endsWith('스럽') || stem.endsWith('롭')) return 'b_irreg';
+  if (stem.length >= 2 && '럽롭답'.includes(lastChar)) return 'b_irreg';
   return 'regular';
 }
 
@@ -1246,13 +1278,34 @@ const RULE_META = {
   s_irreg:   { label: 'ㅅ 不规则', cls: 'badge-irreg', short: 'ㅅ不规则' },
   h_irreg:   { label: 'ㅎ 不规则', cls: 'badge-irreg', short: 'ㅎ不规则' },
   l_drop:    { label: 'ㄹ 脱落',   cls: 'badge-irreg', short: 'ㄹ脱落' },
+  reo_irreg: { label: '러 不规则', cls: 'badge-irreg', short: '러不规则' },
+  contract:  { label: '特殊缩略',  cls: 'badge-irreg', short: '特殊缩略' },
+  twin:      { label: '缩略词干',  cls: 'badge-irreg', short: '缩略词干' },
+  copula:    { label: '名词 + 이다', cls: 'badge-neutral', short: '이다' },
   noun:      { label: '名词助词', cls: 'badge-neutral', short: '助词' },
   adv:       { label: '副词搭配', cls: 'badge-neutral', short: '副词' }
 };
+const IRREGULAR_RULES = ['b_irreg','d_irreg','reu_irreg','eu_irreg','s_irreg','h_irreg','l_drop','reo_irreg','contract','twin'];
+
+// 갖고 / 갖는 but 가져요 / 가지면. ㄹ stems keep their own 머물면 / 머무니까.
+function conjugateTwin(dictForm, pos) {
+  const full = FULL_VERB[dictForm];
+  if (!full) return conjugate(dictForm, pos, dictForm.at(-2) && decompose(dictForm.at(-2))?.jong === 'ㄹ' ? 'l_drop' : 'regular');
+  const lStem = decompose(dictForm.at(-2)).jong === 'ㄹ';
+  const own = conjugate(dictForm, pos, lStem ? 'l_drop' : 'regular');
+  const other = conjugate(full, pos, 'auto');
+  const keys = ['aeoStem','present','past','aeoSeo','become','aeoNota','aeoBeorida','indirectPast'];
+  if (!lStem) keys.push('future','myeon','nikka','seyo','modPast','modFuture','ryeogo','myeonseo','eulTtae','eulPpeon');
+  for (const k of keys) own[k] = other[k];
+  own.rule = 'twin';
+  own.aeoFormula = `${dictForm.slice(0, -1)} 只接辅音词尾；接 ${lStem ? '아/어' : '아/어、으'} 时改用全形 ${full} → ${other.present}`;
+  return own;
+}
 
 function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
   if (!dictForm || !dictForm.endsWith('다') || dictForm.length < 2) return null;
   const rule = (ruleOverride && ruleOverride !== 'auto') ? ruleOverride : detectRule(dictForm);
+  if (rule === 'twin') return conjugateTwin(dictForm, pos);
   const stem = dictForm.slice(0, -1);
   const lastChar = stem[stem.length - 1];
   const last = decompose(lastChar);
@@ -1264,14 +1317,25 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
   const isItEop = (dictForm.endsWith('있다') || dictForm.endsWith('없다'));
 
   // N + 이다 behaves differently from ordinary ㅣ-final verbs such as 보이다.
-  const copula = (pos === 'adj' && dictForm.endsWith('적이다')) || ['인상적이다', '효율적이다'].includes(dictForm);
-  if (copula) pos = 'adj';
+  const copula = rule === 'copula' || (pos === 'adj' && dictForm.endsWith('적이다')) || ['인상적이다', '효율적이다'].includes(dictForm);
+  const negative = dictForm.endsWith('아니다');
+  if (copula || negative) pos = 'adj';
   let aeoStem = '';
   let aeoFormula = '';
 
   if (copula) {
     aeoStem = stem + '어';
     aeoFormula = `${stem.slice(0, -1)} + 이에요 → ${stem}에요（名词 + 이다，过去式用 이었어요）`;
+  } else if (negative) {
+    aeoStem = stem + '어';
+    aeoFormula = `${stem} + 에요 → ${stem}에요（不写 아니예요，过去式用 아니었어요）`;
+  } else if (rule === 'contract') {
+    // 그러다 → 그래, 어쩌다 → 어째, 푸다 → 퍼
+    aeoStem = stem.slice(0, -1) + compose(last.cho, last.jung === 'ㅜ' ? 'ㅓ' : 'ㅐ', '');
+    aeoFormula = `${stem} + 어요 → ${aeoStem}요（特殊缩略，单独记）`;
+  } else if (rule === 'reo_irreg') {
+    aeoStem = stem + '러';
+    aeoFormula = `${stem} + 어요 → 어 变成 러 → ${aeoStem}요`;
   } else if (rule === 'hada' || lastChar === '하') {
     aeoStem = stem.slice(0, -1) + '해';
     aeoFormula = `${stem} + 여요 → 하+여 缩略为 해 → ${aeoStem}요`;
@@ -1303,17 +1367,18 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
     let newJung = 'ㅐ';
     if (last.jung === 'ㅑ') newJung = 'ㅒ';
     else if (last.jung === 'ㅕ') newJung = 'ㅖ';
+    // 누렇다 → 누레요, but the demonstratives take ㅐ: 그렇다 → 그래요, 어떻다 → 어때요
+    else if (last.jung === 'ㅓ' && !/^(?:그렇|이렇|저렇|요렇|고렇|조렇|어떻|아무렇)$/.test(stem)) newJung = 'ㅔ';
     aeoStem = stem.slice(0, -1) + compose(last.cho, newJung, '');
     aeoFormula = `${stem} → ㅎ脱落且元音融合为 ${newJung} → ${aeoStem}요`;
   } else if (rule === 'eu_irreg' && last.jung === 'ㅡ' && last.jong === '') {
-    const targetJung = (prev && isYangVowel(prev.jung)) ? 'ㅏ' : 'ㅓ';
+    // 받아쓰다 is 받아 + 쓰다, so it keeps the ㅓ of 써요. 나쁘다 and 아프다 look at the vowel before.
+    const ownSyllable = '쓰뜨트크끄'.includes(lastChar);
+    const targetJung = (prev && !ownSyllable && isYangVowel(prev.jung)) ? 'ㅏ' : 'ㅓ';
     aeoStem = stem.slice(0, -1) + compose(last.cho, targetJung, '');
-    aeoFormula = prev
+    aeoFormula = prev && !ownSyllable
       ? `${stem} → ㅡ脱落，看前字「${prevChar}」元音补 ${targetJung} → ${aeoStem}요`
       : `${stem} → 单音节 ㅡ 脱落补 ㅓ → ${aeoStem}요`;
-  } else if (dictForm === '푸다') {
-    aeoStem = '퍼';
-    aeoFormula = `푸다 → ㅜ 脱落特例 → 퍼요`;
   } else {
     if (last.jong !== '') {
       const suf = isYangVowel(last.jung) ? '아' : '어';
@@ -1346,8 +1411,8 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
     }
   }
 
-  const isHonorificSi = ['드시다', '주무시다', '계시다', '편찮으시다'].includes(dictForm);
-  const present = copula ? stem + '에요' : isHonorificSi ? (stem.slice(0, -1) + '세요') : (aeoStem + '요');
+  const isHonorificSi = /(?:드시|주무시|계시|편찮으시|잡수시|돌아가시|말씀하시|안녕하시)다$/.test(dictForm);
+  const present = copula || negative ? stem + '에요' : isHonorificSi ? (stem.slice(0, -1) + '세요') : (aeoStem + '요');
   const pastStem = addJong(aeoStem, 'ㅆ');
   const past = pastStem + '어요';
   const aeoSeo = aeoStem + '서';
@@ -1396,7 +1461,7 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
     aeoFormula = `${stem} + 어요 → ${present}（已含敬语 시，无需再加一次）`;
   }
   const neunMod = (rule === 'l_drop' && last.jong === 'ㄹ') ? stripJong(stem) + '는' : stem + '는';
-  const become = copula ? stem.slice(0, -1) + '으로 변하다' : aeoStem + '지다';
+  const become = negative ? stem + '게 되다' : copula ? stem.slice(0, -1) + '으로 변하다' : aeoStem + '지다';
   const neg = stem + '지 않아요';
   const neunde = (pos === 'adj' && !isItEop) ? (eunMod + '데') : (neunMod + '데');
   const myeonseo = myeon + '서';
@@ -1409,7 +1474,7 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
 
   // Indirect speech statement (연세 2 핵심!)
   let indirectStmt = '';
-  if (copula) {
+  if (copula || negative) {
     indirectStmt = stem + '라고 해요';
   } else if (pos === 'adj' || isItEop) {
     indirectStmt = dictForm + '고 해요';
@@ -1432,6 +1497,20 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
   } else {
     modPresent = neunMod;
     modPast = eunMod;
+  }
+
+  // 잘생기다 describes a present state with the past form: 잘생겼어요 = 长得好看.
+  if (/(?:잘|못)(?:생기|나)다$/.test(dictForm)) {
+    return {
+      dictForm, stem, pos, rule, aeoStem,
+      present: past, past: addJong(pastStem.slice(0, -1) + pastStem.at(-1), 'ㅆ') + '었어요', future, formal: pastStem + '습니다',
+      goForm, aeoSeo, myeon, nikka, seyo, become, neg,
+      modPresent: eunMod, modPast: null, modFuture: eulMod,
+      neunde: pastStem + '는데', ryeogo, myeonseo, aeoNota, aeoBeorida,
+      geodeunyo: pastStem + '거든요', janayo: pastStem + '잖아요', eulTtae, eulPpeon,
+      indirectStmt: indirectPast, indirectShort: indirectPast.replace(/다고 해요$/, '대요'), indirectPast, copula,
+      aeoFormula: `${stem} + 었어요 → ${past}（用过去形表示现在的样子）`
+    };
   }
 
   return {
@@ -4231,8 +4310,8 @@ const IRREGULAR_GUIDES = [
   },
   {
     code:'h_irreg', title:'ㅎ 不规则', trigger:'元音开头词尾 (-아/어, -(으)ㄴ/ㄹ/면/니까)',
-    mantra:'遇 아/어 时 ㅎ 脱落且融合为 ㅐ/ㅒ；遇 -(으) 时 ㅎ 脱落且不加 으！',
-    examples:'그렇다 → 그래요 / 그런 / 그런데 ｜ 어떻다 → 어때요 / 어떤 ｜ 하얗다 → 하얘요 / 하얀',
+    mantra:'遇 아/어 时 ㅎ 脱落且融合：ㅏ→ㅐ、ㅑ→ㅒ、ㅓ→ㅔ、ㅕ→ㅖ；遇 -(으) 时 ㅎ 脱落且不加 으！',
+    examples:'그렇다 → 그래요 / 그런 ｜ 하얗다 → 하얘요 / 하얀 ｜ 누렇다 → 누레요 ｜ 허옇다 → 허예요（指示词 그렇다·어떻다 一律用 ㅐ）',
     unchanged:'辅音前不变：그렇고, 그렇습니다, 그렇거든요',
     traps:'⚠️ 避坑规则词：좋다(좋아요/좋은), 넣다(넣어요), 놓다(놓아요), 쌓다, 많다'
   },
@@ -4242,6 +4321,20 @@ const IRREGULAR_GUIDES = [
     examples:'살다 → 사는/사는데/산/삽니다/사세요/사니까 (但 살아요 / 살면 / 살 거예요)',
     unchanged:'保留 ㄹ：만들어요, 만들면, 만들려고, 길고',
     traps:'💡 ㄹ 遇 -(으)ㄹ/-(으)려고 不加 으：만들 거예요 / 만들려고！'
+  },
+  {
+    code:'reo_irreg', title:'러 不规则', trigger:'仅限遇 -아/어，只有几个词',
+    mantra:'词干不变，后面的 어 变成「러」！',
+    examples:'이르다(到达) → 이르러요 / 이르렀어요 ｜ 푸르다 → 푸르러요 ｜ 누르다(黄) → 누르러요',
+    unchanged:'其他词尾按规则：이르면, 이르는, 푸른, 푸릅니다',
+    traps:'⚠️ 同形词：이르다(早；告诉) → 일러요，누르다(按) → 눌러요，属 르 不规则'
+  },
+  {
+    code:'twin', title:'缩略词干 · 特殊缩略', trigger:'갖다, 딛다, 뵙다, 머물다, 서툴다, 서둘다, 그러다, 어쩌다, 푸다',
+    mantra:'缩略词干只接辅音词尾；接 아/어 时换回全形！',
+    examples:'갖다(가지다) → 갖고 / 가져요 ｜ 뵙다(뵈다) → 뵙겠습니다 / 봬요 ｜ 머물다(머무르다) → 머물고 / 머물러요',
+    unchanged:'그러다 → 그래요 ｜ 어쩌다 → 어째요 ｜ 푸다 → 퍼요（特殊缩略，单独记）',
+    traps:'⚠️ 不写 갖아요、뵈요、머물어요、서툴어요'
   }
 ];
 
@@ -4458,7 +4551,7 @@ function loadState() {
       grammarMistakes: parsed.grammarMistakes || {},
       readingDone: parsed.readingDone || {},
       readingMistakes: parsed.readingMistakes || {},
-      customWords: Array.isArray(parsed.customWords) ? parsed.customWords : [],
+      customWords: Curriculum.settleSaved(Array.isArray(parsed.customWords) ? parsed.customWords : []),
       syncMeta: { ...defaultSyncMeta(), ...(parsed.syncMeta || {}) },
       settings: { ...defaultState().settings, ...(parsed.settings || {}) },
       stats: { ...defaultState().stats, ...(parsed.stats || {}) }
@@ -4708,7 +4801,7 @@ function mergeStates(local, remote) {
     grammarMistakes,
     readingDone,
     readingMistakes,
-    customWords: [...cwMap.values()],
+    customWords: Curriculum.settleSaved([...cwMap.values()]),
     syncMeta: {
       updatedAt: Math.max(lm.updatedAt || 0, rm.updatedAt || 0, Date.now()),
       grammarDoneAt,
@@ -5063,8 +5156,46 @@ function highlightExample(exKo, highlight) {
   return esc(exKo.slice(0, idx)) + `<mark class="mark-ko">${esc(highlight)}</mark>` + esc(exKo.slice(idx + highlight.length));
 }
 
+function renderLimitedForms(limit) {
+  return `
+    <div class="space-y-2">
+      <span class="text-xs font-semibold">常用形式</span>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        ${limit.forms.map(([ko, zh]) => `<div class="p-2.5 rounded-lg surface-subtle border border-[var(--card-border)]">
+          <div class="text-sm font-semibold flex items-center justify-between gap-1"><span lang="ko">${esc(ko)}</span>
+            <button type="button" data-speak="${esc(ko)}" class="text-[var(--muted-foreground)] hover:text-[var(--primary)] text-xs" title="朗读">▶</button></div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(zh)}</div>
+        </div>`).join('')}
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)]">${esc(limit.note)}</p>
+    </div>`;
+}
+// ~적 words work as nouns with 이다, 으로 and as modifiers in front of a noun.
+function renderAdnominal(noun) {
+  const cells = [['修饰名词 -적인', noun + '인'], ['作状语 -적으로', noun + '으로'], ['作谓语 -적이에요', noun + '이에요'], ['过去 -적이었어요', noun + '이었어요']];
+  return `
+    <div class="space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-semibold">核心变形</span>
+        <span class="text-xs text-[var(--muted-foreground)]">-적 接 이다 变形，也可直接放在名词前</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        ${cells.map(([label, ko]) => `<div class="p-2.5 rounded-lg surface-subtle border border-[var(--card-border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">${label}</div><div class="text-sm font-semibold mt-0.5" lang="ko">${esc(ko)}</div></div>`).join('')}
+      </div>
+    </div>`;
+}
+
+// Cards call this with the whole word. A phrase shows the forms of its last word.
 function renderConjugationBlock(w, expanded = false) {
-  if (w.entry&&!w.legacy) return CourseUI.dictionaryDetails(w);
+  if (w.entry && !w.legacy) {
+    const limit = Curriculum.limited(w);
+    if (limit) return renderLimitedForms(limit);
+    const f = Curriculum.inflection(w);
+    if (f?.noun) return renderAdnominal(f.noun);
+    if (f?.phrase) return renderConjugationBlock({...f, trapRegular:false}, expanded);
+    if (!f && w.pos !== 'noun') return '';
+  }
   if (w.pos === 'verb' || w.pos === 'adj') {
     const c = conjugate(w.ko, w.pos, w.rule);
     if (!c) return '';
@@ -5076,7 +5207,7 @@ function renderConjugationBlock(w, expanded = false) {
       <div class="space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <span class="text-xs font-semibold text-[var(--foreground)]">核心变形</span>
+            <span class="text-xs font-semibold text-[var(--foreground)]">${w.phrase ? `句末「${esc(w.ko)}」变形` : '核心变形'}</span>
             ${ruleBadge(w)}
           </div>
           <span class="text-xs text-[var(--muted-foreground)]">${esc(c.aeoFormula)}</span>
@@ -5152,13 +5283,14 @@ function renderConjugationBlock(w, expanded = false) {
   if (w.pos === 'noun') {
     const n = conjugateNoun(w.ko);
     if (!n) return '';
-    const colHtml = (w.collocations && w.collocations.length)
+    // New cards list their collocations with the dictionary details.
+    const colHtml = (w.collocations && w.collocations.length && !(w.entry && !w.legacy))
       ? `<div class="flex flex-wrap gap-1.5 pt-1">${w.collocations.map(x => `<span class="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--card-border)] text-xs">${esc(x)}</span>`).join('')}</div>`
       : '';
     return `
       <div class="space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-semibold">名词助词接续 &amp; 高频搭配</span>
+          <span class="text-xs font-semibold">${colHtml ? '名词助词接续 &amp; 高频搭配' : '名词助词接续'}</span>
           <span class="text-xs text-[var(--muted-foreground)]">${esc(n.note)}</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -5184,7 +5316,10 @@ function renderConjugationBlock(w, expanded = false) {
 }
 
 function renderMultilingualGrid(w) {
-  if(!w.ja&&!w.en)return `<div class="cr-evidence"><b>${esc(w.zh)}</b></div>`;
+  const def=Curriculum.definition(w);
+  const korean=def?`<div class="cr-def"><span>韩文释义</span><p lang="ko">${esc(def)}</p>
+    <button type="button" data-speak="${esc(def)}" title="朗读韩文释义">▶</button></div>`:'';
+  if(!w.ja&&!w.en)return `<div class="cr-evidence"><div class="cr-def cr-zh-def"><span>中文释义</span><b>${esc(w.zh)}</b></div>${korean}</div>`;
   return `
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
       <div class="p-3 rounded-lg surface-subtle border border-[var(--card-border)]">
@@ -5203,11 +5338,12 @@ function renderMultilingualGrid(w) {
         <div class="text-sm sm:text-base font-medium mt-1">${esc(w.en || '—')}</div>
       </div>
     </div>
+    ${korean?`<div class="cr-evidence">${korean}</div>`:''}
   `;
 }
 
 function renderExampleBox(w) {
-  if(w.entry&&!w.legacy)return CourseUI.usage(w);
+  if(w.entry&&!w.legacy)return CourseUI.usage(w)+CourseUI.dictionaryDetails(w);
   if (!w.exKo) return '';
   return `
     <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1.5">
@@ -5306,7 +5442,7 @@ function buildStudyQueue(reshuffle = false, opts = {}) {
     const rest = sw.filter(w => { const p = getProg(w.id); return p.status !== 'new' && !isDue(p); });
     list = [...due, ...fresh, ...rest];
   } else if (mode === 'irregular') {
-    list = words.filter(w => w.trapRegular || ['b_irreg','d_irreg','reu_irreg','eu_irreg','s_irreg','h_irreg','l_drop'].includes(w.rule));
+    list = words.filter(w => w.trapRegular || IRREGULAR_RULES.includes(w.rule));
   } else if (mode === 'hanja' || mode === 'native' || mode === 'loan') {
     list = words.filter(w => w.origin === mode);
   } else if (mode === 'starred') {
@@ -5389,6 +5525,7 @@ function renderFlashcard() {
   const statusMap = { new:'新词', learning:'复习中', known:`记得 (间隔${p.interval || 1}天)` };
   const isVerbAdj = Curriculum.canInflect(w);
   const conjQuick = isVerbAdj ? conjugate(w.ko, w.pos, w.rule) : null;
+  const forms = cardRevealed ? renderConjugationBlock(w, cardConjExpanded) : '';
 
   const plan=Daily.today();
   const achieved=mode==='daily_srs'&&plan.words>=plan.goal;
@@ -5460,14 +5597,14 @@ function renderFlashcard() {
             </div>
           ` : ''}
 
-          <div class="pt-1">
-            ${renderConjugationBlock(w, cardConjExpanded)}
-            ${isVerbAdj ? `
+          ${forms ? `<div class="pt-1">
+            ${forms}
+            ${forms.includes('conj-extra-grid') ? `
               <button id="btn-toggle-all-conj" type="button" class="mt-2 text-xs text-[var(--link)] hover:underline">
                 ${cardConjExpanded ? '▲ 收起详细 14 态变形' : '▼ 展开全部 14 种变形 (-는데 / -(으)려고 / -아/어 놓다 / 间接引语等)'}
               </button>
             ` : ''}
-          </div>
+          </div>` : ''}
 
           ${renderExampleBox(w)}
 
@@ -6115,7 +6252,7 @@ function getFilteredVocab() {
     if (pos !== 'all' && w.pos !== pos) return false;
     if (rule !== 'all') {
       if (rule === 'any_irreg') {
-        if (!['b_irreg','d_irreg','reu_irreg','eu_irreg','s_irreg','h_irreg','l_drop'].includes(w.rule)) return false;
+        if (!IRREGULAR_RULES.includes(w.rule)) return false;
       } else if (rule === 'trap') {
         if (!w.trapRegular) return false;
       } else if (w.rule !== rule) return false;
@@ -6174,19 +6311,20 @@ function renderVocabList(resetPage = false) {
               ${pageItems.map(w => {
                 const p = getProg(w.id);
                 const isVA = Curriculum.canInflect(w);
-                const c = isVA ? conjugate(w.ko, w.pos, w.rule) : null;
-                const n = w.pos === 'noun' && (!w.entry||w.legacy) ? conjugateNoun(w.ko) : null;
+                const f = isVA ? w : Curriculum.inflection(w);
+                const c = f && !f.noun ? conjugate(f.ko, f.pos, f.rule) : null;
+                const n = w.pos === 'noun' ? conjugateNoun(w.ko) : null;
                 let conjCell = '';
                 if (c) {
                   conjCell = `
                     <div class="space-y-0.5">
                       <div><strong>${esc(c.present)}</strong> <span class="text-[var(--muted-foreground)]">· ${esc(c.past)}</span></div>
-                      <div class="text-xs text-[var(--muted-foreground)]">定语 ${esc(c.modPresent)}${c.modPast ? '/' + esc(c.modPast) : ''} · ${w.trapRegular ? '<span class="text-[var(--error)]">规则防坑</span>' : esc(RULE_META[w.rule]?.short || '')}</div>
+                      <div class="text-xs text-[var(--muted-foreground)]">定语 ${esc(c.modPresent)}${c.modPast ? '/' + esc(c.modPast) : ''} · ${w.trapRegular ? '<span class="text-[var(--error)]">规则防坑</span>' : esc(RULE_META[f.rule]?.short || '')}</div>
                     </div>`;
                 } else if (n) {
                   conjCell = `<div class="text-xs text-[var(--muted-foreground)]">${esc(n.topic)} / ${esc(n.object)} / <strong class="text-[var(--foreground)]">${esc(n.direction)}</strong></div>`;
                 } else {
-                  conjCell = `<div class="text-xs text-[var(--muted-foreground)]">${esc(w.entry?.[17]?.slice(0,3).join(' · ') || w.collocations?.[0] || w.entry?.[13] || '—')}</div>`;
+                  conjCell = `<div class="text-xs text-[var(--muted-foreground)]">${esc((f?.noun ? [f.noun+'인', f.noun+'으로'] : Curriculum.limited(w)?.forms.map(x => x[0]))?.join(' · ') || w.collocations?.[0] || w.entry?.[13] || '—')}</div>`;
                 }
                 return `
                   <tr class="hover:bg-[var(--content)] cursor-pointer transition-colors" data-open-id="${esc(w.id)}">
@@ -6222,7 +6360,8 @@ function renderVocabList(resetPage = false) {
         ${pageItems.map(w => {
           const p = getProg(w.id);
           const isVA = Curriculum.canInflect(w);
-          const c = isVA ? conjugate(w.ko, w.pos, w.rule) : null;
+          const f = isVA ? w : Curriculum.inflection(w);
+          const c = f && !f.noun ? conjugate(f.ko, f.pos, f.rule) : null;
           return `
             <div class="bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] rounded-xl p-4 space-y-2.5 cursor-pointer transition-colors" data-open-id="${esc(w.id)}">
               <div class="flex items-start justify-between gap-2">
@@ -6244,10 +6383,10 @@ function renderVocabList(resetPage = false) {
                 </div>
               </div>
               <div class="text-sm font-medium">${esc(w.zh)}</div>
-              <div class="text-xs text-[var(--muted-foreground)] space-y-0.5">
+              ${w.ja || w.en ? `<div class="text-xs text-[var(--muted-foreground)] space-y-0.5">
                 <div>日：${esc(w.ja)}</div>
                 <div>英：${esc(w.en)}</div>
-              </div>
+              </div>` : ''}
               ${c ? `<div class="pt-2 border-t border-[var(--card-border)] flex flex-wrap gap-x-3 gap-y-1 text-xs"><span>现在 <strong>${esc(c.present)}</strong></span><span>过去 <strong>${esc(c.past)}</strong></span><span>定语 <strong>${esc(c.modPresent)}</strong></span></div>` : ''}
             </div>`;
         }).join('')}
@@ -6352,10 +6491,12 @@ function renderLiveConjugator() {
   if (!raw) { out.innerHTML = `<p class="text-xs text-[var(--muted-foreground)]">请输入以「다」结尾的动词或形容词原形。</p>`; return; }
   if (!raw.endsWith('다') || raw.length < 2) { out.innerHTML = `<p class="text-xs text-[var(--warning)]">请输入词典原形（以「다」结尾，如 돕다、듣다、만들다、바쁘다）。</p>`; return; }
 
-  const matched = allWords().find(w => w.ko === raw && (w.pos === 'verb' || w.pos === 'adj'));
-  if (ruleSel==='auto'&&matched?.entry&&!matched.legacy) {
-    out.innerHTML=(Curriculum.bySpell.get(Curriculum.spelling(raw))||[]).filter(w=>w.ko===raw&&['verb','adj'].includes(w.pos)).map(w=>
-      `<article class="cr-attested"><h3>${esc(w.ko)} · ${esc(w.zh)}</h3>${CourseUI.dictionaryDetails(w)}${CourseUI.usage(w)}</article>`).join('');
+  // Homographs such as 묻다 (ask / bury) take different forms, so every card is listed.
+  const same = allWords().filter(w => w.ko === raw && (w.pos === 'verb' || w.pos === 'adj'));
+  const matched = same[0];
+  if (ruleSel==='auto'&&matched&&(same.length>1||(matched.entry&&!matched.legacy))) {
+    out.innerHTML=same.map(w=>
+      `<article class="cr-attested"><h3>${esc(w.ko)} · ${esc(w.zh)} <small class="ac-muted">${esc(Curriculum.posLabel(w))}</small></h3>${renderConjugationBlock(w,true)}${renderExampleBox(w)}</article>`).join('');
     return;
   }
   const effectiveRule = ruleSel === 'auto' ? (matched ? matched.rule : detectRule(raw)) : ruleSel;
@@ -6496,6 +6637,13 @@ function buildConjugationDistractors(w, targetKey, correctAns) {
     if (w.rule === 'd_irreg') pool.add(addJong(stem, 'ㄹ') + '세요');
   }
 
+  // 마시어요 is as correct as 마셔요, so an uncontracted form is never offered as a wrong answer.
+  if (!hasB && last && !['ㅏ','ㅓ','ㅕ','ㅡ'].includes(last.jung)) {
+    const open = stem + (last.jung === 'ㅗ' ? '아' : '어');
+    pool.delete(open + '요');
+    pool.delete(stem + (last.jung === 'ㅗ' ? '았' : '었') + '어요');
+  }
+  if (w.rule === 'reo_irreg' && targetKey === 'present') pool.add(conjugate(w.ko, w.pos, 'reu_irreg').present);
   pool.delete(correctAns);
   const distractors = [...pool].filter(x => x && !/[ㄱ-ㅎㅏ-ㅣ]/.test(x)).slice(0, 3);
   const others = allWords().filter(x => Curriculum.canInflect(x) && x.id !== w.id);
@@ -6737,7 +6885,7 @@ function nextDrillQuestion() {
     };
   } else if (drillMode === 'conj' || drillMode === 'trap') {
     let pool = drillMode === 'trap'
-      ? words.filter(w => w.trapRegular || ['b_irreg','d_irreg','reu_irreg','eu_irreg','s_irreg','h_irreg','l_drop'].includes(w.rule))
+      ? words.filter(w => w.trapRegular || IRREGULAR_RULES.includes(w.rule))
       : words.filter(Curriculum.canInflect);
     if (!pool.length) {
       currentQ = { type:'empty_mistakes', scope:'no_irregular' };

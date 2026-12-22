@@ -38,7 +38,7 @@ const fs=require('node:fs'), vm=require('node:vm');
 const c=vm.createContext({TextEncoder});c.window=c;
 const read=file=>fs.readFileSync(file,'utf8');
 for(const name of ['voice','advanced','reading-plus','course-lexicon','course-grammar',
-    'book-words','curriculum','book-catalog','book-lessons','book-activities','book-output',
+    'book-words','course-inflect','curriculum','book-catalog','book-lessons','book-activities','book-output',
     'book-goals','book-references','book-resources','book-patterns','book-topics','book-topik','books','study-companions','study-exercises'])vm.runInContext(read(name+'.js'),c);
 const s=read('index.html');
 const [w,g,q]=vm.runInContext(s.slice(s.indexOf('const BASE ='),s.indexOf('const IRREGULAR_GUIDES ='))
