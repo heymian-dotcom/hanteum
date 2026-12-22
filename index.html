@@ -5067,7 +5067,7 @@ function showMerged(source) {
   } else if (source === 'boot' && !studySessionTouched && studyIndex === 0 && !cardRevealed && !cardHintLevel && !cardConjExpanded) {
     buildStudyQueue(false);
   } else if (source !== 'push') {
-    buildStudyQueue(false, { preserveCurrent: true });
+    buildStudyQueue(false, { preserveCurrent: true, keepOrder: source === 'window' });
   }
   if (activeTab === 'grammar') renderGrammarList();
   if (activeTab === 'reading') renderReadingTab();
@@ -5077,7 +5077,18 @@ function showMerged(source) {
 
 // The app is open twice and the other window saved. Its answers are taken in here,
 // so that the next save from this window does not undo them.
+const RESET_KEY = 'hanteum_reset_at';
 window.addEventListener('storage', e => {
+  if (e.key === RESET_KEY && !lockedRecord) {
+    // The other window emptied the record. Merging would bring everything back.
+    resets++;
+    state = loadState();
+    savedSettings = { text: studySettings(state), at: ensureSyncMeta(state).settingsAt || 0 };
+    readingSessionAns = {}; readingStudyRevealed = {};
+    buildStudyQueue(false);
+    showMerged('push');
+    return;
+  }
   if (e.key !== STORAGE_KEY || !e.newValue || lockedRecord) return;
   try {
     const other = JSON.parse(e.newValue);
@@ -5085,7 +5096,8 @@ window.addEventListener('storage', e => {
     const before = stateSyncDigest(state), merged = mergeStates(state, other);
     if (stateSyncDigest(merged) === before) return;
     state = merged;
-    savedSettings = null;
+    // A setting changed here from now on is a new choice, also when it goes back to its default.
+    savedSettings = { text: studySettings(state), at: ensureSyncMeta(state).settingsAt || 0 };
     showMerged('window');
   } catch {}
 });
@@ -5232,6 +5244,11 @@ document.addEventListener('click', e => {
 }, true);
 
 let noticeTimer = null;
+// A notice shown inside a dialog goes on being shown when that dialog closes.
+document.addEventListener('close', e => {
+  const el = document.getElementById('floating-notice');
+  if (el && e.target.contains?.(el)) ([...document.querySelectorAll('dialog[open]')].at(-1) || document.body).append(el);
+}, true);
 function showTinyNotice(msg) {
   let el = document.getElementById('floating-notice');
   if (!el) {
@@ -6581,6 +6598,7 @@ function openWordDetail(id, meaning) {
   const modal = document.getElementById('modal-detail');
   const again = modal.dataset.word === w.id && !modal.classList.contains('hidden');
   modal.dataset.word = w.id;
+  modal.dataset.meaning = meaning || '';
   const body = document.getElementById('modal-detail-body');
 
   body.innerHTML = `
@@ -8116,6 +8134,7 @@ function initEvents() {
     readingSessionAns = {}; readingStudyRevealed = {};
     state.stats = defaultState().stats;
     saveState(true); updateHeaderStats(); buildStudyQueue(false); renderVocabList(false);
+    try { localStorage.setItem(RESET_KEY, String(Date.now())); } catch {}
     if (activeTab === 'grammar') renderGrammarList();
     if (activeTab === 'reading') renderReadingTab();
     if (activeTab === 'books') BookUI.refresh();

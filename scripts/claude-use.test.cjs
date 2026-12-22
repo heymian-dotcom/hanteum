@@ -196,3 +196,53 @@ test('questions are sent as the learner saw them',async t=>{
   await p.evaluate(()=>{for(let i=0;i<900;i++)ClaudeUI.button('x',()=>null)});await p.waitForTimeout(1200);
   await p.evaluate(()=>openWordDetail(BUILTIN_VOCAB[3].id));await p.locator('#modal-detail .ai-chip').click();await p.waitForSelector('#ai-sheet[open]');
 });
+
+test('a card question that failed still carries its card, whatever is asked next',async t=>{
+  let n=0;const {p,calls}=await ready(t,()=>++n===1?failure(529,'overloaded_error','x'):text('讲解'));
+  await p.evaluate(()=>openWordDetail(BUILTIN_VOCAB[0].id));await p.click('#modal-detail .ai-chip');
+  await p.waitForSelector('#ai-sheet [data-ai-act=retry]');await p.locator('#ai-sheet .ai-quick button').first().click();
+  await p.waitForSelector('#ai-sheet .ai-reply >> text=讲解');
+  assert.match(calls[1].body.messages[0].content,/<词卡>[\s\S]*和近义词有什么区别$/);
+  assert.equal(await p.textContent('#ai-sheet .ai-me'),'和近义词有什么区别','the learner sees only the question');
+  await ask(p,'再问一句','#ai-sheet');await p.waitForFunction(()=>document.querySelectorAll('#ai-sheet .ai-reply').length===2);
+  assert.equal(calls[2].body.messages[2].content,'再问一句');
+});
+
+test('a question that was begun is found again, and the list can be used while Claude writes',async t=>{
+  const g=gate();let hold=false;const {p,calls}=await ready(t,async()=>{if(hold)await g.wait();return text('答完了。'+'长'.repeat(1500))});
+  await p.evaluate(async()=>{for(let i=0;i<55;i++)await Claude.library.put({id:'chat:old'+i,kind:'chat',title:'旧问题'+i,quick:[],system:[],tools:[],labels:{},picks:{},messages:[{role:'user',content:'旧'+i},{role:'assistant',content:[{type:'text',text:'旧答案'+i}]}]})});
+  await tab(p,'ask');await p.waitForSelector('[data-ai-act=more-rows]');
+  assert.equal(await p.locator('.ai-list>div').count(),40);await p.click('[data-ai-act=more-rows]');
+  await p.waitForFunction(()=>document.querySelectorAll('.ai-list>div').length===55);
+  await p.fill('.ai-compose textarea','没写完');await p.locator('[data-ai-act=open]').first().click();await p.waitForSelector('text=旧答案');
+  await p.click('[data-ai-act=new-chat]');assert.equal(await p.inputValue('.ai-compose textarea'),'没写完');
+  hold=true;await p.click('.ai-compose button.solid');await p.waitForSelector('.ai-wait');
+  await p.evaluate(()=>window.scrollTo(0,1500));const y=await p.evaluate(()=>scrollY);assert.ok(y>1000);
+  while(!calls.length)await p.waitForTimeout(50);
+  g.open();await p.waitForSelector('text=答完了',{state:'attached'});await p.waitForTimeout(200);assert.ok(await p.evaluate(()=>scrollY)>=y,'reading the list is not interrupted');
+  const row=p.locator('.ai-list [data-ai-act=delete]').nth(25);await row.click();const before=await p.evaluate(()=>scrollY);assert.ok(before>1000);await row.click();
+  await p.waitForFunction(()=>document.querySelectorAll('.ai-list>div').length===55);
+  assert.ok(Math.abs(await p.evaluate(()=>scrollY)-before)<120,'deleting keeps the place');
+});
+
+test('word buttons keep working after many other lists, also for words without Chinese characters',async t=>{
+  const {p}=await ready(t,()=>({stop:'end_turn',content:[{type:'text',text:'好'}]}));
+  await p.evaluate(()=>Claude.library.put({id:'chat:w',kind:'chat',title:'x',quick:[],system:[],tools:[],labels:{},picks:{},messages:[{role:'user',content:'x'},{role:'assistant',content:[{type:'tool_use',id:'t',name:'offer_words',input:{words:[{ko:'케이티엑스',pos:'noun',zh:'KTX（高铁）'}]}}]}]}));
+  await p.evaluate(()=>Claude.library.put({id:'page_x',kind:'page',title:'页',summary:'',words:[{ko:'가',zh:'x'}],grammar:[],tips:[],unreadable:''}));
+  await tab(p,'ask');await p.click('[data-ai-act=open]');await p.waitForSelector('[data-ai-act=save-word]');
+  await tab(p,'photo');await p.click('[data-ai-act=open]');
+  for(let i=0;i<8;i++)await p.evaluate(()=>{for(let i=0;i<50;i++){switchTab('claude')}});
+  await p.waitForTimeout(1300);
+  await tab(p,'ask');await p.click('[data-ai-act=save-word]');await p.waitForSelector('text=已在词包');
+  assert.equal(await p.evaluate(()=>state.customWords.length),1);
+});
+
+test('mistakes in textbook lessons are known to the teacher',async t=>{
+  const {p}=await ready(t,()=>text('好'));
+  const told=await p.evaluate(()=>{
+    const before=[ClaudeTasks.record('grammar_mistakes'),ClaudeTasks.record('reading_mistakes')];
+    Books.submit('Y21-02g0',1);const read=[...Books.units.values()].flatMap(u=>LessonPractice.ids(u,'reading')).find(id=>Books.exercise(id)?.questions);Books.submit(read,1);
+    return [...before,ClaudeTasks.record('grammar_mistakes'),ClaudeTasks.record('reading_mistakes')];
+  });
+  assert.match(told[0],/没有/);assert.match(told[1],/没有/);assert.match(told[2],/-아\/어 보이다/);assert.match(told[3],/教材精读：1 篇/);
+});

@@ -131,4 +131,16 @@ test('two open windows keep each other\'s answers',async t=>{
   await q.evaluate(ids=>recordRating(ids[5],2),ids);
   const kept=await q.evaluate(ids=>{const s=JSON.parse(localStorage.getItem(STORAGE_KEY));return [ids.map(id=>s.progress[id]?.status||''),s.progress[ids[0]].starred,s.customWords.length]},ids);
   assert.deepEqual(kept,[['known','known','known','known','learning','learning','',''],true,1]);
+  // A setting put back to its default counts as a choice.
+  const daily=(w,v)=>w.evaluate(v=>{const s=document.getElementById('setting-daily-new');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))},v);
+  await p.clock.setFixedTime(new Date('2026-12-21T09:06:00+08:00'));await daily(p,'20');
+  await q.waitForFunction(()=>state.settings.dailyNew===20);
+  await q.evaluate(()=>{const now=Date.now;Date.now=()=>now()+36e5});await daily(q,'10');
+  await p.waitForFunction(()=>state.settings.dailyNew===10);
+  // Emptying the record holds in both windows.
+  await p.evaluate(()=>{const b=document.getElementById('btn-reset-progress');b.click();b.click()});
+  await q.waitForFunction(()=>!Object.keys(state.progress).length);
+  await q.evaluate(ids=>recordRating(ids[6],3),ids);
+  await p.waitForFunction(()=>Object.keys(state.progress).length===1);
+  assert.equal(await p.evaluate(()=>state.customWords.length),1,'own words stay');
 });

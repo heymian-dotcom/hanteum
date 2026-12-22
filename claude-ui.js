@@ -15,12 +15,14 @@ window.ClaudeUI=(()=>{
   /* ---------- buttons elsewhere in the app ---------- */
   // The context is built only when the button is tapped, so drawing a card stays cheap.
   const makers=new Map();let maker=0;
-  // Buttons that are gone from the page need no maker any more.
+  // Buttons and word lists that are gone from the page need no data any more.
   let sweeping=0;
   function sweep(){
     sweeping=0;
     const shown=new Set(Array.from(document.querySelectorAll('[data-ai-ask]'),b=>+b.dataset.aiAsk));
     for(const id of makers.keys())if(!shown.has(id))makers.delete(id);
+    const lists=new Set([document,...Array.from(panels.values(),x=>x.node)].flatMap(n=>Array.from(n.querySelectorAll('[data-ai-offer]'),b=>+b.dataset.aiOffer)));
+    for(const id of offers.keys())if(!lists.has(id))offers.delete(id);
   }
   function button(label,make,cls='ai-chip'){
     const id=++maker;makers.set(id,make);
@@ -101,6 +103,8 @@ window.ClaudeUI=(()=>{
   // The same spelling can have several cards. Only one whose Chinese shares a character with this meaning counts.
   function sameWord(w){
     const signs=s=>new Set(String(s||'').replace(/（[^）]*）|\([^)]*\)/g,'').match(/[\u4e00-\u9fff]/g)?.filter(c=>!'的地得了着过'.includes(c))||[]);
+    const same=cards(w.ko).find(card=>String(card.zh).trim()===String(w.zh).trim());
+    if(same)return same;
     const mine=signs(w.zh);
     return cards(w.ko).map(card=>{const other=signs(card.zh);return {card,shared:[...mine].filter(c=>other.has(c)).length+(w.pos===card.pos?.5:0)}})
       .filter(x=>x.shared>=1).sort((a,b)=>b.shared-a.shared)[0]?.card;
@@ -114,7 +118,7 @@ window.ClaudeUI=(()=>{
     }).join('')}${fresh>1?act('save-all',`全部收进词包 · ${fresh} 个新词`,'ac-btn',`data-from="${from}"`):''}</div>`;
   }
   const offers=new Map();let offer=0;
-  function wordsBlock(words){const from=++offer;offers.set(from,words);if(offers.size>200)offers.delete(offers.keys().next().value);return `<div data-ai-offer="${from}">${wordRows(words,from)}</div>`}
+  function wordsBlock(words){const from=++offer;offers.set(from,words);if(offers.size>300&&!sweeping)sweeping=setTimeout(sweep,1000);return `<div data-ai-offer="${from}">${wordRows(words,from)}</div>`}
   async function saveWords(words){
     const parts=await CourseUI.wordParts().catch(()=>new Map()),now=Date.now();
     // Nothing may wait from here on, so a second tap finds the word already there.
@@ -135,7 +139,7 @@ window.ClaudeUI=(()=>{
   // A card under the sheet may show the same star.
   function refreshBelow(id){
     const box=$('modal-detail');
-    if(box.dataset.word===id&&!box.classList.contains('hidden'))openWordDetail(id);
+    if(box.dataset.word===id&&!box.classList.contains('hidden'))openWordDetail(id,box.dataset.meaning||undefined);
     if(activeTab==='study')renderFlashcard();
     if(activeTab==='vocab')renderVocabList(false);
   }
@@ -155,8 +159,8 @@ window.ClaudeUI=(()=>{
 
   /* ---------- chat ---------- */
   const depth={low:'快',medium:'标准',high:'深入'};
-  function conversation({ref='',title='',quick=[],starter=false}={}){
-    return {id:ref?'chat:'+ref:newId('chat'),kind:'chat',title,quick,starter,tools:T.tools,messages:[],labels:{},picks:{}};
+  function conversation({ref='',title='',quick=[],starter=false,context=''}={}){
+    return {id:ref?'chat:'+ref:newId('chat'),kind:'chat',title,quick,starter,context,tools:T.tools,messages:[],labels:{},picks:{}};
   }
   // Written when the first question is sent. Instructions and tools then stay as they are for the life of
   // the conversation, because the API rejects edited histories.
@@ -178,7 +182,15 @@ window.ClaudeUI=(()=>{
   // One question and everything Claude does to answer it. The conversation changes only when the turn is complete,
   // or when the learner stops an answer that has already begun.
   async function converse(c,content,label,{onText,onStep,signal}={}){
-    if(!c.messages.length)c.system=instructions();
+    if(!c.messages.length){
+      c.system=instructions();
+      // The card or question goes with whatever is asked first, also after a failed start.
+      if(c.context){
+        const words=typeof content==='string'?content:content.find(b=>b.type==='text').text;
+        label||=words;
+        content=typeof content==='string'?c.context+'\n\n'+words:[...content.filter(b=>b.type!=='text'),{type:'text',text:c.context+'\n\n'+words}];
+      }
+    }
     const start=c.messages.length,messages=[...c.messages,{role:'user',content}];
     let clean=c.stripped,said='';
     const finish=()=>{
@@ -260,7 +272,7 @@ window.ClaudeUI=(()=>{
     // busy: the running request. tail: what stands below the saved conversation, a live answer or a failed question.
     let busy=null,sentAt=0,tail='',again=null,photos=[],preparing=0;
     const frameOf=()=>node.closest('.ai-scroll');
-    const below=()=>{const f=frameOf();return f?f.scrollHeight-f.scrollTop-f.clientHeight:form.getBoundingClientRect().bottom-innerHeight};
+    const near=()=>{const f=frameOf();return Math.abs(f?f.scrollHeight-f.scrollTop-f.clientHeight:form.getBoundingClientRect().bottom-innerHeight)<160};
     const toEnd=()=>{const f=frameOf();if(f)f.scrollTop=f.scrollHeight;else if(node.isConnected)form.scrollIntoView({block:'end'})};
     const grow=()=>fit(input);
     function draw(){
@@ -285,11 +297,12 @@ window.ClaudeUI=(()=>{
       const settle=()=>{cancelAnimationFrame(frame);busy=null;answering.delete(self);stayAwake()};
       try{
         await converse(c,content,label,{signal:busy.signal,
-          onText:t=>{latest=t;frame||=requestAnimationFrame(()=>{frame=0;const near=below()<160;show(Claude.render(latest));if(near)toEnd()})},
+          onText:t=>{latest=t;frame||=requestAnimationFrame(()=>{frame=0;const follow=near();show(Claude.render(latest));if(follow)toEnd()})},
           onStep:()=>{latest='';cancelAnimationFrame(frame);frame=0;show(wait('正在查你的记录和词库'))}});
         settle();tail='';
-        const near=below()<160;draw();
-        if(near&&!log.querySelector('.ai-quiz:last-child'))toEnd();
+        const follow=near();draw();
+        if(follow&&!log.querySelector('.ai-quiz:last-child'))toEnd();
+        if(!node.isConnected&&!c.gone)showTinyNotice('老师回答好了：'+clip(c.title,16));
         document.dispatchEvent(new Event('hanteum:claude-chat'));
       }catch(e){
         settle();
@@ -302,6 +315,7 @@ window.ClaudeUI=(()=>{
           again=()=>go(content,label);
         }
         draw();
+        if(e.kind!=='stopped'&&!node.isConnected)showTinyNotice('没有收到回答：'+clip(words,16)+'。回到原处可以重试');
       }
     }
     form.onsubmit=e=>{
@@ -340,7 +354,8 @@ window.ClaudeUI=(()=>{
         go('我做完了小测「'+(use.input.title||'')+'」。\n'+use.input.questions.map((q,i)=>`第 ${i+1} 题选了「${q.options[picks[i]-1]}」，${picks[i]===q.answer?'对':'错，正解「'+q.options[q.answer-1]+'」'}`).join('\n')+'\n请讲讲我错在哪里，有没有共同的原因。','我做完了，讲讲我的错误');
       }else if(name==='retry'){e.stopPropagation();again?.()}
     });
-    const self={go,node,stop:()=>busy?.abort(),idle:()=>!busy&&!input.value.trim()&&!photos.length&&!again&&!node.isConnected};
+    const blank=()=>!busy&&!input.value.trim()&&!photos.length&&!preparing&&!again;
+    const self={go,node,grow,blank,asked:()=>sentAt>0,stop:()=>busy?.abort(),idle:()=>blank()&&!node.isConnected};
     panels.set(c.id,self);keep(c);
     draw();
     return self;
@@ -365,15 +380,16 @@ window.ClaudeUI=(()=>{
     }
     sheet.querySelector('h3').textContent=title;
     const body=sheet.querySelector('.ai-scroll');body.replaceChildren(...content);
-    if(!sheet.open){sheet.showModal();document.documentElement.classList.add('ai-lock')}
+    // Last in the page as well, so a notice finds the dialog that is really on top.
+    if(!sheet.open){document.body.append(sheet);sheet.showModal();document.documentElement.classList.add('ai-lock')}
     body.scrollTop=body.scrollHeight;
   }
   function setupSheet(after){const box=document.createElement('div');openSheet(after?'连接 Claude':'AI 老师设置',box);setup(box,after)}
   async function ask({ref,title,context,question,quick}){
     if(!Claude.ready()){setupSheet(()=>ask({ref,title,context,question,quick}));return}
-    const c=ref&&await load('chat:'+ref)||conversation({ref,title,quick}),box=panel(c);
-    openSheet(title,box.node);
-    if(!c.messages.length&&box.fresh!==false){box.fresh=false;box.go(`${context}\n\n${question}`,question)}
+    const c=ref&&await load('chat:'+ref)||conversation({ref,title,quick,context}),box=panel(c);
+    openSheet(title,box.node);box.grow();
+    if(!c.messages.length&&!box.asked()&&box.blank())box.go(question,question);
   }
 
   /* ---------- contexts ---------- */
@@ -453,6 +469,7 @@ window.ClaudeUI=(()=>{
     return true;
   };
   function start(id,label,work){
+    for(const k of [...failures.keys()])if(k.startsWith('set:'))failures.delete(k);
     job(id,label,work,showNew('practice'),'AI 老师 → 练习');
     opened=null;draw();
   }
@@ -472,7 +489,7 @@ window.ClaudeUI=(()=>{
         <button class="ac-btn solid">出题</button></form>
       <p class="ac-muted">题目由 Claude 原创，每道再由另一次独立作答核对，答案不一致的会丢掉。听力用本机的韩语语音朗读。</p>
       <div class="ac-heading"><h2>做过的练习</h2></div><div data-ai-list="set"><p class="ac-muted">还没有练习。</p></div>`;
-    listing(box.querySelector('[data-ai-list]'),'set',s=>({title:(T.kinds[s.type]?.[0]?T.kinds[s.type][0]+' · ':'短文 · ')+s.title,detail:s.items.length?`${s.picks.filter(Number.isInteger).length} / ${s.items.length} 题${s.picks.filter(Number.isInteger).length===s.items.length?' · 答对 '+tally(s.items,s.picks):''}`:'短文'}));
+    fill('set');
   }
   function setPage(s){
     const story=s.story,done=s.picks.filter(Number.isInteger).length;
@@ -508,7 +525,7 @@ window.ClaudeUI=(()=>{
       <div class="ai-cards">${T.scenes.map(([id,name,brief])=>`<button type="button" class="ac-sheet" data-ai-act="scene" data-id="${id}"><b>${name}</b><span>${esc(brief.split('。')[0].replace(/^你是/,'对方是').replace('学生','你'))}</span></button>`).join('')}</div>
       <form class="ac-sheet ai-make" data-ai-form="scene"><label class="ai-wide">自己定场景<input name="scene" maxlength="120" placeholder="例如：向房东说明水管漏水"></label><button class="ac-btn">开始</button></form>
       <div class="ac-heading"><h2>聊过的对话</h2></div><div data-ai-list="talk"><p class="ac-muted">还没有对话。</p></div>`;
-    listing(box.querySelector('[data-ai-list]'),'talk',t=>({title:t.title,detail:t.turns.filter(x=>x.me).length+' 轮'+(t.wrap?' · 已总评':'')}));
+    fill('talk');
   }
   async function startTalk(title,scene){
     const t={id:newId('talk'),kind:'talk',title,system:T.partner(scene,T.level()),messages:[],turns:[]};
@@ -536,7 +553,7 @@ window.ClaudeUI=(()=>{
         draw();talkEnd();
         if(finePointer())root.querySelector('.ai-compose textarea')?.focus({preventScroll:true});
         if(ok&&t.voice!==false)say([['f',t.turns.at(-1).reply_ko]]);
-      }
+      }else if(activeTab==='claude'&&view==='talk'&&!opened)fill('talk');
       return true;
     });
     if(opened===t){draw();talkEnd()}
@@ -590,7 +607,7 @@ window.ClaudeUI=(()=>{
       <label class="ac-sheet ai-drop"><input type="file" accept="image/*" multiple hidden data-ai-file="page" ${jobs.has(id)?'disabled':''}><b>拍一页课本、讲义或笔记</b><span>自动整理生词和语法，生词可以一键收进词包。最多一次 4 张。</span></label>
       <p class="ac-muted">照片只发给 Claude 处理，本应用不保存原图。手写作文请到「写作」页点「手写自评」，再拍照批改。</p>
       <div class="ac-heading"><h2>整理过的页面</h2></div><div data-ai-list="page"><p class="ac-muted">还没有。</p></div>`;
-    listing(box.querySelector('[data-ai-list]'),'page',p=>({title:p.title,detail:p.words.length+' 个词 · '+p.grammar.length+' 个语法'}));
+    fill('page');
   }
   function readPage(files){
     job('page','照片整理',async(signal,stage)=>{
@@ -692,12 +709,21 @@ window.ClaudeUI=(()=>{
   }
 
   /* ---------- lists of saved work ---------- */
-  async function listing(slot,kind,row){
-    const rows=await L.list(kind);
-    if(!slot?.isConnected)return;
-    if(!rows.length){slot.innerHTML=slot.dataset.empty||slot.innerHTML;return}
+  const rowOf={
+    set:s=>({title:(T.kinds[s.type]?.[0]?T.kinds[s.type][0]+' · ':'短文 · ')+s.title,detail:s.items.length?`${s.picks.filter(Number.isInteger).length} / ${s.items.length} 题${s.picks.filter(Number.isInteger).length===s.items.length?' · 答对 '+tally(s.items,s.picks):''}`:'短文'}),
+    talk:t=>({title:t.title,detail:t.turns.filter(x=>x.me).length+' 轮'+(t.wrap?' · 已总评':'')}),
+    page:p=>({title:p.title,detail:p.words.length+' 个词 · '+p.grammar.length+' 个语法'}),
+    chat:x=>({title:x.title,detail:x.messages.filter(m=>m.role==='user'&&!(Array.isArray(m.content)&&m.content.some(b=>b.type==='tool_result'))).length+' 个问题'})
+  };
+  // Fills the list on the page, if that page is still open when the items have been read.
+  const listed={};
+  async function fill(kind){
+    const rows=await L.list(kind),slot=root.querySelector(`[data-ai-list="${kind}"]`);
+    if(!slot)return;
     slot.dataset.empty||=slot.innerHTML;
-    slot.innerHTML=`<div class="ac-sheet ai-list">${rows.slice(0,60).map(x=>{const {title,detail}=row(x);return `<div><button type="button" data-ai-act="open" data-id="${esc(x.id)}"><b>${esc(title)}</b><small>${detail} · ${when(x.at)}</small></button>${act('delete','删除','ac-link',`data-id="${esc(x.id)}"`)}</div>`}).join('')}</div>`;
+    if(!rows.length){slot.innerHTML=slot.dataset.empty;return}
+    const n=listed[kind]||=40;
+    slot.innerHTML=`<div class="ac-sheet ai-list">${rows.slice(0,n).map(x=>{const {title,detail}=rowOf[kind](x);return `<div><button type="button" data-ai-act="open" data-id="${esc(x.id)}"><b>${esc(title)}</b><small>${detail} · ${when(x.at)}</small></button>${act('delete','删除','ac-link',`data-id="${esc(x.id)}"`)}</div>`}).join('')}</div>${rows.length>n?act('more-rows',`继续显示 · 还有 ${rows.length-n} 条`,'ac-btn cr-more',`data-kind="${kind}"`):''}`;
   }
 
   /* ---------- connection and settings ---------- */
@@ -743,22 +769,22 @@ window.ClaudeUI=(()=>{
   const views={ask:'问老师',talk:'对话',practice:'练习',photo:'拍课本',report:'诊断',setup:'设置'};
   // The conversation on the first page. Null means a new one.
   let desk=null;
-  const chatRow=x=>({title:x.title,detail:x.messages.filter(m=>m.role==='user'&&!(Array.isArray(m.content)&&m.content.some(b=>b.type==='tool_result'))).length+' 个问题'});
   function askView(box){
     box.innerHTML='<div class="ac-sheet ai-desk"></div><div class="ac-heading"><h2>以前问过的</h2><button type="button" class="ac-link" data-ai-act="new-chat">新的提问</button></div><div data-ai-list="chat"><p class="ac-muted">还没有。单词、语法、阅读和错题旁边的 '+spark+' 也会存在这里。</p></div>';
     desk||=conversation({starter:true,quick:['我最近哪里最弱，先补什么','用我记不牢的词考考我','帮我理清 -는데 的各种用法','出中译韩练习，逐句批改我','TOPIK 54 题怎么拿高分']});
-    box.querySelector('.ai-desk').append(panel(desk).node);
-    listing(box.querySelector('[data-ai-list]'),'chat',chatRow);
+    box.querySelector('.ai-desk').append(panel(desk).node);panel(desk).grow();
+    fill('chat');
   }
   const spending=()=>{const {limit}=Claude.config();return '本月约 '+Claude.money(Claude.spent().usd)+(limit?' / $'+limit:'')};
   function draw(){
     if(!root)return;
     const ready=Claude.ready();
-    if(!ready)view='setup';
+    const shown=ready?view:'setup';
     root.innerHTML=`<div class="ac-spread ai-top"><h2>AI 老师 <small>Claude</small></h2>${ready?act('setup',spending(),'ac-link','data-ai-spend'):''}</div>
-      ${ready?`<div class="ai-tabs" role="group" aria-label="AI 老师功能">${Object.entries(views).map(([id,n])=>`<button type="button" data-ai-act="view" data-view="${id}" aria-pressed="${view===id}">${n}</button>`).join('')}</div>`:''}<div class="ai-body"></div>`;
+      ${ready?`<div class="ai-tabs" role="group" aria-label="AI 老师功能">${Object.entries(views).map(([id,n])=>`<button type="button" data-ai-act="view" data-view="${id}" aria-pressed="${shown===id}">${n}</button>`).join('')}</div>`:''}<div class="ai-body"></div>`;
     const box=root.querySelector('.ai-body');
-    ({ask:askView,talk,practice,photo:photoView,report:reportView,setup:b=>{const s=document.createElement('div');s.className='ac-sheet ex-box';b.append(s);setup(s,ready?()=>draw():()=>{view='ask';draw()})}})[view](box);
+    ({ask:askView,talk,practice,photo:photoView,report:reportView,setup:b=>{const s=document.createElement('div');s.className='ac-sheet ex-box';b.append(s);setup(s,ready?()=>draw():()=>{view='ask';draw()})}})[shown](box);
+    const line=box.querySelector('[data-ai-form=talk] textarea');if(line?.value)fit(line);
   }
   function openView(name){
     view=name;opened=null;
@@ -780,15 +806,22 @@ window.ClaudeUI=(()=>{
     view:b=>{hush();KoreanAudio.stop();view=b.dataset.view;opened=null;draw()},
     back:()=>{hush();KoreanAudio.stop();opened=null;draw();window.scrollTo(0,0)},
     stop:b=>jobs.get(b.dataset.id)?.control.abort(),
-    'new-chat':()=>{desk=null;draw();window.scrollTo(0,0)},
+    // A new question that was begun and left comes back before an empty one is offered.
+    'new-chat':()=>{
+      desk=[...panels.keys()].map(id=>shared.get(id)).find(c=>c&&c!==desk&&c.starter&&!c.messages.length&&!panels.get(c.id).blank())||null;
+      draw();window.scrollTo(0,0);
+    },
     async open(b){
       const x=await load(b.dataset.id);if(!x)return;
       hush();if(x.kind==='chat')desk=x;else opened=x;
       draw();window.scrollTo(0,0);
     },
+    'more-rows':b=>{listed[b.dataset.kind]+=100;fill(b.dataset.kind)},
     async delete(b){
       if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='确定删除';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='删除'}},3000);return}
-      await forget(b.dataset.id);draw();
+      const id=b.dataset.id,kind=b.closest('[data-ai-list]').dataset.aiList,here=desk?.id===id;
+      await forget(id);
+      if(here)draw();else fill(kind);
     },
     star(b){
       const id=b.dataset.word,w=allWords().find(x=>x.id===id);
@@ -800,7 +833,7 @@ window.ClaudeUI=(()=>{
     'make-story':()=>{const words=storyWords();if(words.length>3)start('set:story','短文',(signal,stage)=>makeStory(words,signal,stage))},
     'make-set':b=>{
       const kind=b.dataset.kind;
-      const focus=kind==='grammar'?'学生答错过这些语法点，请优先考它们：\n'+T.grammarMisses(8).map(x=>x.g.pattern+'：'+x.g.zh).join('\n'):'学生记不牢这些词，请围绕它们出题：\n'+storyWords().map(T.gloss).join('\n');
+      const focus=kind==='grammar'?'学生答错过这些语法点，请优先考它们：\n'+T.grammarMisses(8).map(x=>x.g.pattern+'：'+x.g.zh).join('\n'):'学生水平：'+T.level()+'。还在入门或初级时，题干只用初级词汇和语法，写一两句短句。\n学生记不牢这些词，请围绕它们出题：\n'+storyWords().map(T.gloss).join('\n');
       start('set:'+kind,T.kinds[kind][1],(signal,stage)=>makeSet(kind,5,focus,signal,stage));
     },
     pick(b){
@@ -853,7 +886,7 @@ window.ClaudeUI=(()=>{
       if(kind==='page')readPage(e.target.files);
       if(kind==='essay')grade(e.target.dataset.id,[...e.target.files]);
     });
-    document.addEventListener('hanteum:claude-chat',e=>{if(activeTab==='claude'&&view==='ask'){const slot=root.querySelector('[data-ai-list]');if(slot)listing(slot,'chat',chatRow)}});
+    document.addEventListener('hanteum:claude-chat',e=>{if(activeTab==='claude')fill('chat')});
   }
   return {init,open,leave,home,button,ask,about,essay,openView};
 })();
