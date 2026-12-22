@@ -66,7 +66,8 @@ test('irregular classes, compounds and homographs',()=>{
   assert.equal(present('n4247'),'묻어요');   // bury
   assert.equal(present('n5030'),'이르러요'); // arrive
   assert.equal(present('n3583'),'걷어요');   // gather in
-  for(const w of fresh)if(C.canInflect(w))assert.ok(RULE_META[w.rule],w.id);
+  for(const w of vocab)if(C.canInflect(w))assert.ok(RULE_META[w.rule]&&conjugate(w.ko,w.pos,w.rule)?.present,w.id);
+  for(const w of fresh){const f=C.inflection(w);if(f&&!f.noun)assert.ok(conjugate(f.ko,f.pos,f.rule)?.present,w.id)}
 });
 
 test('phrases inflect on their last word, fixed utterances do not',()=>{
@@ -92,4 +93,21 @@ test('every card has a Chinese translation and a Korean definition',()=>{
   assert.deepEqual(failures.slice(0,20),[]);
   const ids=new Set(c.NIKL_ROWS.concat(c.BOOK_WORDS).map(r=>r[0]));
   assert.deepEqual(Object.keys(c.COURSE_EXAMPLES).filter(id=>!ids.has(id)),[]);
+});
+
+test('words already saved by the learner are kept whatever they contain',()=>{
+  const r=c.NIKL_ROWS.find(r=>r[0]==='n5030');
+  const saved=[
+    {id:'dict_1_0',ko:'이르다',pos:'other',rule:'verified',zh:'到',note:'mine',entry:[...r]},
+    {id:'custom_1',ko:'누르다',pos:'verb',rule:'reu_irreg',zh:'按'},
+    {id:'dict_2_0',ko:'그런데',pos:'other',rule:'verified',zh:'可是',entry:['ref2',0,'그런데','','부사']},
+    null,{ko:'이상한 자료',rule:'verified',entry:{}},{rule:'verified',entry:[]},'text'
+  ];
+  const before=JSON.parse(JSON.stringify(saved)),after=C.settleSaved(saved);
+  assert.equal(after.length,before.length);
+  assert.deepEqual([after[0].pos,after[0].rule],['verb','reo_irreg']);
+  // Only the computed fields may change.
+  const rest=w=>w&&typeof w==='object'?{...w,pos:0,rule:0,trapRegular:0}:w;
+  assert.deepEqual(JSON.parse(JSON.stringify(after.map(rest))),before.map(rest));
+  assert.deepEqual(JSON.parse(JSON.stringify([after[1],after[3],after[6]])),[before[1],before[3],before[6]]);
 });

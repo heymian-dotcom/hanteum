@@ -25,7 +25,7 @@ window.Curriculum=(()=>{
   const audio=w=>w.entry?.[20]||w.ko;
   const exAudio=s=>(s||'').replaceAll(' / ',' ');
   const limited=w=>w.legacy?null:INFLECT.limited[w.entry?.[6]]||null;
-  const canInflect=w=>(w.pos==='verb'||w.pos==='adj')&&!limited(w);
+  const canInflect=w=>(w.pos==='verb'||w.pos==='adj')&&w.ko.endsWith('다')&&!limited(w);
   const adjectivePhrase=new Set(Object.entries(INFLECT.adjectives).flatMap(([k,s])=>s.split(' ').map(n=>k+n)));
   // Homographs follow the reviewed dictionary entry, everything else its spelling.
   function settle(w){
@@ -36,7 +36,15 @@ window.Curriculum=(()=>{
     return w;
   }
   // Words saved from the dictionary before inflection was available carry the rule 'verified'.
-  const settleSaved=words=>{for(const w of words)if(w?.rule==='verified'&&w.entry)settle(w);return words};
+  // This runs while the learner's state is being read, where an exception would fall back to an
+  // empty state. A word that cannot be settled therefore stays as it was saved.
+  function settleSaved(words){
+    for(const [i,w] of words.entries()){
+      if(w?.rule!=='verified'||!w.entry)continue;
+      try{words[i]=settle({...w})}catch{ /* keep the saved word */ }
+    }
+    return words;
+  }
   // The word that changes shape on this card: itself, the last word of a phrase, or ~적 + 이다.
   function inflection(w){
     if(canInflect(w))return w;

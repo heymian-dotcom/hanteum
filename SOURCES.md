@@ -77,7 +77,7 @@
 - `course-reference.js`、`course-senses.js`、`course-lexicon.js`、`course-examples.js`、`course-inflect.js`、`course-forms.js`、`book-forms.js`、`book-words.js` 及 `study-companions.js` 中来自词典的文字与改编数据均按 CC BY-SA 2.0 KR 共享。保留署名和相同许可的条件适用于这些原文及其改编。词典文本配套合成朗读中的原文同样适用。未复制词典的录音、照片或视频。
 - 摘编内容包括词目、词性、等级、原语、标音、释义、部分中日英对照、活用、搭配、相关词和部分例句。做了格式统一、义项筛选及重排、中文补释、去重和例句替换。多义词按词典编号与相应写法核对。12,325 条多义记录另配 32,602 项分义解释及部分用例。词典的初中高级与本课程的六个教学等级分别标记。
 - `course-examples.js` 收录 18,072 张词卡的例句中译和韩文释义。韩文释义取自词典对应义项，其中约 790 张卡在词典中没有相应词条或义项，由 AI 编写并复核。17,118 句例句中译由 AI 翻译，再由另一轮 AI 对照韩文校对，未经真人逐句审定，也不是词典原有的译文。韩文释义及译文按 CC BY-SA 2.0 KR 共享。
-- 词卡的变形由本站程序生成，已与词典所列活用形逐张比对。`course-inflect.js` 记录同形词、词组和兼类词的变形依据。「서툴다」按《标准语规定》第 16 项写作 서툴러，与词典数据的 서툴어 不同。原数据中 6 处活用形错字已更正。
+- 词卡的变形由本站程序生成，已与词典所列活用形逐张比对。`course-inflect.js` 记录同形词、词组和兼类词的变形依据。「서툴다」按《标准语规定》第 16 项写作 서툴러，与词典数据的 서툴어 不同。原数据中 6 处活用形错字，以及误标为动词的 4 个名词（사인、재현、정세、환호）已更正。
 - `course-forms.js` 和 `book-forms.js` 的检索词形来自词典活用及本站教材。编排时借助 [Kiwi / kiwipiepy](https://github.com/bab2min/kiwipiepy) 0.26.0 在本地提取词形。分析器和模型没有打包进网页。候选来自已见用例和有限的形态分析，可能有歧义或漏项。精读标注另按本文义选卡。
 - [spellcheck-ko 的历史词典快照](https://github.com/spellcheck-ko/korean-dict-nikl-krdict/tree/e7249562dca526461a347eb2cc5a2e67a17c4488) 用于消歧对照。原有 `voice.js` 词典读音及编号表来自 [hunspell-dict-ko](https://github.com/spellcheck-ko/hunspell-dict-ko/tree/606164264399ca037325bd41750f9c108ed4c290/data)，按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供。
 - `search-fold.js` 改编自 [OpenCC · TSCharacters.txt](https://github.com/BYVoid/OpenCC/blob/master/data/dictionary/TSCharacters.txt)。© OpenCC contributors，依 [Apache License 2.0](LICENSE.OpenCC.txt) 使用，抽取单字首选映射供繁简搜索，省去未变化的字符。多义繁简字可能需要改用韩文查找。
