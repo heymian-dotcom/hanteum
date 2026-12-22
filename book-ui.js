@@ -364,6 +364,7 @@ window.BookUI=(()=>{
            <p>${esc(explain)}</p>
            ${isGrammar?`<p lang="ko">${highlightExample(full,item.examples[0].hi)}</p>
            <div class="ac-flex">${speak(full,'读整句')}${Speaking.link(full,item.zh)}</div>${BookGrammar.help(id)}`:`<details><summary>中文翻译</summary><p>${esc(item.zh)}</p></details>${Contexts.forms(item)}`}
+           ${window.ClaudeUI?.button('这题再讲讲',()=>ClaudeUI.about.question({title:isGrammar?item.pattern:'教材精读',passage:isGrammar?'':item.passage,question:isGrammar?q.sentence:q.promptKo,options:options.map(n=>item.choices[n]),answer:options.indexOf(0),pick:options.indexOf(pick),why:explain,zh:isGrammar?q.zh:item.zh}))??''}
            <div class="ac-spread">${act('再试一次',`data-bk-retry="${id}"`)}${group[i+1]?act('下一题 '+next(),`data-bk-goto="${group[i+1]}"`):jump('下一项 '+next(),u.id,current.role,isGrammar?'reading':'write')}</div>
         </div>`:''}
       </section>`;
@@ -433,6 +434,8 @@ window.BookUI=(()=>{
       <details class="bk-mini"><summary>中文提示</summary><p>${esc(zh)}${esc(more||'')}${u.id==='Y61-04'?'另问未申请的最主要原因，独立于上文计数。':''}</p></details>
       <small>${extra?'录音及跟读对应开头部分。':''}这是一种写法，请换成自己的例子和理由。</small></details>`;
   }
+  // Reads the box at the moment of the tap, so the newest text is sent.
+  const draftHelp=(id,title,task)=>window.ClaudeUI?.button('让 AI 老师批改',()=>ClaudeUI.about.draft({title,task,box:$(id)}))??'';
   function express(u){
     const prev=B.current().drafts[u.id]?.text||'';
     return `<h3>开口说，也可以写下来</h3><p class="bk-prompt">${esc(u.task.w)}</p>
@@ -440,6 +443,7 @@ window.BookUI=(()=>{
       ${u.response?`<details class="bk-mini"><summary>查看本课阅读材料</summary><p lang="ko" class="bk-passage">${esc(u.task.r[0])}</p>${speak(u.task.r[0],'听短文')}</details>`:''}
       <textarea id="bk-draft" rows="5" lang="ko" maxlength="1200" spellcheck="false" aria-label="本课韩文草稿" placeholder="여기에 써 보세요.">${esc(prev)}</textarea>
       <div class="ac-spread"><span class="ac-muted">随学习进度保存 · <span id="bk-count">${lengthHint(u,prev)}</span></span>${act('复制草稿','data-bk-copy')}</div>
+      ${draftHelp('bk-draft','本课作文',u.task.w)}
       ${response(u)}
       <details class="bk-model"><summary>可借用的句型与示范</summary>
       ${u.task.g.map((_,i)=>{
@@ -464,7 +468,8 @@ window.BookUI=(()=>{
           <label class="bk-check"><input data-bk-activity="${i}" type="checkbox" aria-label="${kind}完成" ${B.sectionRead(u,i)?'checked':''}> 已完成</label></div>
         <p class="bk-prompt">${esc(prompt)}</p>${source}
         ${i===m[4]&&voice?BookRecord.block(u.id+'/class'):''}
-        <textarea data-bk-note="${i}" rows="2" maxlength="300" aria-label="课堂${kind}回答" spellcheck="false" placeholder="${kind==='口语'||kind==='拼读'?'写下关键词，录音时尽量不看稿':'写下我的回答或要点'}">${esc(note)}</textarea>
+        <textarea data-bk-note="${i}" id="bk-note-${i}" rows="2" maxlength="300" aria-label="课堂${kind}回答" spellcheck="false" placeholder="${kind==='口语'||kind==='拼读'?'写下关键词，录音时尽量不看稿':'写下我的回答或要点'}">${esc(note)}</textarea>
+        ${draftHelp('bk-note-'+i,'课堂练习',prompt+(['阅读','听力'].includes(kind)&&u.id!=='K4A-05'?'\n短文：'+u.task.r[0]:'')+'\n参考表达：'+ko)}
         <details class="bk-mini bk-answers"><summary>${['阅读','听力'].includes(kind)?'对照要点':'参考表达'}</summary>
           <p lang="ko">${esc(ko)}</p><p>${esc(zh)}</p>
           ${m[4]===i?`<div class="ac-flex">${speak(ko,'听示范')}${Speaking.link(ko,zh)}</div>`:''}

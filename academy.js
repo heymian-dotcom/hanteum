@@ -165,6 +165,7 @@ window.Academy = (() => {
       <div class="ac-columns">
         <div>
           ${DailyUI.overview(plan)}
+          ${window.ClaudeUI?.home()??''}
           ${BookUI.home(plan)}
           ${CourseUI.home(plan)}
           <div class="ac-heading"><h2>自由练习</h2><button class="ac-link" data-act="mistakes">错题复习 · ${mistakes} ${icon('next')}</button></div>

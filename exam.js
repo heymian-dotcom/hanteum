@@ -131,6 +131,7 @@ window.Exam = (() => {
     db.history.unshift(run);db.history.length=Math.min(20,db.history.length);
     db.active=null;save();report(0);
   }
+  const script=g=>g.lines.map(l=>(l[0]==='m'?'남자: ':'여자: ')+l[1]).join('\n');
   function report(index){
     clearInterval(timer);stop();mode='report';run=db.history[index];groups=paper(run.kind);
     const wrong=groups.findIndex(g=>g.questions.some(q=>!correct(run,q)));
@@ -142,7 +143,9 @@ window.Exam = (() => {
     }
     root.innerHTML=`<div class="ac-spread"><h2>${labels[run.kind]}分析 · ${score(run)} / 100</h2>${btn('lobby','模考中心')}</div>
       <div class="ac-sheet ex-box"><p>${run.timeout?'到时交卷':'已交卷'} · 答对 ${score(run)/2} 题 · 漏答 ${50-Object.keys(run.answers).length} 题。点题号查看原文与解析。</p>
-      ${grid()}<div class="ac-flex">${btn('goto:'+Math.max(0,wrong),wrong<0?'查看解析':'从首道错题复盘',true)}</div></div>
+      ${grid()}<div class="ac-flex">${btn('goto:'+Math.max(0,wrong),wrong<0?'查看解析':'从首道错题复盘',true)}
+        ${wrong<0?'':window.ClaudeUI?.button('让 AI 老师分析',()=>ClaudeUI.about.paper({title:labels[run.kind]+'模考',ref:run.kind+run.end,score:score(run)+' / 100',types:[...rows].map(([type,qs])=>type+' '+qs.filter(q=>correct(run,q)).length+'/'+qs.length),blank:groups.flatMap(g=>g.questions).filter(q=>run.answers[q.num]==null).map(q=>q.num),wrong:groups.flatMap(g=>g.questions.filter(q=>!correct(run,q)).map(q=>({
+          num:q.num,type:run.kind==='listening'?g.type:TOPIK_BAND_META[g.band].short,passage:run.kind==='listening'?script(g):g.passage,question:q.promptKo||q.prompt,right:q.options[q.answer],pick:q.options[run.answers[q.num]]})))}))??''}</div></div>
       <article class="ac-sheet ex-box"><h3>按题型复盘</h3>${[...rows].sort((a,b)=>ratio(a[1])-ratio(b[1])).map(([type,qs])=>{
         const q=qs.find(q=>!correct(run,q))||qs[0];
         return `<button class="ac-subject" data-ex="goto:${groups.findIndex(g=>g.questions.includes(q))}">${type}<span>${qs.map(q=>q.num).join(' · ')}</span><b>${qs.filter(q=>correct(run,q)).length} / ${qs.length}</b>${icon('next')}</button>`;
@@ -235,7 +238,8 @@ window.Exam = (() => {
           return `<button lang="ko" aria-pressed="${selected}" class="${style}" data-ex="choose:${q.num}:${i}" ${reveal?'disabled':''}>
             <b>${CIRCLED_NUMS[i]}</b>${q.images?'<span aria-label="'+esc(t)+'" role="img">'+q.images[i]+'</span>':esc(t)}</button>`;
         }).join('')}</div>
-        ${reveal?`<div class="ex-notes"><b>${correct(run,q)?'回答正确':'你的答案 '+(CIRCLED_NUMS[run.answers[q.num]]||'未作答')} · 正解 ${CIRCLED_NUMS[q.answer]}</b><p>${esc(q.explain)}</p></div>`:''}</div>`).join('')}
+        ${reveal?`<div class="ex-notes"><b>${correct(run,q)?'回答正确':'你的答案 '+(CIRCLED_NUMS[run.answers[q.num]]||'未作答')} · 正解 ${CIRCLED_NUMS[q.answer]}</b><p>${esc(q.explain)}</p>
+          ${window.ClaudeUI?.button('这题再讲讲',()=>ClaudeUI.about.question({title:labels[run.kind]+' 第 '+q.num+' 题',passage:audio?script(g):g.passage,question:q.promptKo||q.prompt,options:q.options,answer:q.answer,pick:run.answers[q.num],why:q.explain,zh:g.zh}))??''}</div>`:''}</div>`).join('')}
         ${learn&&!shown?btn('grade','核对答案',true,!completed):''}
         ${reveal?(audio?transcript(g):`<div class="ex-notes">${esc(g.zh)}</div>${btn('read','进入逐篇精读')}`):''}
       </article>

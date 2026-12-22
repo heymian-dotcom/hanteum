@@ -97,6 +97,12 @@
 
 本站限时卷、分级练习及能力自评为教学用途。公开试卷的入口参考 [TOPIK GUIDE 历届试卷索引](https://www.topikguide.com/previous-papers/)，试卷与录音由外部来源提供。请遵守各原站的使用条款。
 
+## AI 老师
+
+讲解、批改、对话、新题、照片整理和诊断由 Claude 实时生成，未经人工审校，也不属于上述任何来源。写作评分项和分值与写作页的自评表相同，参照 TOPIK II 公布的评分范畴。评分是模拟，没有用官方已评分答卷校准过。生成的题目由第二次独立作答核对答案，仍可能有错。
+
+程序直接使用 [@anthropic-ai/sdk 1.24.0](https://github.com/anthropics/anthropic-sdk-typescript)，Apache 2.0 许可，全文见 `scripts/claude-sdk/LICENSE`。打包文件内含该 SDK 依赖的 @opentelemetry/api（Apache 2.0）、standardwebhooks 与 @stablelib/base64（MIT）和 fast-sha256（Unlicense）。
+
 ## 离线词典及复建
 
 词典索引和分义文件按块使用 gzip 压缩。网页只在查词时分块载入。`dict-inflate.js` 保留 [fflate 0.8.2](https://github.com/101arrowz/fflate/tree/v0.8.2) 的 MIT 许可及原署名，使用同步解压函数，可用 esbuild 0.25.12 在临时目录按以下命令复建。替换前将原许可注释保留在文件开头。

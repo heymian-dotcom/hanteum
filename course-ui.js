@@ -666,6 +666,7 @@ window.CourseUI=(()=>{
       const comparisons=withContext?current.context.choices.filter(x=>x.key!==current.context.key):[];
       dialog.querySelector('.cr-answer').innerHTML=`<p><b>${ok?'答对了':'答案 · '+esc(current.answer)}</b></p>
         ${numericReading(current.context)}<p>${esc(current.explanation)}</p>
+        ${window.ClaudeUI?.button('这题再讲讲',()=>ClaudeUI.about.question({title:current.title,question:[withContext?current.context.ko:current.title,current.hint].filter(Boolean).join('\n'),options:current.options,answer:current.options.indexOf(current.answer),pick:+b.dataset.opt,why:current.explanation}))??''}
         ${comparisons.length?`<details class="cr-pairs" ${ok?'':'open'}><summary>对比其他用法 · ${comparisons.length}</summary>${comparisons.map(contrastLine).join('')}</details>`:''}
         <div class="ac-spread">${withContext?'':audio(current.speak)}
           <button type="button" class="ac-btn solid" data-next>${idx+1===items.length?'看结果':'下一题'} ${next()}</button></div>`;

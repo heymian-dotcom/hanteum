@@ -135,6 +135,7 @@ window.BookReview=(()=>{
         `data-bv="pick" data-value="${n}" ${done?'disabled':''} data-result="${!done?'':n===0?'correct':item.pick===n?'wrong':''}"`,'bk-option')).join('')}</div>
       ${done?`<div class="dy-feedback ${correct?'':'dy-error'}" role="status">
         <b>${correct?'答对了':'正确答案 · '+esc(q.choices[0])}</b><p>${esc(q.why||q.choices[0])}</p>
+        ${window.ClaudeUI?.button('这题再讲讲',()=>ClaudeUI.about.question({title:'本册自测',passage:q.passage,question:[q.text,q.hint].filter(Boolean).join('\n'),options:item.order.map(n=>q.choices[n]),answer:item.order.indexOf(0),pick:item.order.indexOf(item.pick),why:q.why}))??''}
         <div class="ac-spread">${speak(q.clip,'听示范')}
           ${act((index+1===items.length?'查看结果':'下一题')+' '+next(),'data-bv="next"','ac-btn solid')}</div>
         </div>`:''}

@@ -188,6 +188,10 @@ window.DailyUI=(()=>{
         <b>${a===q.answer?'答对了':'你选了 '+CIRCLED_NUMS[a]+' · 正确答案 '+CIRCLED_NUMS[q.answer]}</b>
         <p>${esc(s==='grammar'?(q.why||q.cueMeaning+'。'+Daily.grammar(t.id).attach):q.explain)}</p>
         ${s==='grammar'?`<p lang="ko">${esc(q.full)}</p><div class="ac-flex">${listen(q.full)}${Speaking.link(q.full,q.zh)}</div>${BookGrammar.help(t.id)}`:''}
+        ${window.ClaudeUI?.button('这题再讲讲',()=>{
+          const r=s==='grammar'?null:Daily.reading(t.id);
+          return ClaudeUI.about.question({title:'今日'+names[s],passage:r?.passage,question:r?q.promptKo:q.sentence,options:q.options,answer:q.answer,pick:a,why:r?q.explain:q.why,zh:r?r.zh:q.zh});
+        })??''}
       </div>`:''}</div>`;
   }
   function draw(s){

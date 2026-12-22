@@ -187,7 +187,8 @@ window.BookPressUI=({B,$,root,act,jump,link,shelf,next,normalize,searchTerms,ope
         <label class="bk-check"><input data-bp-mark type="checkbox" ${done?'checked':''}> 已完成</label></div>
         <h3>${esc(title(p,i))}</h3>${p.exam?drills(p,i):exercise(p,i)}
         <details class="bk-mini" ${drafted?'open':''}><summary>${p.exam?'错因与笔记':'任务笔记'} · 自动保存</summary>
-          <textarea id="bp-draft" maxlength="300" rows="3" spellcheck="false" aria-label="专题笔记" placeholder="写下答案、线索或需要复习的表达">${esc(drafted)}</textarea></details>
+          <textarea id="bp-draft" maxlength="300" rows="3" spellcheck="false" aria-label="专题笔记" placeholder="写下答案、线索或需要复习的表达">${esc(drafted)}</textarea>
+          ${p.exam?'':window.ClaudeUI?.button('让 AI 老师批改',()=>ClaudeUI.about.draft({title:title(p,i),task:title(p,i)+'\n'+(p.study[i]?.[2]||''),box:$('bp-draft')}))??''}</details>
         <div class="ac-spread bp-nav">${nav(i-1,'← 上一项')}${act('看目录','data-bp-toc')}${nav(i+1,'下一项 →')}</div>
       </article>
       <div id="bp-toc" class="ac-spread bk-head"><h3>${p.exam?'按题型练习':p.chapters?'发音练习':p.mode==='grade'?'分册目录':p.mode==='guide'||p.mode==='initial'?'补充练习':'分课主题'}</h3><span class="ac-muted">${num} 项</span></div>

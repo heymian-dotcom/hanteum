@@ -91,7 +91,8 @@ window.BookTopicUI=({B,$,act,jump,speak,shelf,next,normalize,searchTerms})=>{
         <p class="bk-prompt">${esc(t.ask)}</p>
         ${BookRecord.block('theme/'+t.no)}
         <details class="bk-mini" ${memo(t)?'open':''}><summary>回答要点 · 自动保存</summary>
-        <textarea id="bt-draft" maxlength="300" rows="4" spellcheck="false" aria-label="话题要点" placeholder="限 300 字，可先记下韩文关键词">${esc(memo(t))}</textarea></details>
+        <textarea id="bt-draft" maxlength="300" rows="4" spellcheck="false" aria-label="话题要点" placeholder="限 300 字，可先记下韩文关键词">${esc(memo(t))}</textarea>
+        ${window.ClaudeUI?.button('让 AI 老师批改',()=>ClaudeUI.about.draft({title:t.title,task:t.ko+'\n'+t.ask,box:$('bt-draft')}))??''}</details>
         <details class="bk-mini"><summary>答完再自查</summary><p>${esc(t.tip)}</p></details>
         ${paper(t)}
         <div class="ac-spread bp-nav">${nav(t.i-1,'← 上一题')}${jump('话题目录','themes')}${nav(t.i+1,'下一题 →')}</div>

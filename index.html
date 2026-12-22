@@ -234,6 +234,7 @@
   <link rel="stylesheet" href="./course.css">
   <link rel="stylesheet" href="./books.css">
   <link rel="stylesheet" href="./plan.css">
+  <link rel="stylesheet" href="./claude.css">
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] min-h-full">
 
@@ -290,6 +291,7 @@
     <!-- Navigation Tabs -->
     <nav class="max-w-5xl mx-auto px-3 sm:px-5 flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-[var(--card-border)]" aria-label="主导航">
       <button data-tab="home" class="nav-tab">学习首页</button>
+      <button data-tab="claude" class="nav-tab">AI 老师</button>
       <button data-tab="study" class="nav-tab">单词</button>
       <button data-tab="books" class="nav-tab">教材</button>
       <button data-tab="course" class="nav-tab">分级课程</button>
@@ -316,6 +318,7 @@
     <section id="panel-listening" class="tab-panel hidden"></section>
     <section id="panel-writing" class="tab-panel hidden"></section>
     <section id="panel-exam" class="tab-panel hidden"></section>
+    <section id="panel-claude" class="tab-panel hidden"></section>
     <!-- ==================== TAB 1: 今日速学 (SRS CONTINUOUS STUDY) ==================== -->
     <section id="panel-study" class="tab-panel">
       <div id="plan-source"></div>
@@ -897,7 +900,7 @@
       <div class="space-y-3 text-xs sm:text-sm">
         <section class="cr-install">
           <div>
-            <strong id="app-version">한틈 · v19</strong>
+            <strong id="app-version">한틈 · v20</strong>
             <p id="offline-status" role="status">正在确认离线教材…</p>
           </div>
           <button type="button" class="ac-btn" id="check-updates">检查更新</button>
@@ -1128,6 +1131,9 @@
 <script src="./study-exercises.js"></script>
 <script src="./plan-ui.js"></script>
 <script src="./audio-packs.js"></script>
+<script src="./claude.js"></script>
+<script src="./claude-tasks.js"></script>
+<script src="./claude-ui.js"></script>
 <script>
 /* Standalone theme bootstrap: ONLY runs if opened outside Antigravity (e.g. phone Safari/Chrome) */
 (function ensureStandaloneTheme() {
@@ -5214,6 +5220,9 @@ function showTinyNotice(msg) {
     el.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] shadow-lg text-xs text-[var(--foreground)] transition-opacity';
     document.body.appendChild(el);
   }
+  // A dialog covers everything outside it, so the notice is shown inside the top one.
+  const top = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
+  if (el.parentElement !== top) top.append(el);
   el.textContent = msg;
   el.style.opacity = '1';
   el.classList.remove('hidden');
@@ -5724,6 +5733,7 @@ function renderFlashcard() {
           </div>` : ''}
 
           ${renderExampleBox(w)}
+          ${window.ClaudeUI?.button('问 AI 老师', () => ClaudeUI.about.word(w, lessonZh)) ?? ''}
 
           <div class="pt-3 border-t border-[var(--card-border)] grid grid-cols-3 gap-2">
             <button type="button" data-rate="1"
@@ -5952,6 +5962,7 @@ function renderGrammarList() {
             </div>
           `).join('')}
         </div>
+        ${window.ClaudeUI?.button('问 AI 老师', () => ClaudeUI.about.grammar(g)) ?? ''}
       </article>
     `;
   }).join('');
@@ -6245,6 +6256,7 @@ function renderReadingTab() {
                 <div class="p-3 rounded-lg text-xs leading-relaxed ${isOk ? 'surface-success' : 'surface-error'}">
                   <div class="font-semibold mb-1">${isOk ? `✓ 回答正确！答案：${CIRCLED_NUMS[q.answer]}` : `✗ 正确答案：${CIRCLED_NUMS[q.answer]} ${esc(q.options[q.answer])}`}</div>
                   <p class="opacity-95">${esc(q.explain)}</p>
+                  ${window.ClaudeUI?.button('这题再讲讲', () => ClaudeUI.about.question({title:item.title, passage:item.passage, question:q.promptKo, options:q.options, answer:q.answer, pick:chosen, why:q.explain, zh:item.zh})) ?? ''}
                 </div>
               ` : ''}
             </div>
@@ -6587,6 +6599,7 @@ function openWordDetail(id, meaning) {
 
       ${renderConjugationBlock(w, true)}
       ${renderExampleBox(w)}
+      ${window.ClaudeUI?.button('问 AI 老师', () => ClaudeUI.about.word(w, meaning)) ?? ''}
 
       ${w.isCustom ? `<div class="pt-2 border-t border-[var(--card-border)] flex justify-end"><button type="button" id="detail-delete-btn" class="text-xs text-[var(--error)] hover:underline">删除此自定义单词</button></div>` : ''}
     </div>
@@ -7361,6 +7374,9 @@ function checkDrillAnswer(userAns) {
       </div>
     ` : ''}
     <p class="text-xs text-[var(--foreground)] opacity-95 leading-relaxed">${esc(currentQ.explanation)}</p>
+    ${((q, typed) => window.ClaudeUI?.button('这题再讲讲', () => ClaudeUI.about.question({title:'专项练习',
+      passage:isReading ? q.readingItem.passage : q.passage, question:isReading ? q.subQ.promptKo : q.promptKo || [q.promptTitle, q.targetLabel, q.promptSub].filter(Boolean).join('\n'),
+      options:typed ? [] : q.options, right:q.answer, typed, correct:isRight, answer:q.options.indexOf(q.answer), pick:q.options.indexOf(userAns), why:q.explanation, zh:transZh})) ?? '')(currentQ, document.getElementById('drill-type-input') ? String(userAns) : '')}
     ${transZh ? `
       <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs space-y-1">
         <div class="flex items-start justify-between gap-2">
@@ -7559,6 +7575,7 @@ function switchTab(tab, target) {
   if (activeTab === 'books' && tab !== 'books') BookUI.leave();
   if (activeTab === 'writing') Writing.leave();
   if (activeTab === 'listening' || activeTab === 'exam') Exam.leave();
+  if (activeTab === 'claude') window.ClaudeUI?.leave();
   KoreanAudio.stop();
   if (activeTab !== tab) window.scrollTo(0,0);
   if (tab !== 'drill') stopDrillTimer();
@@ -7582,6 +7599,7 @@ function switchTab(tab, target) {
   if (tab === 'speaking') Speaking.open(target);
   if (tab === 'writing') Writing.open(target);
   if (tab === 'exam') Exam.open(target);
+  if (tab === 'claude') window.ClaudeUI?.open(target);
   if (tab === 'grammar' || tab === 'reading') DailyUI.open(tab,target);
   if (tab === 'vocab') renderVocabList(false);
   if (tab === 'conjugator') renderLiveConjugator();
@@ -8128,7 +8146,7 @@ function initEvents() {
     const tag = (e.target?.tagName || '').toLowerCase();
     const anyModalOpen = WINDOWS.some(id => !document.getElementById(id)?.classList.contains('hidden'));
     // An input method uses Escape for its own candidates.
-    if (e.key === 'Escape' && !e.isComposing && anyModalOpen) { closeWordDetail(); closeAdd(); closeBatch(); closeSet(); return; }
+    if (e.key === 'Escape' && !e.isComposing && anyModalOpen && !document.querySelector('dialog[open]')) { closeWordDetail(); closeAdd(); closeBatch(); closeSet(); return; }
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     if (anyModalOpen || document.querySelector('dialog[open]')) return;
     if (e.key.toLowerCase() === 'd') { state.settings.deskMode = !state.settings.deskMode; saveState(); applyDeskModeUI(); return; }
@@ -8169,6 +8187,7 @@ CourseUI.init();
 BookUI.init();
 PlanUI.init();
 AudioPacks.init();
+window.ClaudeUI?.init();
 if(BookUI.hashTarget())switchTab('books',BookUI.hashTarget());
 else switchTab(location.hash === '#speaking' ? 'speaking' : location.hash==='#course'?'course':'home');
 window.addEventListener('hashchange', () => {

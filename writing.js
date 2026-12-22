@@ -285,6 +285,7 @@
       ${review.paper?'<p class="wr-muted">请对照纸上的作答逐项自评。</p>':`<h3>我的作答</h3>
       ${values.map((v,i)=>`<p class="wr-answer" lang="ko">${q<53?['㉠　','㉡　'][i]:''}${esc(v) || '—'}</p>`).join('')}
       <ul class="wr-feedback">${feedback(q,t,values).map(line=>`<li>${line}</li>`).join('')}</ul>`}
+      ${marking(q,t,values)}
       <h3>参考写法${q>=53?' · '+count(t.model)+' 字':''}</h3>
       ${q<53?button('listen','▶ 听完整例文'):''}
       ${model.map((m,i)=>`<p class="wr-model" lang="ko">${q<53?['㉠　','㉡　'][i]:''}${m}</p>
@@ -300,6 +301,28 @@
         ${review.exam && q<54 ? button('next','下一题自评 →','wr-primary') : button('history','查看记录','wr-primary')}
       </div>
     </div>`;
+  }
+
+  // The task as plain text, for marking by Claude.
+  function taskText(q,t) {
+    if (q===53) return `다음 자료를 참고하여 200~300자로 글을 쓰십시오. 단, 글의 제목을 쓰지 마십시오.\n${t.heading}（출처: ${t.source}, 단위: ${t.unit}）\n${t.metric}\n${
+      t.values.map(([label,...v])=>label+': '+v.map((n,i)=>(t.groups.length>1?t.groups[i]+' ':'')+n+t.unit).join(', ')).join('\n')}\n${t.details.map(d=>d.join(': ')).join('\n')}`;
+    if (q===54) return `다음을 읽고 ‘${t.heading}’에 대해 자신의 생각을 600~700자로 쓰십시오. 단, 문제를 그대로 옮겨 쓰지 마십시오.\n${t.body}\n${t.bullets.map(b=>'- '+b).join('\n')}`;
+    return `㉠과 ㉡에 들어갈 말을 각각 한 문장으로 쓰십시오.\n${t.heading?t.heading+'\n':''}${t.body}`;
+  }
+  function marking(q,t,values) {
+    const item=review;
+    return window.ClaudeUI?.essay({
+      id:item.at+'-'+q, q, title:'ABC'[item.set]+' 卷 '+q+' 题 · '+t.title, task:taskText(q,t), paper:!!item.paper,
+      model:q<53?'㉠ '+t.model[0]+'\n㉡ '+t.model[1]:t.model, count:count(values.join('')), answers:values,
+      // The learner decides. The numbers land in the same boxes as a mark of their own.
+      adopt(points) {
+        item.scores[q]=points;
+        save();
+        if (visible && review===item && book.q===q) render();
+        showTinyNotice('已填入自评分，可以再改');
+      }
+    }) ?? '';
   }
 
   function history() {
