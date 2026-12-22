@@ -32,16 +32,18 @@ test('every card with dictionary forms agrees with the generated ones',()=>{
   for(const w of fresh){
     if(!C.canInflect(w)||!w.entry[17]?.length)continue;
     const x=conjugate(w.ko,w.pos,w.rule),stem=x.stem;
-    const open=x.rule==='l_drop'?x.nikka.slice(0,-2):stem;
-    const known=new Set([x.modPresent,x.modPast,x.aeoStem,x.nikka.slice(0,-1),x.formal,open+'는',x.past.replace(/어요$/,'습니다'),
+    const known=new Set([x.modPresent,x.modPast,x.aeoStem,x.nikka.slice(0,-1),x.formal,x.past.replace(/어요$/,'습니다'),
       ...['고','지','기','거라','너라'].map(e=>stem+e)]);
     for(const form of w.entry[17]){
       compared++;
       if(!known.has(form)&&!known.has(contract(form)))wrong.push([w.entry[0],w.ko,form,x.rule].join(' '));
     }
   }
+  // These describe a present state with the past form (낡았습니다), so the plain formal form is not shown.
+  const plain=['n1442 오래되다 오래됩니다','n2060 낡다 낡습니다','n4222 못되다 못됩니다','n4786 안되다 안됩니다'];
+  // 늦다 is taught as 晚 (늦은). 늦는 belongs to its use as a verb.
   // The dictionary row lists 서툴어, the standard form is 서툴러 (표준어 규정 제16항).
-  assert.deepEqual(wrong,['n4566 서툴다 서툴어 twin']);
+  assert.deepEqual(wrong.sort(),[...plain.map(x=>x+' regular'),'n4566 서툴다 서툴어 twin','n146 늦다 늦는 regular'].sort());
   assert.ok(compared>6000,String(compared));
 });
 
@@ -60,6 +62,14 @@ test('irregular classes, compounds and homographs',()=>{
     ['감동적이다','adj','감동적이에요','감동적이었어요','감동적인','감동적이면','감동적입니다'],
     ['줄짓다','verb','줄지어요','줄지었어요','줄짓는','줄지으면','줄짓습니다'],
     ['따르다','verb','따라요','따랐어요','따르는','따르면','따릅니다'],
+    ['뒤적이다','verb','뒤적여요','뒤적였어요','뒤적이는','뒤적이면','뒤적입니다'],
+    ['편집적이다','adj','편집적이에요','편집적이었어요','편집적인','편집적이면','편집적입니다'],
+    ['재밌다','adj','재밌어요','재밌었어요','재밌는','재밌으면','재밌습니다'],
+    ['헐겁다','adj','헐거워요','헐거웠어요','헐거운','헐거우면','헐겁습니다'],
+    ['비좁다','adj','비좁아요','비좁았어요','비좁은','비좁으면','비좁습니다'],
+    ['비다','verb','비어요','비었어요','비는','비면','빕니다'],
+    ['지다','verb','져요','졌어요','지는','지면','집니다'],
+    ['낡다','adj','낡았어요','낡았었어요','낡은','낡으면','낡았습니다'],
     ['돌아가시다','verb','돌아가세요','돌아가셨어요','돌아가시는','돌아가시면','돌아가십니다']
   ])assert.deepEqual([...forms(ko,pos)],expected,ko);
   const present=key=>{const w=C.byCourse.get(key);return conjugate(w.ko,w.pos,w.rule).present};
@@ -76,6 +86,12 @@ test('phrases inflect on their last word, fixed utterances do not',()=>{
   assert.deepEqual([f('i4').ko,f('i4').pos],['멀다','adj']);
   assert.equal(f('i17').rule,'regular');
   assert.equal(f('i289'),null);
+  assert.equal(f('i454'),null); // 너는 너고 나는 나다: the pronoun 나, not the verb 나다
+  assert.equal(f('n1769').pos,'adj');
+  // Another sense of 눈(이) 높다 saved from the dictionary, and an idiom that has no card.
+  const saved=ko=>C.inflection({ko,pos:'phrase',entry:['ref1_1',0,ko,'','관용구']});
+  assert.equal(saved(C.byCourse.get('i4').ko).pos,'adj');
+  assert.deepEqual([saved('없는 말이 많다').pos,saved('없는 손을 잡다').pos],['adj','verb']);
   assert.equal(f('n1865').noun,'감동적');
   assert.ok(C.limited(vocab.find(w=>w.entry?.[6]===61342)));
   for(const key of [...c.INFLECT.fixed,...c.INFLECT.copula,...c.INFLECT.regular,...c.INFLECT.verbs])assert.ok(C.byCourse.has(key),key);

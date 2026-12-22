@@ -117,9 +117,10 @@ window.CourseUI=(()=>{
     if(!ko)return '';
     const text=C.exAudio(ko),whole=r[24]||C.translation(ko);
     const turns=ko.split(' / '),lines=whole.split(' / '),paired=lines.length===turns.length;
+    const hits=C.findForms(turns,w);
     let form='';
     const sentences=turns.map((k,i)=>{
-      const hit=C.findForm(k,w);
+      const hit=hits[i];
       if(hit&&!form)form=k.slice(...hit);
       const shown=hit?esc(k.slice(0,hit[0]))+`<mark class="mark-ko">${esc(k.slice(...hit))}</mark>`+esc(k.slice(hit[1])):esc(k);
       return `<p lang="ko">${shown}</p>${paired&&whole?`<p class="cr-zh">${esc(lines[i])}</p>`:''}`;

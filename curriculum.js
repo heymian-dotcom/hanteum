@@ -31,7 +31,7 @@ window.Curriculum=(()=>{
   function settle(w){
     if(w.entry)w.pos=posId(w.entry[4],w.entry[0]);
     const inflects=canInflect(w);
-    w.rule=inflects?INFLECT.rules[w.entry?.[6]]||detectRule(w.ko):limited(w)?'limited':w.pos;
+    w.rule=inflects?INFLECT.rules[w.entry?.[6]]||detectRule(w.ko,w.pos):limited(w)?'limited':w.pos;
     w.trapRegular=inflects&&w.rule==='regular'&&['ㅂ','ㄷ','ㅅ','ㅎ'].includes(decompose(w.ko.at(-2))?.jong);
     return w;
   }
@@ -49,17 +49,23 @@ window.Curriculum=(()=>{
   function inflection(w){
     if(canInflect(w))return w;
     if(!w.entry||w.legacy)return null;
-    const key=w.entry[0],part=w.entry[4];
+    const part=w.entry[4];
     if(/관형사.명사$/.test(part)&&w.ko.endsWith('적'))return {ko:w.ko+'이다',pos:'adj',rule:'copula',noun:w.ko};
     // -되다, -하다 and 어떡하다 inflect like the verbs they contain.
     if((part==='접사'||part==='줄어든말')&&/[되하]다$/.test(w.ko)){
       const ko=w.ko.replace(/^-/,'');
-      return {ko,pos:'verb',rule:detectRule(ko),phrase:w.ko};
+      return {ko,pos:adjectivePhrase.has(w.entry[0])?'adj':'verb',rule:detectRule(ko),phrase:w.ko};
     }
-    if(!/^(?:구|관용구|표현)$/.test(part)||!w.ko.endsWith('다')||INFLECT.fixed.has(key))return null;
+    if(!/^(?:구|관용구|표현)$/.test(part)||!w.ko.endsWith('다'))return null;
+    // Another sense saved from the dictionary inflects like the card with the same wording.
+    const card=byCourse.has(w.entry[0])?w:bySpell.get(spelling(w.ko))?.find(x=>x.entry&&/^(?:구|관용구|표현)$/.test(x.entry[4]));
+    const key=(card||w).entry[0];
+    if(INFLECT.fixed.has(key))return null;
     const ko=w.ko.replace(/\[.*?\]|\(.*?\)/g,'').trim().split(/\s+/).at(-1);
-    const pos=INFLECT.copula.has(key)||adjectivePhrase.has(key)?'adj':'verb';
-    return {ko,pos,rule:INFLECT.copula.has(key)?'copula':INFLECT.regular.has(key)?'regular':detectRule(ko),phrase:w.ko};
+    const listed=bySpell.get(ko);
+    const adjective=card?adjectivePhrase.has(key):!!listed&&listed.every(x=>x.pos==='adj');
+    const pos=INFLECT.copula.has(key)||adjective?'adj':'verb';
+    return {ko,pos,rule:INFLECT.copula.has(key)?'copula':INFLECT.regular.has(key)?'regular':detectRule(ko,pos),phrase:w.ko};
   }
   const label=w=>w.isCustom?'自建词包':w.grade?w.grade+' 级词汇':banks[w.group]||'教材补充';
   const keyOf=w=>w.grade?'n'+w.grade:w.group||(w.legacy?'legacy':'custom');
@@ -306,9 +312,14 @@ window.Curriculum=(()=>{
     const rest=(p,re)=>token.startsWith(p)&&re.test(token.slice(p.length));
     return rest(c.stem,afterStem)||rest(c.open,afterVowel)||(c.long&&rest(c.long,afterVowel))||rest(c.base,/^(?:니|면|며|므로|려|러|시|신|세|십|셨|실|나$|나요)/);
   }
+  // Dialogues are searched as a whole: only the turns with the best match keep their hit.
+  function findForms(turns,w){
+    const hits=turns.map(text=>findForm(text,w)),best=Math.min(...hits.map(h=>h?h[2]:9));
+    return hits.map(h=>h&&h[2]===best?h.slice(0,2):null);
+  }
   function findForm(text,w){
     const plain=text.indexOf(w.ko),f=inflection(w);
-    if(!f||f.noun)return plain<0?null:[plain,plain+w.ko.length];
+    if(!f||f.noun)return plain<0?null:[plain,plain+w.ko.length,0];
     const tokens=[...text.matchAll(/[가-힣]+/g)].map(m=>[m[0],m.index]);
     const words=f.phrase?f.phrase.replace(/\[.*?\]|\(.*?\)/g,'').trim().split(/\s+/).slice(0,-1).reverse():[];
     const follows=(i,n)=>{const prev=tokens[i-1-n]?.[0];return !!prev&&(prev.startsWith(words[n])||words[n].startsWith(prev))};
@@ -317,13 +328,13 @@ window.Curriculum=(()=>{
       ([t])=>Contexts.roots(t).includes(f.ko),
       ([t])=>formOf(t,f)&&!(t!==f.ko&&bySpell.has(t))
     ];
-    for(const test of tests){
+    for(const [tier,test] of tests.entries()){
       const i=tokens.findIndex(test);
       if(i<0)continue;
       // Take in the words before it as long as they are those of the phrase.
       let n=0;
       while(n<words.length&&follows(i,n))n++;
-      return [tokens[i-n][1],tokens[i][1]+tokens[i][0].length];
+      return [tokens[i-n][1],tokens[i][1]+tokens[i][0].length,tier];
     }
     return null;
   }
@@ -346,5 +357,5 @@ window.Curriculum=(()=>{
   }
   return {mount,cases,familyById,stages,gradeOf,posId,banks,labels,topics,posLabel,posZH,stageMap,decks,byGrade,bySpell,byId,byDict,byCourse,
     grammarById,gradeGrammar,rank,spelling,normalize,stats,isFresh,isSolid,newWords,belongs,keyOf,label,rowName,
-    canInflect,limited,inflection,settle,settleSaved,findForm,translation,definition,audio,exAudio,cue,dictionary,mergeChecks};
+    canInflect,limited,inflection,settle,settleSaved,findForms,translation,definition,audio,exAudio,cue,dictionary,mergeChecks};
 })();

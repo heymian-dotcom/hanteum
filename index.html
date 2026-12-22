@@ -1203,10 +1203,10 @@ const KNOWN_RULE_MAP = {
   '사납다':'b_irreg','날카롭다':'b_irreg','해롭다':'b_irreg','이롭다':'b_irreg','풍요롭다':'b_irreg',
   '두껍다':'b_irreg','어둡다':'b_irreg','무덥다':'b_irreg',
   '겹다':'b_irreg','아깝다':'b_irreg','두텁다':'b_irreg','따갑다':'b_irreg','매섭다':'b_irreg','마렵다':'b_irreg',
-  '정답다':'b_irreg','아니꼽다':'b_irreg','메스껍다':'b_irreg','버겁다':'b_irreg','여쭙다':'b_irreg','깁다':'b_irreg',
+  '졸립다':'b_irreg','정답다':'b_irreg','아니꼽다':'b_irreg','메스껍다':'b_irreg','버겁다':'b_irreg','여쭙다':'b_irreg','깁다':'b_irreg',
   // ㄷ irregular
   '듣다':'d_irreg','걷다':'d_irreg','묻다':'d_irreg','싣다':'d_irreg','깨닫다':'d_irreg','일컫다':'d_irreg',
-  '긷다':'d_irreg','붇다':'d_irreg','눋다':'d_irreg','치닫다':'d_irreg','내닫다':'d_irreg','겯다':'d_irreg','파묻다':'regular',
+  '긷다':'d_irreg','붇다':'d_irreg','눋다':'d_irreg','치닫다':'d_irreg','내닫다':'d_irreg','겯다':'d_irreg','파묻다':'regular','껴묻다':'regular',
   // 르 irregular
   '모르다':'reu_irreg','다르다':'reu_irreg','빠르다':'reu_irreg','고르다':'reu_irreg','부르다':'reu_irreg',
   '기르다':'reu_irreg','누르다':'reu_irreg','흐르다':'reu_irreg','오르다':'reu_irreg','자르다':'reu_irreg',
@@ -1231,7 +1231,7 @@ const KNOWN_RULE_MAP = {
   '머물다':'twin','서툴다':'twin','서둘다':'twin','건들다':'twin',
   '그러다':'contract','이러다':'contract','저러다':'contract','어쩌다':'contract','푸다':'contract',
   // Regular traps
-  '입다':'regular','잡다':'regular','좁다':'regular','뽑다':'regular','씹다':'regular','접다':'regular','업다':'regular',
+  '입다':'regular','잡다':'regular','좁다':'regular','어줍다':'regular','뽑다':'regular','씹다':'regular','접다':'regular','업다':'regular',
   '닫다':'regular','받다':'regular','믿다':'regular','얻다':'regular','쏟다':'regular','묻히다':'regular',
   '웃다':'regular','씻다':'regular','벗다':'regular','빗다':'regular','빼앗다':'regular','솟다':'regular',
   '좋다':'regular','넣다':'regular','놓다':'regular','쌓다':'regular','많다':'regular','괜찮다':'regular','싫다':'regular','낳다':'regular','닿다':'regular','끊다':'regular'
@@ -1244,8 +1244,14 @@ const FULL_VERB = {
 };
 // Compounds keep the class of their last part: 드러눕다 follows 눕다, 결정짓다 follows 짓다.
 const COMPOUND_FINALS = ['ㅂ','ㄷ','ㅅ','ㅎ'];
+// 뒤적이다 and 북적이다 are verbs in their own right, not a ~적 noun with 이다.
+const MOTION_VERB = /^(?:긁|끄|끈|끼|뒤|뭉그|북|집|찝|허우|휘|흐느|굽|꿈|끔|버르|비비|어기)적이다$/;
+// One-syllable ㅣ stems that are written in full: 비어요, 기었어요, 꽃이 피었어요.
+const FULL_I_STEM = /^(?:비|삐|기|띠|열띠|이|피|꽃피)$/;
+// The past form of these describes how things are now: 잘생겼어요 = 长得好看, 낡았어요 = 旧.
+const STATE_ADJ = /^(?:낡|오래되|못되|안되)다$/;
 
-function detectRule(dictForm) {
+function detectRule(dictForm, pos) {
   if (!dictForm || !dictForm.endsWith('다') || dictForm.length < 2) return 'regular';
   if (KNOWN_RULE_MAP[dictForm]) return KNOWN_RULE_MAP[dictForm];
   const stem = dictForm.slice(0, -1);
@@ -1254,7 +1260,7 @@ function detectRule(dictForm) {
   if (!d) return 'regular';
   if (lastChar === '하') return 'hada';
   if (d.jong === 'ㄹ') return 'l_drop';
-  if (dictForm.length > 3 && dictForm.endsWith('적이다')) return 'copula';
+  if (dictForm.length > 3 && dictForm.endsWith('적이다') && !MOTION_VERB.test(dictForm)) return 'copula';
   if (d.jong === 'ㅎ' && stem.length >= 2 && '맣갛겋렇랗멓얗옇'.includes(lastChar)) return 'h_irreg';
   if (COMPOUND_FINALS.includes(d.jong) || lastChar === '르') {
     for (let i = 1; i < stem.length; i++) {
@@ -1264,7 +1270,8 @@ function detectRule(dictForm) {
   }
   if (lastChar === '르' && stem.length >= 2) return 'reu_irreg';
   if (d.jung === 'ㅡ' && d.jong === '') return 'eu_irreg';
-  if (stem.length >= 2 && '럽롭답'.includes(lastChar)) return 'b_irreg';
+  // Regular ㅂ adjectives are listed above (좁다, 수줍다, 어줍다). The others all change.
+  if (d.jong === 'ㅂ' && (pos === 'adj' || stem.length >= 2 && '럽롭답'.includes(lastChar))) return 'b_irreg';
   return 'regular';
 }
 
@@ -1304,7 +1311,7 @@ function conjugateTwin(dictForm, pos) {
 
 function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
   if (!dictForm || !dictForm.endsWith('다') || dictForm.length < 2) return null;
-  const rule = (ruleOverride && ruleOverride !== 'auto') ? ruleOverride : detectRule(dictForm);
+  const rule = (ruleOverride && ruleOverride !== 'auto') ? ruleOverride : detectRule(dictForm, pos);
   if (rule === 'twin') return conjugateTwin(dictForm, pos);
   const stem = dictForm.slice(0, -1);
   const lastChar = stem[stem.length - 1];
@@ -1313,11 +1320,11 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
   const prevChar = stem.length >= 2 ? stem[stem.length - 2] : null;
   const prev = prevChar ? decompose(prevChar) : null;
 
-  const isSpecialB = (dictForm === '돕다' || dictForm === '곱다');
-  const isItEop = (dictForm.endsWith('있다') || dictForm.endsWith('없다'));
+  const isSpecialB = /(?:돕|곱)다$/.test(dictForm);
+  const isItEop = /(?:있|없|재밌)다$/.test(dictForm);
 
   // N + 이다 behaves differently from ordinary ㅣ-final verbs such as 보이다.
-  const copula = rule === 'copula' || (pos === 'adj' && dictForm.endsWith('적이다')) || ['인상적이다', '효율적이다'].includes(dictForm);
+  const copula = rule === 'copula' || (pos === 'adj' && dictForm.endsWith('적이다') && !MOTION_VERB.test(dictForm)) || ['인상적이다', '효율적이다'].includes(dictForm);
   const negative = dictForm.endsWith('아니다');
   if (copula || negative) pos = 'adj';
   let aeoStem = '';
@@ -1397,6 +1404,9 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
       } else if (j === 'ㅜ') {
         aeoStem = stem.slice(0, -1) + compose(last.cho, 'ㅝ', '');
         aeoFormula = `${stem}(ㅜ+ㅓ→ㅝ 缩略) + 요 → ${aeoStem}요`;
+      } else if (j === 'ㅣ' && FULL_I_STEM.test(stem)) {
+        aeoStem = stem + '어';
+        aeoFormula = `${stem} + 어요 → ${aeoStem}요（通常不缩略）`;
       } else if (j === 'ㅣ') {
         aeoStem = stem.slice(0, -1) + compose(last.cho, 'ㅕ', '');
         aeoFormula = `${stem}(ㅣ+ㅓ→ㅕ 缩略) + 요 → ${aeoStem}요`;
@@ -1499,8 +1509,7 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
     modPast = eunMod;
   }
 
-  // 잘생기다 describes a present state with the past form: 잘생겼어요 = 长得好看.
-  if (/(?:잘|못)(?:생기|나)다$/.test(dictForm)) {
+  if (/(?:잘|못)(?:생기|나)다$/.test(dictForm) || (pos === 'adj' && STATE_ADJ.test(dictForm))) {
     return {
       dictForm, stem, pos, rule, aeoStem,
       present: past, past: addJong(pastStem.slice(0, -1) + pastStem.at(-1), 'ㅆ') + '었어요', future, formal: pastStem + '습니다',
@@ -1509,7 +1518,7 @@ function conjugate(dictForm, pos = 'verb', ruleOverride = 'auto') {
       neunde: pastStem + '는데', ryeogo, myeonseo, aeoNota, aeoBeorida,
       geodeunyo: pastStem + '거든요', janayo: pastStem + '잖아요', eulTtae, eulPpeon,
       indirectStmt: indirectPast, indirectShort: indirectPast.replace(/다고 해요$/, '대요'), indirectPast, copula,
-      aeoFormula: `${stem} + 었어요 → ${past}（用过去形表示现在的样子）`
+      aeoFormula: `${stem} + 었어요 → ${past}（用过去形表示现在的状态）`
     };
   }
 
@@ -3055,7 +3064,7 @@ const GRAMMAR_BANK = [
     zh:'问是否…，问…吗', ja:'〜かと尋ねる', en:'asks if / whether ...',
     attach:'动词 +(느)냐고 하다（口语常省略 느，ㄹ脱落：사냐고）；形容词 +(으)냐고/냐고；名词 +(이)냐고。口语缩略「-냬요」！',
     compare:'转述别人的提问时使用：어디 가냐고 물어봤어요(问我去哪儿)。',
-    apply:(c, p) => p === 'verb' ? `${c.rule === 'l_drop' ? stripJong(c.stem) : c.stem}냐고 해요` : `${c.stem}냐고 해요`,
+    apply:(c, p) => p === 'verb' ? `${beforeN(c)}냐고 해요` : `${c.stem}냐고 해요`,
     examples:[
       { ko:'친구가 주말에 시간이 있냐고 물어봤어요.', hi:'있냐고', zh:'朋友问我周末有没有空。', ja:'友達が週末に時間があるかと尋ねてきました。' },
       { ko:'상사께서 자료 정리가 다 끝났냐고 하셨어요.', hi:'끝났냐고', zh:'领导问资料是不是都整理完了。', ja:'上司が資料の整理は全部終わったかとおっしゃいました。' }
@@ -3123,7 +3132,7 @@ const GRAMMAR_BANK = [
     zh:'忙着做…(结果没能做另一件事/累坏了)', ja:'〜するのに追われて・〜していたせいで', en:'because of being busy doing ...',
     attach:'动词词干直连 + 느라고（ㄹ脱落：만드느라고；不能接形容词、不能加过去时 았/었！）。',
     compare:'三大限制：① 前后主语必须一致；② 不能加过去式；③ 后句多为负面/受影响的结果(没睡好、迟到、累)。',
-    apply:(c, p) => p === 'verb' ? `${c.rule === 'l_drop' ? stripJong(c.stem) : c.stem}느라고` : '仅接动词',
+    apply:(c, p) => p === 'verb' ? `${beforeN(c)}느라고` : '仅接动词',
     examples:[
       { ko:'보고서를 수정하느라고 점심도 제때 못 먹었어요.', hi:'수정하느라고', zh:'忙着改报告连午饭都没按时吃上。', ja:'レポートを修正するのに追われて昼食も時間通りに食べられませんでした。' },
       { ko:'선물을 고르느라 한 시간이나 걸렸어요.', hi:'고르느라', zh:'挑礼物花了一整小时。', ja:'プレゼントを選ぶのに1時間もかかりました。' }
@@ -3382,7 +3391,7 @@ const GRAMMAR_BANK = [
     zh:'看来好像…，大概是…吧(凭线索推测)', ja:'〜ようだ・〜みたいだ（根拠あり推測）', en:'it seems / looks like (based on clues)',
     attach:'动词及 있다/없다: +나 보다（ㄹ脱落：사나 보다）；形容词: +-(으)ㄴ가 보다（바쁜가 보다 / 무거운가 보다）；过去一律 -았/었나 보다。',
     compare:'比 -(으)ㄴ/는 것 같다 更强调“看到具体现象/线索后作出的猜测”。',
-    apply:(c, p) => p === 'verb' || /[있없]다$/.test(c.dictForm) ? `${c.rule === 'l_drop' ? stripJong(c.stem) : c.stem}나 봐요` : `${c.modPresent}가 봐요`,
+    apply:(c, p) => p === 'verb' || /(?:[있없]|재밌)다$/.test(c.dictForm) ? `${beforeN(c)}나 봐요` : `${c.modPresent}가 봐요`,
     examples:[
       { ko:'밖에서 사람들이 우산을 쓰고 있어요. 비가 오나 봐요.', hi:'오나 봐요', zh:'外面人们都打着伞呢，看来是在下雨吧。', ja:'外でみんな傘を差しています。雨が降っているみたいですね。' },
       { ko:'전화를 안 받는 걸 보니 아직 회의 중인가 봐요.', hi:'중인가 봐요', zh:'看对方没接电话，大概还在开会吧。', ja:'電話に出ないところを見ると、まだ会議中みたいですね。' }
@@ -4528,13 +4537,16 @@ function rolloverDailyStatsIfNeeded(st) {
 }
 
 let compactStorage=false;
+// Holds the stored record when this page could not read it. Nothing is saved or synced meanwhile.
+let lockedRecord=null;
 let state = loadState();
 
 function loadState() {
+  let raw = null, parsed = null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('hanteum_kcc3a_state_v1') || (typeof window.__HANTEUM_NATIVE_STATE__ === 'string' && window.__HANTEUM_NATIVE_STATE__ ? window.__HANTEUM_NATIVE_STATE__ : null);
+    raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('hanteum_kcc3a_state_v1') || (typeof window.__HANTEUM_NATIVE_STATE__ === 'string' && window.__HANTEUM_NATIVE_STATE__ ? window.__HANTEUM_NATIVE_STATE__ : null);
     if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
+    parsed = JSON.parse(raw);
     if(parsed.progressFormat==='tuples1'){
       compactStorage=true;
       parsed.progress=restoreWordProgress(parsed.progress);
@@ -4551,7 +4563,7 @@ function loadState() {
       grammarMistakes: parsed.grammarMistakes || {},
       readingDone: parsed.readingDone || {},
       readingMistakes: parsed.readingMistakes || {},
-      customWords: Curriculum.settleSaved(Array.isArray(parsed.customWords) ? parsed.customWords : []),
+      customWords: settleSavedWords(Array.isArray(parsed.customWords) ? parsed.customWords : []),
       syncMeta: { ...defaultSyncMeta(), ...(parsed.syncMeta || {}) },
       settings: { ...defaultState().settings, ...(parsed.settings || {}) },
       stats: { ...defaultState().stats, ...(parsed.stats || {}) }
@@ -4564,8 +4576,21 @@ function loadState() {
     rolloverDailyStatsIfNeeded(merged);
     return merged;
   } catch (e) {
+    // Starting empty must never replace a record that is still intact, for example when
+    // a half-finished update runs this page with an older script.
+    if (parsed && typeof parsed === 'object') {
+      lockedRecord = parsed;
+      showSaveWarning('学习记录未能载入。原记录仍完整保存在本机，为避免覆盖，这次的练习不会保存。请联网后完全关闭应用，再重新打开。');
+    } else if (raw) {
+      try { localStorage.setItem(STORAGE_KEY + '_unreadable', raw); } catch {}
+    }
     return defaultState();
   }
+}
+
+// An older cached curriculum.js has no settleSaved. The saved words are fine without it.
+function settleSavedWords(words) {
+  return Curriculum.settleSaved ? Curriculum.settleSaved(words) : words;
 }
 
 // Keep the exported and cloud formats backward compatible. If a large
@@ -4583,7 +4608,14 @@ function restoreWordProgress(progress) {
   return Object.fromEntries(Object.entries(progress||{}).map(([id,p])=>[id,Array.isArray(p)?
     Object.fromEntries(keys.flatMap((k,i)=>p[i]==null?[]:[[k,p[i]]])):p]));
 }
+function showSaveWarning(text) {
+  const warning=document.getElementById('cr-save-warning');
+  if(!warning)return;
+  if(text)warning.textContent=text;
+  warning.hidden=false;
+}
 function persistLocalState(serialized) {
+  if(lockedRecord){showSaveWarning();return false}
   let saved=false;
   if(!compactStorage){
     try {localStorage.setItem(STORAGE_KEY,serialized);saved=true} catch {}
@@ -4801,7 +4833,7 @@ function mergeStates(local, remote) {
     grammarMistakes,
     readingDone,
     readingMistakes,
-    customWords: Curriculum.settleSaved([...cwMap.values()]),
+    customWords: settleSavedWords([...cwMap.values()]),
     syncMeta: {
       updatedAt: Math.max(lm.updatedAt || 0, rm.updatedAt || 0, Date.now()),
       grammarDoneAt,
@@ -4966,6 +4998,7 @@ function stateSyncDigest(st) {
 }
 
 async function syncWithCloud({ silent = false, source = 'manual' } = {}) {
+  if (lockedRecord) return false;
   const cfg = loadCloudCfg();
   if (!isCloudConfigured(cfg)) {
     updateCloudStatusUI('云同步', '', false);
@@ -5687,12 +5720,18 @@ function rateCurrentCard(quality) {
 /* ============================================================================
  * 9. TAB 2: GRAMMAR HUB CONTROLLER (WITH LIVE WORD PATTERN GENERATOR)
  * ============================================================================ */
+// ㄹ drops before ㄴ: 만들다 → 만드느라고, 머물다 → 머무느라고.
+function beforeN(c) {
+  return decompose(c.stem.at(-1))?.jong === 'ㄹ' ? stripJong(c.stem) : c.stem;
+}
+
 function applyGrammarToWord(g, dictForm, pos) {
   if (!dictForm || !dictForm.endsWith('다') || dictForm.length < 2) return '';
   const c = conjugate(dictForm, pos, 'auto');
   if (!c) return '';
   if (typeof g.apply === 'function') {
-    try { return g.apply(c, pos); } catch (e) { return ''; }
+    // 아니다 and 잘생기다 have no past adnominal, so they follow the adjective pattern.
+    try { return g.apply(c, c.modPast ? pos : 'adj'); } catch (e) { return ''; }
   }
   return '';
 }
@@ -6493,13 +6532,13 @@ function renderLiveConjugator() {
 
   // Homographs such as 묻다 (ask / bury) take different forms, so every card is listed.
   const same = allWords().filter(w => w.ko === raw && (w.pos === 'verb' || w.pos === 'adj'));
-  const matched = same[0];
+  const matched = (ruleSel !== 'auto' && same.find(w => w.rule === ruleSel)) || same[0];
   if (ruleSel==='auto'&&matched&&(same.length>1||(matched.entry&&!matched.legacy))) {
     out.innerHTML=same.map(w=>
       `<article class="cr-attested"><h3>${esc(w.ko)} · ${esc(w.zh)} <small class="ac-muted">${esc(Curriculum.posLabel(w))}</small></h3>${renderConjugationBlock(w,true)}${renderExampleBox(w)}</article>`).join('');
     return;
   }
-  const effectiveRule = ruleSel === 'auto' ? (matched ? matched.rule : detectRule(raw)) : ruleSel;
+  const effectiveRule = ruleSel === 'auto' ? (matched ? matched.rule : detectRule(raw, pos)) : ruleSel;
   const c = conjugate(raw, pos, effectiveRule);
   if (!c) { out.innerHTML = `<p class="text-xs text-[var(--error)]">未能解析该词，请确认包含有效韩文音节。</p>`; return; }
 
@@ -6581,6 +6620,19 @@ function startDrillTimer(resume=false) {
   }, 1000);
 }
 
+// Other spellings that are just as correct: 마시어요 beside 마셔요, 폈어요 beside 피었어요.
+function equalForms(w, targetKey) {
+  const stem = w.ko.slice(0, -1), last = decompose(stem.at(-1));
+  if (!['present','past'].includes(targetKey) || !last || last.jong || w.rule === 'contract' || ['ㅏ','ㅓ','ㅕ','ㅡ'].includes(last.jung)) return [];
+  const bright = last.jung === 'ㅗ', ending = targetKey === 'past' ? (bright ? '았' : '었') + '어요' : (bright ? '아' : '어') + '요';
+  const forms = [stem + ending];
+  if (last.jung === 'ㅣ' && w.rule === 'regular' && !w.ko.endsWith('아니다')) {
+    const short = stem.slice(0, -1) + compose(last.cho, 'ㅕ');
+    forms.push(targetKey === 'past' ? addJong(short, 'ㅆ') + '어요' : short + '요');
+  }
+  return /(?:잘|못)(?:생기|나)다$/.test(w.ko) ? [] : forms;
+}
+
 function buildConjugationDistractors(w, targetKey, correctAns) {
   const regularFake = conjugate(w.ko, w.pos, 'regular');
   const pool = new Set();
@@ -6637,12 +6689,9 @@ function buildConjugationDistractors(w, targetKey, correctAns) {
     if (w.rule === 'd_irreg') pool.add(addJong(stem, 'ㄹ') + '세요');
   }
 
-  // 마시어요 is as correct as 마셔요, so an uncontracted form is never offered as a wrong answer.
-  if (!hasB && last && !['ㅏ','ㅓ','ㅕ','ㅡ'].includes(last.jung)) {
-    const open = stem + (last.jung === 'ㅗ' ? '아' : '어');
-    pool.delete(open + '요');
-    pool.delete(stem + (last.jung === 'ㅗ' ? '았' : '었') + '어요');
-  }
+  // A form that is correct too is never offered as a wrong answer.
+  for (const form of equalForms(w, targetKey)) pool.delete(form);
+  if (targetKey === 'present' && STATE_ADJ.test(w.ko)) pool.delete(regularFake.aeoStem + '요');
   if (w.rule === 'reo_irreg' && targetKey === 'present') pool.add(conjugate(w.ko, w.pos, 'reu_irreg').present);
   pool.delete(correctAns);
   const distractors = [...pool].filter(x => x && !/[ㄱ-ㅎㅏ-ㅣ]/.test(x)).slice(0, 3);
@@ -6902,7 +6951,8 @@ function nextDrillQuestion() {
       { key:'neunde', label:'背景/铺垫 (-는데/-(으)ㄴ데)' },
       { key:'modPresent', label: w.pos === 'adj' ? '现在定语 (-(으)ㄴ)' : '现在定语 (-는)' }
     ];
-    if (w.pos === 'verb') targets.push({ key:'seyo', label:'敬语请求 (-(으)세요)' });
+    // Many of the added verbs have no person as subject (녹다, 침몰하다), so only the original cards ask for this.
+    if (w.pos === 'verb' && (w.legacy || !w.entry)) targets.push({ key:'seyo', label:'敬语请求 (-(으)세요)' });
     const t = targets[Math.floor(Math.random() * targets.length)];
     const answer = c[t.key];
 
@@ -6914,6 +6964,7 @@ function nextDrillQuestion() {
       targetLabel: t.label,
       answer,
       options: buildConjugationDistractors(w, t.key, answer),
+      equal: equalForms(w, t.key),
       explanation: `${RULE_META[w.rule]?.label || '规则'}${w.trapRegular ? '（⚠️ 易混规则词，不触发不规则！）' : ''}：${c.aeoFormula}`
     };
   } else {
@@ -7125,7 +7176,7 @@ function checkDrillAnswer(userAns) {
   const normalize = s => String(s || '').replace(/\s+/g, ' ').trim();
   const isRight = currentQ.type === 'cloze'
     ? normalize(userAns).replace(/\s+/g, '') === normalize(currentQ.answer).replace(/\s+/g, '')
-    : normalize(userAns) === normalize(currentQ.answer);
+    : [currentQ.answer, ...(currentQ.equal || [])].some(x => normalize(userAns) === normalize(x));
   if (isRight) drillCorrect++;
   document.getElementById('drill-score').textContent = `${drillCorrect}/${drillTotal}`;
 
@@ -7222,7 +7273,7 @@ function parseBatchText(raw) {
 
     const isPred = ko.endsWith('다') && ko.length >= 2;
     const pos = isPred ? 'verb' : 'noun';
-    const rule = isPred ? detectRule(ko) : 'noun';
+    const rule = isPred ? detectRule(ko, pos) : 'noun';
     const origin = hanja ? 'hanja' : 'native';
     parsed.push({
       id: 'batch_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -7536,7 +7587,7 @@ function initEvents() {
     let rule = String(fd.get('rule') || 'auto');
     if (pos === 'noun') rule = 'noun';
     else if (pos === 'adv') rule = 'adv';
-    else if (rule === 'auto') rule = detectRule(ko);
+    else if (rule === 'auto') rule = detectRule(ko, pos);
 
     state.customWords.unshift({
       id: 'custom_' + Date.now(), ko, pron: String(fd.get('pron') || '').trim(),
@@ -7783,7 +7834,7 @@ function initEvents() {
   });
 
   document.getElementById('btn-export-json').addEventListener('click', () => {
-    const jsonText = JSON.stringify(state, null, 2);
+    const jsonText = JSON.stringify(lockedRecord || state, null, 2);
     const filename = `hanteum-korean-backup-${todayStr()}.json`;
     if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.hanteumShare) {
       window.webkit.messageHandlers.hanteumShare.postMessage({ filename, content: jsonText });
