@@ -295,6 +295,7 @@
         <span><b>${label}</b><small>${desc}</small></span>
         <input type="number" data-wr-score="${i}" aria-label="${label}自评" inputmode="numeric" min="0" step="1" max="${max}" placeholder="—" value="${Number.isInteger(scores[i])?scores[i]:''}" ${review.paper||values[q<53?i:0].trim()?'':'disabled'}> / ${max}
       </label>`).join('')}
+      ${review.paper?'':'<div id="wr-ai" class="wr-ai"></div>'}
       <div class="wr-actions">
         ${button('rewrite','重新练习')}
         ${review.exam && q<54 ? button('next','下一题自评 →','wr-primary') : button('history','查看记录','wr-primary')}
@@ -377,6 +378,32 @@
       <small id="wr-save">${saveNote()}</small>
     </div>`;
     if (scroll) root.scrollIntoView({behavior:'instant',block:'start'});
+    offerAI();
+  }
+
+  // The AI teacher marks what was written here. Its scores are only a proposal: the
+  // learner takes them over with a button, or not at all.
+  function offerAI() {
+    const el=root.querySelector('#wr-ai');
+    if (!el || !review) return;
+    const item=review, q=book.q, t=qTask(item.set,q), answer=item.answers[q];
+    if (!present(answer)) return;
+    const chart=q===53 ? {heading:t.heading,source:t.source,unit:t.unit,measure:t.metric,groups:t.groups,values:t.values,details:t.details} : null;
+    AiUI.essay(el,{
+      at:item.at, q, title:t.title, answer, model:t.model, count:answer.map(count),
+      prompt:chart ? {task:'Report the data in 200 to 300 characters',chart} : {heading:t.heading||'',text:t.body,questions:t.bullets||[]},
+      rubric:rubric(q).map(([name,maximum,wants])=>({name,maximum,wants}))
+    },scores=>{
+      item.scores[q]=rubric(q).map((_,i)=>answer[q<53?i:0].trim() ? scores[i] : 0);
+      save();
+      if (review===item && book.q===q) render();
+    });
+  }
+  function record() {
+    return book.history.slice(0,12).flatMap(item=>Object.keys(item.answers).map(Number).map(q=>({
+      task:q, date:new Date(item.at).toLocaleDateString('sv-SE'), own_score:subtotal(item,[q]), of:formats[q].points,
+      ...(q>52&&!item.paper&&{characters:count(item.answers[q][0])})
+    }))).slice(0,16);
   }
 
   let visible = false;
@@ -534,7 +561,7 @@
     }
     render();
   }
-  window.Writing={open,leave(){visible=false;},summary};
+  window.Writing={open,leave(){visible=false;},summary,record};
   document.addEventListener('visibilitychange',()=>{ if (!document.hidden) expire(); });
   schedule();
 })();

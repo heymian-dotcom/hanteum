@@ -147,7 +147,8 @@ window.Academy = (() => {
     const tasks=[
       ['ear','listen','听力精练',listening.type,`第 ${lo}–${hi} 题`],
       ['mic','speaking','发音纠正',Speaking.summary().label,Speaking.summary().count],
-      ['pen','write','写作训练',tip,'第 '+writing+' 题']
+      ['pen','write','写作训练',tip,'第 '+writing+' 题'],
+      ...(AI.known()?[['message','ai','AI 老师','写作批改 · 造句 · 会话 · 精读',AI.on()?'':'已上锁']]:[])
     ];
     const summary=Exam.summary(), ws=Writing.summary();
     const scores=[summary.listening,ws.latestScore,summary.reading];
@@ -218,6 +219,7 @@ window.Academy = (() => {
       case 'speaking': switchTab('speaking');break;
       case 'listen': switchTab('listening',listening.id);break;
       case 'exam': switchTab('exam');break;
+      case 'ai': AiUI.open('ask');break;
       case 'writing': switchTab('writing');break;
       case 'reading': case 'listening': case 'papers': switchTab('exam',b.dataset.act);break;
       case 'mistakes': {

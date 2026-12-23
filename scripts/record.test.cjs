@@ -51,12 +51,13 @@ test('a record that cannot be loaded is never saved over, synced or lost from th
     return syncWithCloud({silent:true});
   }),false);
   const backup=await p.evaluate(async()=>{
-    const link=HTMLAnchorElement.prototype.click;let url;
-    HTMLAnchorElement.prototype.click=function(){url=this.href};
+    // The content security policy lets no script read a blob: address, so the file itself is taken.
+    const link=HTMLAnchorElement.prototype.click,make=URL.createObjectURL;let file,url,saved;
+    URL.createObjectURL=x=>{file=x;return url=make.call(URL,x)};
+    HTMLAnchorElement.prototype.click=function(){saved=this.href===url&&this.download};
     document.getElementById('btn-export-json').click();
-    HTMLAnchorElement.prototype.click=link;
-    return (await fetchText(url));
-    function fetchText(u){return new Promise(done=>{const r=new XMLHttpRequest();r.onload=()=>done(r.responseText);r.open('GET',u);r.send()})}
+    HTMLAnchorElement.prototype.click=link;URL.createObjectURL=make;
+    return /\.json$/.test(saved)?file.text():'';
   });
   assert.equal(Object.keys(JSON.parse(backup).progress).length,400);
 });

@@ -174,6 +174,11 @@ window.DailyUI=(()=>{
           <p>${esc(ex.zh)}</p><div class="ac-flex">${listen(ex.ko)}${Speaking.link(ex.ko,ex.zh)}</div>
         </div></details>`;
   }
+  function askAI(s,t,q,a){
+    const g=s==='grammar',r=g?null:Daily.reading(t.id),name=g?Daily.grammar(t.id).pattern:title(r,true);
+    return AiUI.why((g?'语法 · ':'阅读 · ')+name,()=>AiContext.question({type:g?'grammar gap':'reading question',passage:r?AiContext.passage(r):'',
+      prompt:g?q.sentence:q.promptKo,options:q.options,chosen:a,key:q.answer,explanation:g?q.why||q.cueMeaning:q.explain,translation:g?q.zh:r.zh,point:g?t.id:''}),a===q.answer);
+  }
   function choices(s,t,q,i){
     const a=t.answers[i], checked=!!t.graded, selected=Number.isInteger(a);
     return `<div class="dy-question">
@@ -188,6 +193,7 @@ window.DailyUI=(()=>{
         <b>${a===q.answer?'答对了':'你选了 '+CIRCLED_NUMS[a]+' · 正确答案 '+CIRCLED_NUMS[q.answer]}</b>
         <p>${esc(s==='grammar'?(q.why||q.cueMeaning+'。'+Daily.grammar(t.id).attach):q.explain)}</p>
         ${s==='grammar'?`<p lang="ko">${esc(q.full)}</p><div class="ac-flex">${listen(q.full)}${Speaking.link(q.full,q.zh)}</div>${BookGrammar.help(t.id)}`:''}
+        ${askAI(s,t,q,a)}
       </div>`:''}</div>`;
   }
   function draw(s){

@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-r6oiG5lt1rzI4iCx62WS0dSSZogWv0PVSnxZ459r+Pw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="한틈韩语" />
@@ -234,6 +235,7 @@
   <link rel="stylesheet" href="./course.css">
   <link rel="stylesheet" href="./books.css">
   <link rel="stylesheet" href="./plan.css">
+  <link rel="stylesheet" href="./ai.css">
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] min-h-full">
 
@@ -290,6 +292,7 @@
     <!-- Navigation Tabs -->
     <nav class="max-w-5xl mx-auto px-3 sm:px-5 flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-[var(--card-border)]" aria-label="主导航">
       <button data-tab="home" class="nav-tab">学习首页</button>
+      <button data-tab="ai" class="nav-tab" id="tab-ai" hidden>AI 老师</button>
       <button data-tab="study" class="nav-tab">单词</button>
       <button data-tab="books" class="nav-tab">教材</button>
       <button data-tab="course" class="nav-tab">分级课程</button>
@@ -310,6 +313,7 @@
 
     <p id="cr-save-warning" class="cr-save-warning" hidden role="alert">本机存储不足或被禁用。新进度未保存，请在关闭前到设置导出 JSON 备份。</p>
     <section id="panel-home" class="tab-panel hidden"></section>
+    <section id="panel-ai" class="tab-panel hidden"></section>
     <section id="panel-books" class="tab-panel hidden"></section>
     <section id="panel-course" class="tab-panel hidden"></section>
     <section id="panel-speaking" class="tab-panel hidden"></section>
@@ -489,7 +493,7 @@
             </label>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" class="ac-btn" onclick="switchTab('exam','reading')">70 分钟模考</button>
+            <button type="button" class="ac-btn" id="btn-reading-paper">70 分钟模考</button>
             <button id="btn-reading-go-drill" type="button" class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90">
               随机练习 →
             </button>
@@ -897,11 +901,12 @@
       <div class="space-y-3 text-xs sm:text-sm">
         <section class="cr-install">
           <div>
-            <strong id="app-version">한틈 · v19</strong>
+            <strong id="app-version">한틈 · v20</strong>
             <p id="offline-status" role="status">正在确认离线教材…</p>
           </div>
           <button type="button" class="ac-btn" id="check-updates">检查更新</button>
         </section>
+        <section class="cr-install" id="ai-settings"></section>
         <div id="pl-settings"></div>
         <div class="flex items-center justify-between">
           <span>每日新词配额</span>
@@ -1128,6 +1133,13 @@
 <script src="./study-exercises.js"></script>
 <script src="./plan-ui.js"></script>
 <script src="./audio-packs.js"></script>
+<script src="./ai-lock.js"></script>
+<script src="./ai-teach.js"></script>
+<script src="./ai-openai.js"></script>
+<script src="./ai.js"></script>
+<script src="./ai-talk.js"></script>
+<script src="./ai-context.js"></script>
+<script src="./ai-ui.js"></script>
 <script>
 /* Standalone theme bootstrap: ONLY runs if opened outside Antigravity (e.g. phone Safari/Chrome) */
 (function ensureStandaloneTheme() {
@@ -5724,6 +5736,7 @@ function renderFlashcard() {
           </div>` : ''}
 
           ${renderExampleBox(w)}
+          ${AiUI.wordLink(w.id)}
 
           <div class="pt-3 border-t border-[var(--card-border)] grid grid-cols-3 gap-2">
             <button type="button" data-rate="1"
@@ -6245,6 +6258,7 @@ function renderReadingTab() {
                 <div class="p-3 rounded-lg text-xs leading-relaxed ${isOk ? 'surface-success' : 'surface-error'}">
                   <div class="font-semibold mb-1">${isOk ? `✓ 回答正确！答案：${CIRCLED_NUMS[q.answer]}` : `✗ 正确答案：${CIRCLED_NUMS[q.answer]} ${esc(q.options[q.answer])}`}</div>
                   <p class="opacity-95">${esc(q.explain)}</p>
+                  ${AiUI.why('阅读 · ' + item.title, () => AiContext.question({ type: 'reading question', passage: AiContext.passage(item), prompt: q.promptKo, options: q.options, chosen, key: q.answer, explanation: q.explain, translation: item.zh }), isOk)}
                 </div>
               ` : ''}
             </div>
@@ -6587,6 +6601,7 @@ function openWordDetail(id, meaning) {
 
       ${renderConjugationBlock(w, true)}
       ${renderExampleBox(w)}
+      ${AiUI.wordLink(w.id)}
 
       ${w.isCustom ? `<div class="pt-2 border-t border-[var(--card-border)] flex justify-end"><button type="button" id="detail-delete-btn" class="text-xs text-[var(--error)] hover:underline">删除此自定义单词</button></div>` : ''}
     </div>
@@ -7299,6 +7314,16 @@ function renderDrill() {
   }
 }
 
+// The AI teacher gets the question as it stood on screen.
+function askAboutDrill(q, answer, right) {
+  const item = q.type === 'topik_read' ? q.readingItem : null;
+  return AiUI.why('专项 · ' + (item ? '阅读' : q.grammar?.pattern || q.word?.ko || '练习'), () => AiContext.question({
+    type: item ? 'reading question' : { cloze: 'grammar gap', topik_1_4: 'TOPIK question 1 to 4', meaning: 'meaning of a word' }[q.type] || 'form of a word',
+    passage: item ? AiContext.passage(item) : q.passage || '', prompt: q.promptKo || [q.promptTitle, q.promptSub].filter(Boolean).join(' · '), options: q.options || [], chosen: q.options?.includes(answer) ? q.options.indexOf(answer) : answer,
+    key: q.options?.includes(q.answer) ? q.options.indexOf(q.answer) : q.answer, explanation: q.explanation, translation: item ? item.zh : q.zh, point: q.grammar?.id
+  }), right);
+}
+
 function checkDrillAnswer(userAns) {
   if (!currentQ || drillAnswered || currentQ.type === 'empty_mistakes') return;
   drillAnswered = true;
@@ -7361,6 +7386,7 @@ function checkDrillAnswer(userAns) {
       </div>
     ` : ''}
     <p class="text-xs text-[var(--foreground)] opacity-95 leading-relaxed">${esc(currentQ.explanation)}</p>
+    ${askAboutDrill(currentQ, userAns, isRight)}
     ${transZh ? `
       <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs space-y-1">
         <div class="flex items-start justify-between gap-2">
@@ -7557,6 +7583,7 @@ function switchTab(tab, target) {
     }
   }
   if (activeTab === 'books' && tab !== 'books') BookUI.leave();
+  if (activeTab === 'ai' && tab !== 'ai') AiUI.leave();
   if (activeTab === 'writing') Writing.leave();
   if (activeTab === 'listening' || activeTab === 'exam') Exam.leave();
   KoreanAudio.stop();
@@ -7577,6 +7604,7 @@ function switchTab(tab, target) {
   DailyUI.header();
   if (tab === 'home') Academy.home();
   if (tab === 'books') BookUI.open(target);
+  if (tab === 'ai') AiUI.open(target);
   if (tab === 'course') CourseUI.open(target);
   if (tab === 'listening') Exam.listen(target);
   if (tab === 'speaking') Speaking.open(target);
@@ -7658,6 +7686,7 @@ function initEvents() {
     }
     renderReadingTab();
   });
+  document.getElementById('btn-reading-paper').addEventListener('click', () => switchTab('exam', 'reading'));
   document.getElementById('btn-reading-go-drill')?.addEventListener('click', () => {
     drillMode = 'topik_read';
     const bVal = document.getElementById('reading-band')?.value || 'all';
@@ -8110,7 +8139,7 @@ function initEvents() {
       const {practiceKo:ko, zh, pron, gender, sourceId} = practice.dataset;
       const modalWord = practice.closest('#modal-detail')?.dataset.word;
       if (modalWord) closeWordDetail();
-      switchTab('speaking', {ko, zh, pron, gender, sourceId, modalWord, from:activeTab, opened:[...document.querySelectorAll('#panel-'+activeTab+' details')].flatMap((d,i)=>d.open&&['course','study'].includes(activeTab)?i:[]), scope:DailyUI.returnPoint(), listening:['listening','exam'].includes(activeTab)?Exam.returnPoint():null, scroll:window.scrollY});
+      switchTab('speaking', {ko, zh, pron, gender, sourceId, modalWord, from:activeTab, opened:[...document.querySelectorAll('#panel-'+activeTab+' details')].flatMap((d,i)=>d.open&&['course','study'].includes(activeTab)?i:[]), scope:DailyUI.returnPoint()||AiUI.returnPoint(), listening:['listening','exam'].includes(activeTab)?Exam.returnPoint():null, scroll:window.scrollY});
       return;
     }
     const btn = e.target.closest?.('[data-speak]');
@@ -8124,7 +8153,7 @@ function initEvents() {
 
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if(document.querySelector('#plan-picker[open]'))return;
+    if(document.querySelector('#plan-picker[open],.ai-dialog[open]'))return;
     const tag = (e.target?.tagName || '').toLowerCase();
     const anyModalOpen = WINDOWS.some(id => !document.getElementById(id)?.classList.contains('hidden'));
     // An input method uses Escape for its own candidates.
@@ -8170,9 +8199,11 @@ BookUI.init();
 PlanUI.init();
 AudioPacks.init();
 if(BookUI.hashTarget())switchTab('books',BookUI.hashTarget());
+else if(AiUI.hashTarget())switchTab('ai',AiUI.hashTarget());
 else switchTab(location.hash === '#speaking' ? 'speaking' : location.hash==='#course'?'course':'home');
 window.addEventListener('hashchange', () => {
   if(BookUI.hashTarget())switchTab('books',BookUI.hashTarget());
+  if (AiUI.hashTarget()) AiUI.open(AiUI.hashTarget());
   if (location.hash === '#speaking' && activeTab !== 'speaking') switchTab('speaking');
   if (location.hash === '#course' && activeTab !== 'course') switchTab('course');
 });

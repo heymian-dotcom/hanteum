@@ -1,0 +1,10 @@
+# Never commit keys or personal records.
+.env
+.env.*
+*.key
+*.pem
+hanteum-korean-backup-*.json
+# Local files
+node_modules/
+__pycache__/
+.DS_Store

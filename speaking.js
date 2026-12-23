@@ -105,7 +105,7 @@ window.Speaking = (() => {
     const ko=promptText(), pron=part?sound:target.pron;
     const scene=scenes.find(s=>s.items.includes(target));
     const count=scene?.items.filter(i=>progress.attempts[all.indexOf(i)]).length;
-    const label=external?({study:'单词',grammar:'语法',books:'教材',listening:'听力',exam:'模考',vocab:'词库'}[external.from]||'学习'):scene.scene;
+    const label=external?({study:'单词',grammar:'语法',books:'教材',listening:'听力',exam:'模考',vocab:'词库',ai:' AI 老师'}[external.from]||'学习'):scene.scene;
     const text=focus?esc(ko).replace(esc(focus),'<mark>'+esc(focus)+'</mark>'):esc(ko);
     const size=scene?.groupSize;
     const start=size?Math.floor(scene.items.indexOf(target)/size)*size:0;
@@ -151,7 +151,7 @@ window.Speaking = (() => {
           <details><summary>纠正依据与隐私</summary>
             <p>本机比较用时、停顿和句尾音调。示范是韩语合成音，标出的差异片段只供重听，个人音色和语调也会影响结果。</p>
             <p>逐字辨识只检查听到的文字。辨识器可能猜错，读音相同的字也会被混淆。练习次数不代表准确率。</p>
-            <p>默认在本机处理。当前及上一次录音只保留在内存中，切换练习或离开页面即清除。手动保存的 WAV 文件须自行保管。本机只记录情景练习位置和次数。</p>
+            <p>默认在本机处理。只有点「请 AI 听」，才会把那一段录音送到 OpenAI。当前及上一次录音只保留在内存中，切换练习或离开页面即清除。手动保存的 WAV 文件须自行保管。本机只记录情景练习位置和次数。</p>
           </details>
         </aside>
       </div>`;
@@ -323,7 +323,9 @@ window.Speaking = (() => {
         <small>波形按各自的时长缩放。音色也会造成差异，提示只供跟读练习。</small>
       </section>`:''}
       ${button('record',mic+'再读一次','solid')}
+      ${r.error?'':'<div id="sp-ai"></div>'}
     </div>`;
+    if(!r.error)AiUI.speech($('ai'),{buffer,target:promptText(),pron:part?target.sound:target.pron,meaning:target.zh});
   }
   function playClip(el,action){
     const same=lastButton?.button===el;

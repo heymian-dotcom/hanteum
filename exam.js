@@ -142,7 +142,7 @@ window.Exam = (() => {
     }
     root.innerHTML=`<div class="ac-spread"><h2>${labels[run.kind]}分析 · ${score(run)} / 100</h2>${btn('lobby','模考中心')}</div>
       <div class="ac-sheet ex-box"><p>${run.timeout?'到时交卷':'已交卷'} · 答对 ${score(run)/2} 题 · 漏答 ${50-Object.keys(run.answers).length} 题。点题号查看原文与解析。</p>
-      ${grid()}<div class="ac-flex">${btn('goto:'+Math.max(0,wrong),wrong<0?'查看解析':'从首道错题复盘',true)}</div></div>
+      ${grid()}<div class="ac-flex">${btn('goto:'+Math.max(0,wrong),wrong<0?'查看解析':'从首道错题复盘',true)}${wrong<0?'':AiUI.debrief(labels[run.kind]+'模考',missedQuestions)}</div></div>
       <article class="ac-sheet ex-box"><h3>按题型复盘</h3>${[...rows].sort((a,b)=>ratio(a[1])-ratio(b[1])).map(([type,qs])=>{
         const q=qs.find(q=>!correct(run,q))||qs[0];
         return `<button class="ac-subject" data-ex="goto:${groups.findIndex(g=>g.questions.includes(q))}">${type}<span>${qs.map(q=>q.num).join(' · ')}</span><b>${qs.filter(q=>correct(run,q)).length} / ${qs.length}</b>${icon('next')}</button>`;
@@ -151,6 +151,27 @@ window.Exam = (() => {
     function ratio(qs){return qs.filter(q=>correct(run,q)).length/qs.length}
   }
   const range=g=>g.questions.map(q=>q.num).join('–');
+  // What the AI teacher is told about a question, or about the missed ones of a paper.
+  function material(g,q){
+    return AiContext.question({type:run.kind==='listening'?'listening question, the passage is what was heard':'reading question',
+      passage:run.kind==='listening'?g.lines.map(([sex,t])=>(sex==='m'?'남: ':'여: ')+t).join('\n'):AiContext.passage(g),
+      prompt:q.promptKo||q.prompt,options:q.options,chosen:run.answers[q.num],key:q.answer,explanation:q.explain,translation:g.zh});
+  }
+  function missedQuestions(){
+    const missed=groups.flatMap(g=>g.questions.filter(q=>!correct(run,q)).map(q=>({number:q.num,kind:run.kind==='listening'?g.type:TOPIK_BAND_META[g.band].short,
+      asked:q.promptKo||q.prompt,chose:q.options[run.answers[q.num]]||'nothing',key:q.options[q.answer],why:q.explain})));
+    return {paper:'TOPIK II '+run.kind,score:score(run)+' of 100',time_ran_out:!!run.timeout,unanswered:50-Object.keys(run.answers).length,missed};
+  }
+  /** Results for the diagnosis of the AI teacher. */
+  function record(){
+    const kinds=new Map();
+    for(const g of listeningBank)for(const q of g.questions){
+      if(db.practice[q.num]==null)continue;
+      const k=kinds.get(g.type)||{type:g.type,right:0,wrong:0};
+      k[db.practice[q.num]?'right':'wrong']++;kinds.set(g.type,k);
+    }
+    return {listening_by_type:[...kinds.values()],papers:db.history.slice(0,6).map(r=>({kind:r.kind,date:new Date(r.atTime).toLocaleDateString('sv-SE'),score:score(r)+' of 100',time_ran_out:!!r.timeout}))};
+  }
   function grid(){
     return `<div class="ex-grid">${groups.map((g,i)=>g.questions.map(q=>{
       const active=mode==='mock',answered=run.answers[q.num]!=null;
@@ -235,7 +256,8 @@ window.Exam = (() => {
           return `<button lang="ko" aria-pressed="${selected}" class="${style}" data-ex="choose:${q.num}:${i}" ${reveal?'disabled':''}>
             <b>${CIRCLED_NUMS[i]}</b>${q.images?'<span aria-label="'+esc(t)+'" role="img">'+q.images[i]+'</span>':esc(t)}</button>`;
         }).join('')}</div>
-        ${reveal?`<div class="ex-notes"><b>${correct(run,q)?'回答正确':'你的答案 '+(CIRCLED_NUMS[run.answers[q.num]]||'未作答')} · 正解 ${CIRCLED_NUMS[q.answer]}</b><p>${esc(q.explain)}</p></div>`:''}</div>`).join('')}
+        ${reveal?`<div class="ex-notes"><b>${correct(run,q)?'回答正确':'你的答案 '+(CIRCLED_NUMS[run.answers[q.num]]||'未作答')} · 正解 ${CIRCLED_NUMS[q.answer]}</b><p>${esc(q.explain)}</p>
+          ${AiUI.why(labels[run.kind]+' · 第 '+q.num+' 题',()=>material(g,q),correct(run,q))}</div>`:''}</div>`).join('')}
         ${learn&&!shown?btn('grade','核对答案',true,!completed):''}
         ${reveal?(audio?transcript(g):`<div class="ex-notes">${esc(g.zh)}</div>${btn('read','进入逐篇精读')}`):''}
       </article>
@@ -318,5 +340,5 @@ window.Exam = (() => {
     if(mode==='review')return {historyIndex:db.history.indexOf(run)};
     return mode==='learn'?{review:groups[run.at].id,answers:{...run.answers}}:null;
   }
-  return {returnPoint,active,open,listen,leave,summary,paper,passed,misses,download};
+  return {returnPoint,active,open,listen,leave,summary,record,paper,passed,misses,download};
 })();

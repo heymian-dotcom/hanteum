@@ -43,7 +43,7 @@
 }
 
 /* The three daily rows and the optional subjects are independent groups. */
-.ac-tasks.dy-tasks,.ac-tasks.ac-free{grid-template-rows:repeat(3,1fr);flex:0 0 auto}
+.ac-tasks.dy-tasks,.ac-tasks.ac-free{grid-template-rows:repeat(3,1fr);grid-auto-rows:1fr;flex:0 0 auto}
 .ac-tasks.ac-free .ac-task{min-height:68px}
 .dy-heading h2 span,.dy-title small{font-size:14px;letter-spacing:0;font-weight:550;margin-left:6px;color:var(--primary)}
 .dy-count{font-size:13px;font-weight:620;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--primary)}

@@ -134,9 +134,9 @@ window.KoreanRecorder = (() => {
     }
     return {start,finish,cancel:()=>{release(true);chunks=[]}};
   }
-  // Save only on request. Write a standard 16-bit mono PCM file without
-  // personal metadata, in the same format for every supported browser.
-  function download(buffer,prompt){
+  // Write a standard 16-bit mono PCM file without personal metadata, in
+  // the same format for every supported browser.
+  function wav(buffer){
     const samples=buffer.getChannelData(0), size=samples.length*2;
     const bytes=new ArrayBuffer(44+size), view=new DataView(bytes);
     function label(offset,text){
@@ -152,6 +152,11 @@ window.KoreanRecorder = (() => {
       const x=Math.min(1,Math.max(-1,samples[i]));
       view.setInt16(44+2*i,Math.round(x*(x<0?32768:32767)),true);
     }
+    return bytes;
+  }
+  // Save only on request.
+  function download(buffer,prompt){
+    const bytes=wav(buffer);
     const link=document.createElement('a');
     const url=URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));
     link.href=url;
@@ -161,5 +166,5 @@ window.KoreanRecorder = (() => {
     link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),10000);
   }
-  return {create,describe,download,canRecognize:!!Speech};
+  return {create,describe,download,wav,canRecognize:!!Speech};
 })();
