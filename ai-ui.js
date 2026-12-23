@@ -732,7 +732,7 @@ window.AiUI=(()=>{
     if(state==='new'&&name!=='new'){
       frame('私人功能，只有你自己能用。要密码和 passkey 两样，才打得开。',`<div class="ac-flex"><button type="button" class="ac-btn solid" data-ai-go="new">注册</button><button type="button" class="ac-btn" data-ai-go="code">用登录码登录</button></div>
         <p class="ac-muted">第一次用选「注册」，只做一次。已经在另一台设备注册过，选「用登录码登录」，不用再贴密钥。</p>
-        <ul class="ai-points"><li>写作按 TOPIK 评分项批改，逐句改错。</li><li>造句、会话和发音，都有针对你的点评。</li><li>贴上或拍下任何韩文，逐句精读，生词收进词库。</li><li>错题旁边直接问，也会按弱点出新题。</li></ul>`);
+        <ul class="ai-points"><li>写作按 TOPIK 评分项批改，逐句改错。</li><li>造句、会话和发音，都有针对你的点评。</li><li>贴上或拍下任何韩文，逐句精读，生词收进词库。</li><li>错题旁边直接问，也会按弱点出新题。</li><li>全部朗读换成更自然的 AI 韩语。</li></ul>`);
       return;
     }
     if(state==='new'){
@@ -781,7 +781,7 @@ window.AiUI=(()=>{
     q('#ai-limit').onchange=e=>{AI.spend.limit(+e.target.value);accountPage();};
     q('#ai-about-save').onclick=async()=>{try{await AI.records.set('profile','profile','',{text:q('#ai-about').value});toast('已保存。');}catch(e){toast(AI.say(e));}};
     q('#ai-check').onclick=async()=>{
-      const names={text:'主力模型',schema:'结构化回答',search:'官方资料搜索',listen:'听写',voice:'实时会话'},out=q('#ai-checked'),b=q('#ai-check'),stop=new AbortController(),off=page.uses(()=>stop.abort());
+      const names={text:'主力模型',schema:'结构化回答',search:'官方资料搜索',listen:'听写',read:'自然朗读',voice:'实时会话'},out=q('#ai-checked'),b=q('#ai-check'),stop=new AbortController(),off=page.uses(()=>stop.abort());
       b.disabled=true;out.textContent='检查中';
       try{
         const {results}=await AI.job('check',{},e=>{if(e.type==='step')out.textContent='正在检查'+(names[e.step]||'');},stop.signal);

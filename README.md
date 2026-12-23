@@ -2,7 +2,7 @@
 
 [打开应用](https://heymian-dotcom.github.io/hanteum/)　·　[教材书架](https://heymian-dotcom.github.io/hanteum/#books)　·　[繁體手機索引 PDF](https://heymian-dotcom.github.io/hanteum/hanteum-guide.pdf)　·　[教材练习 Excel](https://heymian-dotcom.github.io/hanteum/hanteum-books.xlsx)　·　[分级课程](https://heymian-dotcom.github.io/hanteum/#course)　·　[发音纠正](https://heymian-dotcom.github.io/hanteum/#speaking)　·　[来源与范围](SOURCES.md)　·　[自评清单 Excel](https://heymian-dotcom.github.io/hanteum/hanteum-syllabus.xlsx)
 
-静态网页应用，支持手机、平板和电脑。v20 加入 [AI 老师](#ai-老师自己的-openai-账号)，保留原版的学习记录、收藏、自建词包与同步接口。练习界面以简体中文和韩文为主，搜索支持繁简中文。原版词卡保留日语与英语对照。
+静态网页应用，支持手机、平板和电脑。v21 有 [AI 老师](#ai-老师自己的-openai-账号)和自然韩语朗读，保留原版的学习记录、收藏、自建词包与同步接口。练习界面以简体中文和韩文为主，搜索支持繁简中文。原版词卡保留日语与英语对照。
 
 ## 从哪里开始
 
@@ -72,8 +72,11 @@
 | 会话 | AI 老师 | 实时韩语对话。十个情景、口头操练、谈看法和闲聊，结束后点评。 |
 | 听评发音 | 发音纠正录音后 | AI 直接听录音，指出最影响听懂的几个音和口型。 |
 | 诊断 | AI 老师 | 读学习记录，找出错误的原因，排七天计划。 |
+| 自然韩语朗读 | 全部朗读按钮 | 换成更自然的 AI 韩语，包括原来没有录音的句子。 |
 
 讲解可选广东话、繁体、简体、日语或英语。答案里的韩文点一下就朗读。AI 的分数和题目不计入学习进度。文字一律用 GPT-6.3 Astra 最高档思考，通常要几分钟。勾选「快答」会用同一个模型少想一点。手机锁屏或断线，三十分钟内会接回同一个回答，不重复收费。
+
+**自然韩语朗读**　登录后，全部朗读默认用 GPT-Realtime-2.1 的韩语，女声 Marin、男声 Cedar，设置里可换声音、对比内置录音或关掉。第一次播放要等一会，平均每句不到 1 美分。读出来的字会和原文核对，读错两次就用内置录音。做过的存在这台设备，最多约 4,000 段，之后马上播，离线和上锁时也能听。长文分段读。限时模考里没有存过的听力用内置录音，不会耽误时间。没有登录时一律用内置录音。
 
 **安全设置**
 
@@ -129,7 +132,7 @@
 - 网页无运行时构建步骤。把整个目录保持相对路径部署到 HTTPS 站点，或在项目目录运行 `python3 -m http.server 3000 --bind 127.0.0.1` 后访问 `http://127.0.0.1:3000/`。不要只复制 index.html。
 - iPhone、iPad 在 Safari 中选择「分享 → 添加到主屏幕」。电脑版在 Chrome 或 Edge 中安装。首次联网加载完成后，应用与文字题库会缓存。浏览器可能清理存储，请在断网前确认。
 - 听力可在「模考」下载独立音频包（约 8 MB），「设置」可按今日计划、词包、练习类型分组下载。也可在教材页点「下载本课语音」或在设置中选择整册。大词包每 200 项一组。全部内置音频约 974 MB，首次打开只预存网页、教材和文字索引。下载时保持页面打开，暂停后重新选择同一组会跳过缓存中已有的音频。外部真题、原词典网站和云同步需联网。
-- 更新时沿用原站点与浏览器，不必清除数据。原来的主屏幕图标继续有效。联网打开，看到更新提示后点「刷新更新」。若仍是旧版，请完全关闭主屏幕应用和其他已打开本站的窗口，再重新打开。设置顶部显示「한틈 · v20」。断网前请确认显示「文字教材可离线使用」。联网点「检查更新」可以再次检查版本，当前版本的文字教材不齐时也会尝试补齐。此检查不包含分组下载的语音、在线词典原站和历届卷。维护者修改网页文件后应递增 sw.js 的缓存版本和设置里的版本号。改过 index.html 必须再执行 `node scripts/release.cjs`，更新内容安全政策里的校验码，否则页面不会启动。
+- 更新时沿用原站点与浏览器，不必清除数据。原来的主屏幕图标继续有效。联网打开，看到更新提示后点「刷新更新」。若仍是旧版，请完全关闭主屏幕应用和其他已打开本站的窗口，再重新打开。设置顶部显示「한틈 · v21」。断网前请确认显示「文字教材可离线使用」。联网点「检查更新」可以再次检查版本，当前版本的文字教材不齐时也会尝试补齐。此检查不包含分组下载的语音、在线词典原站和历届卷。维护者修改网页文件后应递增 sw.js 的缓存版本和设置里的版本号。改过 index.html 必须再执行 `node scripts/release.cjs`，更新内容安全政策里的校验码，否则页面不会启动。
 - 默认手动播放。42,665 个 MP3 为韩语神经合成音，使用 ko-KR-SunHiNeural 与 ko-KR-InJoonNeural。自建词等无内置录音时仅尝试本地韩语语音。设备未安装时会提示。词条详情可打开词典核对读音。合成音可能在多义词、停顿或语调上与自然对话有差异。
 
 ## 学习数据
@@ -143,7 +146,7 @@
 ## 核验与来源
 
 - 在项目根目录执行 `node scripts/study-audio.cjs` 检查教材与音频对应。执行 `node --test scripts/*.test.cjs` 运行课程、语音和离线测试，浏览器测试需本机安装 Playwright 和 Chromium，可用 CHROMIUM_PATH 指定浏览器。安装 FFmpeg 可启用音频解码和模拟麦克风测试。另装 Playwright WebKit 后，以 `HANTEUM_WEBKIT=1 node --test scripts/*.test.cjs` 运行双浏览器的触控、跨日和进度测试。`scripts/plan.test.cjs` 另核对 114 册、1,074 个专题配对，以及从零起步逐课模拟的 889 个学习日。
-- AI 老师分成 `ai-lock.js`（账户和加密）、`ai-openai.js`（唯一连 OpenAI 的地方，模型和价格也在这里）、`ai.js`（用量、记录和工作）、`ai-teach.js`（教法、评分准则和对答案的核对）、`ai-context.js`（送出的学习内容）、`ai-talk.js`（麦克风和对话）和 `ai-ui.js`（页面）。测试用 `scripts/ai-fake.cjs` 代替 OpenAI，不会收费。
+- AI 老师分成 `ai-lock.js`（账户和加密）、`ai-openai.js`（唯一连 OpenAI 的地方，模型和价格也在这里）、`ai.js`（用量、记录和工作）、`ai-teach.js`（教法、评分准则和对答案的核对）、`ai-context.js`（送出的学习内容）、`ai-talk.js`（麦克风和对话）、`ai-voice.js`（自然朗读和存放）和 `ai-ui.js`（页面）。测试用 `scripts/ai-fake.cjs` 代替 OpenAI，不会收费。
 - 例句译文和韩文释义在 `course-examples.js`，每行一张卡。同形词、词组和少数特殊词的变形规则在 `course-inflect.js`，其余由拼写判断。`node --test scripts/inflection.test.cjs` 会用词典的活用资料逐张核对。
 - 手机 PDF 可用 `node scripts/export-guide.cjs` 生成，需要 Playwright、Chromium 和 Noto Sans CJK HK、KR 字体。
 - 两个清单分别由 `python scripts/export-syllabus.py` 和 `python scripts/export-books.py` 生成，依赖 Node 和 XlsxWriter 3。只读取内置教材，不读取个人学习数据。

@@ -222,7 +222,7 @@ window.Exam = (() => {
     if(b)b.textContent='■ 停止播放';
     if(timed&&!auto) root.querySelector('[data-ex=sequence]').disabled=true;
     if(timed){run.plays[g.id]=(run.plays[g.id]||0)+1;save()}
-    const ok=await KoreanAudio.play(line==null?g.lines:[g.lines[line]],{rate:timed?1:speed,onLine:i=>{
+    const ok=await KoreanAudio.play(line==null?g.lines:[g.lines[line]],{rate:timed?1:speed,natural:timed?'kept':true,onLine:i=>{
       if($('ex-line'))$('ex-line').textContent='正在播放 · '+((line??i)+1)+' / '+g.lines.length;
     }});
     if(seq!==playId)return;

@@ -901,7 +901,7 @@
       <div class="space-y-3 text-xs sm:text-sm">
         <section class="cr-install">
           <div>
-            <strong id="app-version">한틈 · v20</strong>
+            <strong id="app-version">한틈 · v21</strong>
             <p id="offline-status" role="status">正在确认离线教材…</p>
           </div>
           <button type="button" class="ac-btn" id="check-updates">检查更新</button>
@@ -967,6 +967,7 @@
           <input id="setting-show-ja-ex" type="checkbox" class="accent-[var(--primary)]" />
         </div>
 
+        <section id="ai-voice" class="cr-audio"></section>
         <div id="voice-settings"></div>
         <section class="cr-audio">
           <label for="cr-pack">离线语音包</label>
@@ -1140,6 +1141,7 @@
 <script src="./ai-talk.js"></script>
 <script src="./ai-context.js"></script>
 <script src="./ai-ui.js"></script>
+<script src="./ai-voice.js"></script>
 <script>
 /* Standalone theme bootstrap: ONLY runs if opened outside Antigravity (e.g. phone Safari/Chrome) */
 (function ensureStandaloneTheme() {

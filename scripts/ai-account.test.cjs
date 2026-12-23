@@ -35,7 +35,7 @@ test('a password and a passkey open one account, here and with a code elsewhere'
   const stored=await p.evaluate(async()=>{const out=[JSON.stringify(localStorage),JSON.stringify(sessionStorage)],d=await new Promise(r=>{const q=indexedDB.open('hanteum-ai');q.onsuccess=()=>r(q.result);});for(const n of d.objectStoreNames)out.push(JSON.stringify(await new Promise(r=>{const q=d.transaction(n).objectStore(n).getAll();q.onsuccess=()=>r(q.result);})));d.close();return out.join();});
   assert.ok(!stored.includes('sk-proj')&&!stored.includes(PASS),'nothing readable is stored');
   await p.fill('#ai-about','会日语');await p.click('#ai-about-save');
-  await p.click('#ai-check');await p.waitForSelector('#ai-checked .ai-points');assert.deepEqual([await p.locator('#ai-checked li').count(),await p.locator('#ai-checked .ai-bad').count()],[5,0]);
+  await p.click('#ai-check');await p.waitForSelector('#ai-checked .ai-points');assert.deepEqual([await p.locator('#ai-checked li').count(),await p.locator('#ai-checked .ai-bad').count()],[6,0]);
 
   // Locked: the buttons go, the way back is the password and the passkey.
   await p.evaluate(()=>AiUI.open('account'));await p.selectOption('#ai-limit','100');assert.equal(await p.evaluate(()=>AI.spend.totals().dayLimit),100);

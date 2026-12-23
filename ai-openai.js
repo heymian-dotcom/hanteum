@@ -3,7 +3,7 @@
 // and nowhere else: never into a log, an error message or stored text.
 (function(root){
 'use strict';
-const T=root.AiTeach||require('./ai-teach.js'),{Fail,HEARD,VOICES,scene,opening}=T;
+const T=root.AiTeach||require('./ai-teach.js'),{Fail,HEARD,VOICES,scene,opening,reading}=T;
 const HOME='https://api.openai.com/v1/';
 // The owner wants the strongest model for everything written, with nothing weaker in its
 // place. It can listen to a recording but not hold a call, so speech has models of its own.
@@ -52,10 +52,43 @@ function voiceCost(model,usage){
   return (((i.text_tokens||0)-ct)*ti+ct*tc+((i.audio_tokens||0)-ca)*ai+ca*ac+(o.text_tokens||0)*to+(o.audio_tokens||0)*ao)/M;
 }
 
+/** Sound received without a final bill: 48 bytes a millisecond, a token for every 50. */
+const soundCost=(model,bytes,words)=>voiceCost(model,{input_token_details:{text_tokens:400+words},output_token_details:{audio_tokens:Math.ceil(bytes/2400)+40,text_tokens:words}});
+
 // ---------- Small tools ----------
 const ABOUT_SPEECH='A learner of Korean practises speaking, sometimes with Chinese, Japanese or English words in between. Write Korean in Hangul exactly as it is said, mistakes included. Do not correct or translate.';
 const unpack=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function pack(buffer){const a=new Uint8Array(buffer);let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s);}
+function joined(list){const out=new Uint8Array(list.reduce((n,b)=>n+b.length,0));let at=0;for(const b of list){out.set(b,at);at+=b.length;}return out;}
+let coder=null;
+function encoder(){
+  if(root.lamejs)return Promise.resolve(root.lamejs);
+  return coder||=new Promise((ok,no)=>{
+    const s=root.document.createElement('script');
+    s.src='./vendor/lame.js';s.onload=()=>ok(root.lamejs);s.onerror=()=>{coder=null;s.remove();no(new Fail('offline'));};
+    root.document.head.append(s);
+  });
+}
+/** 24 kHz mono 16-bit PCM to a small MP3 that every phone can play. */
+async function mp3(pcm){
+  const {Mp3Encoder}=await encoder(),samples=new Int16Array(pcm.buffer.slice(pcm.byteOffset,pcm.byteOffset+(pcm.length&~1))),c=new Mp3Encoder(1,24000,64),parts=[];
+  for(let i=0;i<samples.length;i+=1152)parts.push(new Uint8Array(c.encodeBuffer(samples.subarray(i,i+1152))));
+  parts.push(new Uint8Array(c.flush()));
+  return joined(parts);
+}
+/**
+ * How much of the text was really said, from 0 to 1. Spacing and punctuation do not count.
+ * Figures are spoken as words (3시, 세 시), so they are left out and the rest decides.
+ */
+function likeness(text,said){
+  const bare=s=>[...String(s).normalize('NFC').toLowerCase().replace(/[\p{P}\p{S}\s]/gu,'')],loose=/[0-9a-z]/i.test(text),a=bare(loose?text.replace(/[0-9a-z]+/gi,''):text),b=bare(said);
+  if(!b.length)return 0;
+  if(!a.length)return 1;
+  const share=(x,y)=>{const left=new Map();for(const k of y)left.set(k,(left.get(k)||0)+1);let n=0;for(const k of x)if(left.get(k)>0){n++;left.set(k,left.get(k)-1);}return n;};
+  const found=share(a,b)/a.length;
+  // With figures only what is missing can be judged. Without them nothing may be added either.
+  return loose?found:found*Math.min(1,a.length/b.length+0.1);
+}
 class OpenAI{
   /**
    * key(): the open key, or ''. online(signal): waits for the screen and the network.
@@ -263,6 +296,67 @@ class OpenAI{
   #socket(){return new WebSocket(this.home.replace(/^http/,'ws')+'realtime?model='+encodeURIComponent(MODELS.voice),['realtime','openai-insecure-api-key.'+this.#headers().authorization.slice(7)]);}
 
   /**
+   * Reads a short Korean text aloud and returns an MP3. The voice models hold conversations,
+   * so what was said is compared with the text, and the recording is made once more when the
+   * model answered instead of read. `hint` is the pronunciation in Hangul, where it is known.
+   */
+  async read({text,hint='',voice,signal}){
+    if(!VOICES.includes(voice)||!text.trim())throw new Fail('bad_request');
+    let best=null;
+    for(let turn=0;turn<2;turn++){
+      await this.spend.open();
+      const take=await this.#take({text,hint,voice,instructions:reading(text),signal});
+      take.match=Math.max(likeness(text,take.said),hint?likeness(hint,take.said):0);
+      if(!best||take.match>best.match)best=take;
+      if(best.match>=0.9)break;
+    }
+    if(best.match<0.8)throw new Fail('misread');
+    return new Blob([await mp3(best.pcm)],{type:'audio/mpeg'});
+  }
+  #take({text,hint,voice,instructions,signal}){
+    return new Promise((ok,no)=>{
+      if(signal?.aborted)return no(new Fail('stopped'));
+      let ws;
+      try{ws=this.#socket();}catch(e){return no(e);}
+      const items=new Map(),part=id=>{if(!items.has(id))items.set(id,{sound:[],said:''});return items.get(id);};
+      let started=false,billed=false,over=false;
+      const end=async(f,x)=>{
+        if(over)return;
+        over=true;clearTimeout(timer);signal?.removeEventListener('abort',stop);ws.close();
+        // OpenAI bills what it has spoken, whether or not anyone waited for the end.
+        if(started&&!billed)await this.spend.add('read',soundCost(MODELS.voice,[...items.values()].reduce((n,i)=>n+i.sound.reduce((m,b)=>m+b.length,0),0),text.length));
+        f(x);
+      };
+      const stop=()=>end(no,new Fail('stopped')),timer=setTimeout(()=>end(no,new Fail('openai_down')),60000);
+      signal?.addEventListener('abort',stop);
+      ws.onclose=async()=>{if(!over)end(no,started?new Fail('openai_down'):await this.#why());};
+      ws.onopen=()=>{
+        ws.send(JSON.stringify({type:'session.update',session:{type:'realtime',output_modalities:['audio'],
+          instructions,reasoning:{effort:'low'},
+          audio:{input:{turn_detection:null},output:{format:{type:'audio/pcm',rate:24000},voice}}}}));
+        ws.send(JSON.stringify({type:'response.create',response:{conversation:'none',output_modalities:['audio'],
+          input:[{type:'message',role:'user',content:[{type:'input_text',text:JSON.stringify({text,...(hint&&{pronunciation:hint}),read_word_for_word:true})}]}]}}));
+        started=true;
+      };
+      ws.onmessage=async m=>{
+        let e;try{e=JSON.parse(m.data);}catch{return;}
+        if(e.type==='response.output_audio.delta')part(e.item_id).sound.push(unpack(e.delta));
+        else if(e.type==='response.output_audio_transcript.done')part(e.item_id).said+=e.transcript;
+        else if(e.type==='error')end(no,problem(500,e));
+        else if(e.type==='response.done'){
+          billed=true;
+          await this.spend.add('read',voiceCost(MODELS.voice,e.response?.usage));
+          // A spoken lead-in comes as an item of its own and does not belong in the lesson.
+          for(const o of e.response?.output||[])if(o.phase==='commentary')items.delete(o.id);
+          const all=[...items.values()],pcm=joined(all.flatMap(i=>i.sound)),status=e.response?.status;
+          if(status==='completed'&&pcm.length)end(ok,{pcm,said:all.map(i=>i.said).join('')});
+          else end(no,e.response?.status_details?.reason==='content_filter'?new Fail('openai_refused'):status==='failed'?problem(500,e.response.status_details):new Fail('openai_cut'));
+        }
+      };
+    });
+  }
+
+  /**
    * A spoken conversation. Returns an object with the parts of a WebSocket that ai-talk.js
    * uses: it sends sound and {type:'cut'|'end'}, and gets sound and plain events back.
    */
@@ -381,13 +475,14 @@ class OpenAI{
     await one('schema',MODELS.text[0],()=>this.respond({...small,input,schema:{type:'object',additionalProperties:false,properties:{word:{type:'string'}},required:['word']}}));
     await one('search',MODELS.text[0],()=>this.respond({...small,input:[{role:'user',content:'Search topik.go.kr and name the three sections of TOPIK II.'}],search:['topik.go.kr']}));
     if(clip)await one('listen',MODELS.listen,async()=>{if(!(await this.transcribe(clip,['ko'],signal)).trim())throw new Fail('openai_cut');});
+    await one('read',MODELS.voice,()=>this.read({text:'안녕하세요?',voice:'marin',signal}));
     await one('voice',MODELS.voice,()=>this.#ring(signal));
     return {results};
   }
 }
 function parsed(text){try{return JSON.parse(text);}catch{throw new Fail('openai_cut');}}
 
-const AiOpenAI={OpenAI,MODELS,HOME,problem,textCost,voiceCost,guess};
+const AiOpenAI={OpenAI,MODELS,HOME,problem,likeness,textCost,voiceCost,guess};
 if(typeof module!=='undefined')module.exports=AiOpenAI;
 root.AiOpenAI=AiOpenAI;
 })(typeof window==='undefined'?globalThis:window);

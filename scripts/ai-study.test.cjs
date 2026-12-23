@@ -13,7 +13,7 @@ test('help stands beside a mistake, a word, an essay and a recording',{timeout:9
   const said=await p.locator('.ai-dialog .ai-it').first().innerHTML();assert.ok(!said.includes('<img')&&said.includes('&lt;img'),'model text cannot add markup');
   await p.evaluate(()=>updateHeaderStats());assert.equal(await p.locator('.ai-dialog .ai-it').count(),1);
   if(shots)await p.screenshot({path:path.join(shots,'why.png')});
-  await p.keyboard.press('Escape');assert.equal(await p.locator('.ai-dialog').count(),0);
+  await p.keyboard.press('Escape');await p.waitForSelector('.ai-dialog',{state:'detached'});
 
   // Marking on the writing page, kept with the attempt.
   await p.click('[data-tab=writing]');await p.fill('[data-wr-answer="0"]','못 갑니다');await p.fill('[data-wr-answer="1"]','바꿀 수 있을까요');await p.locator('[data-wr=submit]').click();

@@ -114,16 +114,83 @@ window.KoreanAudio = (() => {
     });
   }
 
-  async function play(lines, {rate = state.settings.ttsRate, onLine} = {}) {
+  // Natural speech made with the learner's own account, see ai-voice.js. Without an account
+  // there is none, and everything below plays the built-in recordings.
+  let source = null, unlocked = false;
+  const connect = value => { source = value; };
+  /** Waits for something that takes time. stop() ends the wait at once. */
+  function held(promise, limit = 15000) {
+    return new Promise(resolve => {
+      const timer = setTimeout(() => finish(null), limit);
+      const slow = setTimeout(() => showTinyNotice('正在准备自然语音…'), 900);
+      const finish = value => {
+        clearTimeout(timer); clearTimeout(slow);
+        if (cancelCurrent === stopped) cancelCurrent = null;
+        resolve(value);
+      };
+      const stopped = () => finish(null);
+      cancelCurrent = stopped;
+      promise.then(finish, stopped);
+    });
+  }
+  // iOS lets a page play later only through an element that has played inside a tap.
+  function unlock() {
+    if (unlocked || typeof Audio === 'undefined') return;
+    const wav = new Uint8Array(844), view = new DataView(wav.buffer), label = (at, text) => { for (let i = 0; i < 4; i++) wav[at + i] = text.charCodeAt(i); };
+    label(0, 'RIFF'); view.setUint32(4, 836, true); label(8, 'WAVE'); label(12, 'fmt '); view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); view.setUint16(22, 1, true); view.setUint32(24, 8000, true); view.setUint32(28, 16000, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true); label(36, 'data'); view.setUint32(40, 800, true);
+    player ||= new Audio();
+    player.src = URL.createObjectURL(new Blob([wav], {type:'audio/wav'}));
+    player.play()?.then(() => { unlocked = true; }, () => {});
+  }
+  /** One line in the natural voice. 'none' means that the built-in recording should play instead. */
+  async function natural(text, gender, speed, next, current) {
+    const parts = source.parts(text);
+    if (!parts.length) return 'none';
+    for (const [i, part] of parts.entries()) {
+      const blob = await held(source.clip(part, gender));
+      if (current !== session) return 'stopped';
+      if (!blob) {
+        if (!i) return 'none';
+        // The beginning has been heard already, so only the rest is left to the device.
+        for (const left of parts.slice(i)) if (!await systemVoice(left, gender, speed, false) || current !== session) return 'stopped';
+        return 'done';
+      }
+      if (parts[i + 1]) source.warm(parts[i + 1], gender); else next?.();
+      const src = URL.createObjectURL(blob), ok = await recording(src, speed);
+      URL.revokeObjectURL(src);
+      if (current !== session) return 'stopped';
+      if (!ok) return i ? 'stopped' : 'none';
+    }
+    return 'done';
+  }
+
+  /** natural: false for the built-in recordings, 'kept' for natural speech only if nothing has to be made. */
+  async function play(lines, {rate = state.settings.ttsRate, onLine, natural: wanted = true} = {}) {
     stop();
     const current = session;
     const speed = Math.max(0.5, Math.min(1.5, Number(rate) || 1));
     if (!lines?.length) return false;
+    let own = !!wanted && !!source?.on();
+    if (own) {
+      unlock();
+      own = !!await held(source.ready(lines, wanted === 'kept'));
+      if (current !== session) return false;
+    }
     for (let index = 0; index < lines.length; index++) {
       const [gender, text, spoken = text] = lines[index];
       if (!text?.trim()) return false;
       onLine?.(index);
       if (current !== session) return false;
+      if (own) {
+        const next = lines[index + 1];
+        const result = await natural(text, gender, speed, next && (() => source.warm(next[1], next[0])), current);
+        if (result === 'stopped') return false;
+        if (result === 'done') continue;
+        // One voice to the end of a dialogue, not a mixture.
+        own = false;
+      }
       const src = url(text, gender);
       let ok = false;
       if (src && typeof Audio !== 'undefined') ok = await recording(src, speed);
@@ -352,7 +419,20 @@ window.KoreanAudio = (() => {
     return text.replace(/___/g, blank.options[blank.answer]);
   }
 
-  return {correct, dictionaryUrl, passage, url, has:(text, gender) => !!url(text, gender), voices, stop, play};
+  /** The same recording that play() would use, for the comparison on the pronunciation page.
+   * That page gives up after seven seconds, so a slow answer leaves time for the built-in one. */
+  async function file(text, gender = 'f', signal) {
+    const own = source?.on() && source.parts(text).length === 1 ?
+      await Promise.race([source.clip(text, gender).catch(() => null), new Promise(done => setTimeout(done, 4500))]) : null;
+    if (own) return own.arrayBuffer();
+    const src = url(text, gender);
+    if (!src) return null;
+    const res = await fetch(src, {signal});
+    if (!res.ok) throw new Error('demo');
+    return res.arrayBuffer();
+  }
+
+  return {correct, dictionaryUrl, passage, url, has:(text, gender) => !!url(text, gender), voices, stop, play, connect, file};
 })();
 
 function speakKorean(text, force = false) {

@@ -175,15 +175,11 @@ window.Speaking = (() => {
   }
   function getReference(){
     if(reference)return reference;
-    const url=KoreanAudio.url(promptText(),target.gender||'f');
-    if(!url)return Promise.resolve(null);
     const ctx=audio(), controller=new AbortController();
     request=controller;
     const timeout=setTimeout(()=>controller.abort(),7000);
-    reference=fetch(url,{signal:controller.signal}).then(res=>{
-      if(!res.ok)throw Error('demo');
-      return res.arrayBuffer();
-    }).then(bytes=>ctx.decodeAudioData(bytes)).then(buf=>buf.duration<=30?buf:null)
+    reference=KoreanAudio.file(promptText(),target.gender||'f',controller.signal)
+      .then(bytes=>bytes&&ctx.decodeAudioData(bytes)).then(buf=>buf&&buf.duration<=30?buf:null)
       .catch(()=>null).finally(()=>{
         clearTimeout(timeout);
         if(request===controller)request=null;

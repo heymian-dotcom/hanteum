@@ -121,6 +121,9 @@
 .wr-ai .ai-offer .ac-flex{margin:0}
 .wr-ai,#sp-ai{border-top:1px solid var(--border);margin-top:18px;padding-top:16px;font-size:15px;line-height:1.75}
 #ai-settings p{min-height:0}
+#ai-voice:empty{display:none}
+#ai-voice>*+*{margin-top:10px}
+#ai-voice .ac-link{font-size:13px}
 .ai-dialog{width:min(720px,calc(100vw - 20px));max-width:none;max-height:min(88vh,900px);margin:auto;padding:0;overflow:hidden;color:var(--foreground);font-size:15px;line-height:1.75}
 .ai-dialog[open]{display:flex;flex-direction:column}
 .ai-dialog::backdrop{background:#0008}

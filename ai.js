@@ -14,7 +14,7 @@ window.AI=(()=>{
   const possible=window.top===window.self&&!!(window.crypto?.subtle&&window.indexedDB);
   const read=k=>{try{const x=JSON.parse(localStorage.getItem(k));return x&&typeof x==='object'&&!Array.isArray(x)?x:{};}catch{return {};}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
 
-  const messages={
+  const messages={misread:'这一句 AI 读得不准，先用内置录音。',
     signin:'已经上锁，请重新登录。',no_key:'这个账户还没有 OpenAI 密钥，请先贴上。',bad_key:'这不像完整的 OpenAI 密钥。请重新复制一次。',code:'登录码不完整。请在原来的设备重新复制一次。',
     openai_cap:'已到你在 OpenAI 设定的用量上限，请到 OpenAI 网站调高。',storage:'这台设备存不下新的 AI 记录。请到「记录」删除一些。',
     day_limit:'今天的估算用量已到你设的上限，明天自动恢复，也可以在「账户与用量」调高。',month_limit:'本月的估算用量已到上限，可以在「账户与用量」调高每日上限。',
@@ -198,6 +198,8 @@ window.AI=(()=>{
   }
   // One of the app's own recordings, to try the dictation with.
   const sample=()=>fetch(KoreanAudio.url('한국어를 공부해요.')).then(r=>r.ok?r.blob():null).then(b=>b&&new Blob([b],{type:'audio/mpeg'})).catch(()=>null);
+  /** A Korean text read aloud, as an MP3. ai-voice.js keeps it. */
+  const aloud=o=>isOn()?ai.read(o):Promise.reject(fault('signin'));
   async function hear(blob,lang,signal){
     for(let turn=0;;turn++){
       try{return await ai.transcribe(blob,T.HEARD[lang]||[],signal);}
@@ -208,6 +210,6 @@ window.AI=(()=>{
 
   if(possible)addEventListener('load',()=>{navigator.storage?.persist?.().catch(()=>{});lookUp();});
   L.watch(lookUp);
-  return {possible,on:isOn,known,lock:L,connect,loginCode,join,
+  return {possible,aloud,on:isOn,known,lock:L,connect,loginCode,join,
     job,hear,voice,records,spend,LIMITS,stayAwake,visible,online,pause,id:name9,say,fault,MODELS,onChange(f){listeners.add(f);return ()=>listeners.delete(f);}};
 })();
