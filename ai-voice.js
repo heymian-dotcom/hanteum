@@ -6,9 +6,15 @@ window.AiVoice=(()=>{
   'use strict';
   const STORE='hanteum_ai_voice',CACHE='hanteum-ai-voice-v1',MOST=4000;
   const WOMEN={marin:'Marin',coral:'Coral',sage:'Sage',shimmer:'Shimmer'},MEN={cedar:'Cedar',ash:'Ash',echo:'Echo',verse:'Verse'};
-  let prefs={on:true,f:'marin',m:'cedar'};
-  try{prefs={...prefs,...JSON.parse(localStorage.getItem(STORE)||'{}')};}catch{}
-  prefs.on=prefs.on!==false;if(!Object.hasOwn(WOMEN,prefs.f))prefs.f='marin';if(!Object.hasOwn(MEN,prefs.m))prefs.m='cedar';
+  // One voice for everything. Only in a dialogue the other sex needs a second one.
+  let prefs={on:true,voice:'marin'};
+  try{const x=JSON.parse(localStorage.getItem(STORE)||'{}');prefs={on:x.on!==false,voice:x.voice||x.f||'marin'};}catch{}
+  const isMan=v=>Object.hasOwn(MEN,v);
+  if(!isMan(prefs.voice)&&!Object.hasOwn(WOMEN,prefs.voice))prefs.voice='marin';
+  /** 'm' and 'f' are the parts of a dialogue. Everything else is read in the voice that was chosen. */
+  const voiceOf=gender=>gender==='m'?isMan(prefs.voice)?prefs.voice:'cedar':gender==='f'?isMan(prefs.voice)?'marin':prefs.voice:prefs.voice;
+  const choose=v=>{if(isMan(v)||Object.hasOwn(WOMEN,v))setPref({voice:v});};
+  const options=()=>[['女声',WOMEN],['男声',MEN]].map(([sex,map])=>`<optgroup label="${sex}">${Object.entries(map).map(([k,v])=>`<option value="${k}" ${k===prefs.voice?'selected':''}>${v} · ${sex}${k==='marin'||k==='cedar'?'（推荐）':''}</option>`).join('')}</optgroup>`).join('');
   const setPref=c=>{Object.assign(prefs,c);try{localStorage.setItem(STORE,JSON.stringify(prefs));}catch{}};
   const clean=text=>String(text||'').normalize('NFC').replace(/\s+/g,' ').trim();
 
@@ -23,7 +29,7 @@ window.AiVoice=(()=>{
   }
   async function address(text,gender){
     // The first word is the version of the way texts are read: change it to have them made again.
-    const id=JSON.stringify(['1',AI.MODELS.voice,prefs[gender==='m'?'m':'f'],hint(text),text]),hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id)));
+    const id=JSON.stringify(['1',AI.MODELS.voice,voiceOf(gender),hint(text),text]),hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id)));
     return new URL('./ai-voice/'+[...hash].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('')+'.mp3',location.href).href;
   }
   async function find(url){
@@ -61,13 +67,13 @@ window.AiVoice=(()=>{
     return true;
   }
   /** One part as an MP3, or null when the built-in recording has to do. */
-  async function clip(value,gender='f'){
+  async function clip(value,gender='any'){
     const text=clean(value);
     if(!on()||!/[가-힣]/.test(text))return null;
     const url=await address(text,gender),old=await find(url);
     if(old)return old;
     if(!can()||bad.has(url))return null;
-    if(!flying.has(url))flying.set(url,AI.aloud({text,hint:hint(text),voice:prefs[gender==='m'?'m':'f']}).then(async blob=>{await keep(url,blob);return blob;},e=>{
+    if(!flying.has(url))flying.set(url,AI.aloud({text,hint:hint(text),voice:voiceOf(gender)}).then(async blob=>{await keep(url,blob);return blob;},e=>{
       if(['misread','openai_refused'].includes(e.code))bad.add(url);
       // A fault that would hit the next text as well gives it a rest, and is told once.
       else{
@@ -88,21 +94,22 @@ window.AiVoice=(()=>{
   async function settings(){
     const el=document.getElementById('ai-voice');
     if(!el)return;
-    const pick=(id,label,map,now)=>`<label class="ai-field">${label}<select id="${id}">${Object.entries(map).map(([k,v])=>`<option value="${k}" ${k===now?'selected':''}>${v}</option>`).join('')}</select></label>`;
     if(!AI.known()){el.innerHTML=AI.possible?'<b>自然韩语朗读</b><p class="ac-muted">开启上面的「AI 老师」后，全部朗读会换成更自然的 AI 韩语。现在用内置录音。</p>':'';return;}
     let count=0;
     try{count=(await (await caches.open(CACHE)).keys()).length;}catch{}
-    el.innerHTML=`<div class="ai-bar">${pick('av-on','朗读声音',{1:'AI 自然韩语',0:'内置录音'},prefs.on?'1':'0')}${pick('av-f','女声',WOMEN,prefs.f)}${pick('av-m','男声',MEN,prefs.m)}</div>
-      <div class="ac-flex"><button type="button" class="ac-link" data-try="f">▶ 试听女声</button><button type="button" class="ac-link" data-try="m">▶ 试听男声</button><button type="button" class="ac-link" data-try="old">▶ 对比内置</button></div>
+    el.innerHTML=`<div class="ai-bar"><label class="ai-field">朗读声音<select id="av-on"><option value="1" ${prefs.on?'selected':''}>AI 自然韩语</option><option value="0" ${prefs.on?'':'selected'}>内置录音</option></select></label>
+      <label class="ai-field">用哪把声音<select id="av-voice">${options()}</select></label></div>
+      <div class="ac-flex"><button type="button" class="ac-link" data-try="mine">▶ 试听</button><button type="button" class="ac-link" data-try="talk">▶ 试听男女对话</button><button type="button" class="ac-link" data-try="old">▶ 对比内置</button></div>
+      <p class="ac-muted">全部朗读和 AI 会话都用这一把。听力对话有男有女时，另一个角色自动用${esc(voiceOf(isMan(prefs.voice)?'f':'m')==='marin'?'女声 Marin':'男声 Cedar')}，不用另外选。</p>
       <p class="ac-muted">第一次播放要等一会，平均每句不到 1 美分。之后存在这台设备，马上播，离线也能听。已存 ${count} 段。${AI.on()?'':'现在已上锁，没有存过的用内置录音。'}${count?' <button type="button" class="ac-link" data-clear>全部删除</button>':''}</p>`;
     const q=s=>el.querySelector(s);
     q('#av-on').onchange=e=>setPref({on:e.target.value==='1'});
-    q('#av-f').onchange=e=>{setPref({f:e.target.value});KoreanAudio.play([['f',TRY.f]]);};
-    q('#av-m').onchange=e=>{setPref({m:e.target.value});KoreanAudio.play([['m',TRY.m]]);};
-    el.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>b.dataset.try==='old'?KoreanAudio.play([['f',TRY.f],['m',TRY.m]],{natural:false}):KoreanAudio.play([[b.dataset.try,TRY[b.dataset.try]]]));
+    q('#av-voice').onchange=async e=>{choose(e.target.value);await settings();KoreanAudio.play([['any',TRY.f]]);};
+    const lines={mine:[['any',TRY.f]],talk:[['f',TRY.f],['m',TRY.m]],old:[['f',TRY.f],['m',TRY.m]]};
+    el.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>KoreanAudio.play(lines[b.dataset.try],{natural:b.dataset.try!=='old'}));
     const drop=q('[data-clear]');
     if(drop)drop.onclick=async()=>{if(!drop.dataset.sure){drop.dataset.sure=1;drop.textContent='确定删除';return;}memory.clear();await caches.delete(CACHE).catch(()=>{});settings();};
   }
   document.addEventListener('hanteum:settings',settings);
-  return {on,can,clip,parts,settings,get prefs(){return {...prefs};}};
+  return {on,can,clip,parts,settings,options,choose,voiceOf,get voice(){return prefs.voice;}};
 })();

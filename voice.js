@@ -421,7 +421,7 @@ window.KoreanAudio = (() => {
 
   /** The same recording that play() would use, for the comparison on the pronunciation page.
    * That page gives up after seven seconds, so a slow answer leaves time for the built-in one. */
-  async function file(text, gender = 'f', signal) {
+  async function file(text, gender = 'any', signal) {
     const own = source?.on() && source.parts(text).length === 1 ?
       await Promise.race([source.clip(text, gender).catch(() => null), new Promise(done => setTimeout(done, 4500))]) : null;
     if (own) return own.arrayBuffer();
@@ -440,5 +440,6 @@ function speakKorean(text, force = false) {
     showTinyNotice('已关闭自动朗读，按 M 可重新开启。');
     return;
   }
-  return window.KoreanAudio.play([['f', String(text || '')]]);
+  // 'any': no part of a dialogue, so the learner's own choice of voice. Recorded clips use the female one.
+  return window.KoreanAudio.play([['any', String(text || '')]]);
 }

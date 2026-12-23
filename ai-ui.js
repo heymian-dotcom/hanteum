@@ -5,7 +5,6 @@ window.AiUI=(()=>{
   'use strict';
   const X=AiContext,$=id=>document.getElementById(id),icon=name=>Academy.icon(name);
   const LANG={yue:'广东话',hant:'繁体书面语',hans:'简体书面语',ja:'日本語',en:'English'};
-  const VOICE={marin:'Marin',cedar:'Cedar',coral:'Coral',sage:'Sage',ash:'Ash',verse:'Verse'};
   const PAGES=[['ask','提问'],['sentence','造句'],['text','精读'],['quiz','新题'],['voice','会话'],['coach','诊断'],['history','记录']];
   const KIND={particle:'助词',ending:'词尾',word:'用词',collocation:'搭配',spelling:'拼写',spacing:'空格',order:'语序',honorific:'敬语',register:'语体',meaning:'意思'};
   const PATIENCE='最高档思考，通常要几分钟。请留在应用里。手机锁屏或切换应用，回来时会自动接上。';
@@ -14,9 +13,9 @@ window.AiUI=(()=>{
   let shown=false,result='';
 
   // ---------- Preferences ----------
-  let prefs={lang:'yue',voice:'marin',level:'auto',minutes:30,quick:false};
+  let prefs={lang:'yue',level:'auto',minutes:30,quick:false};
   try{prefs={...prefs,...JSON.parse(localStorage.getItem('hanteum_ai_prefs')||'{}')};}catch{}
-  if(!LANG[prefs.lang])prefs.lang='yue';if(!VOICE[prefs.voice])prefs.voice='marin';if(!X.LEVELS[prefs.level])prefs.level='auto';prefs.quick=prefs.quick===true;
+  if(!LANG[prefs.lang])prefs.lang='yue';if(!X.LEVELS[prefs.level])prefs.level='auto';prefs.quick=prefs.quick===true;
   const setPref=c=>{Object.assign(prefs,c);try{localStorage.setItem('hanteum_ai_prefs',JSON.stringify(prefs));}catch{}};
   const options=(map,now)=>Object.entries(map).map(([k,v])=>`<option value="${esc(k)}" ${k===String(now)?'selected':''}>${esc(v)}</option>`).join('');
   const field=(label,key,map)=>`<label class="ai-field">${label}<select data-pref="${key}">${options(map,prefs[key])}</select></label>`;
@@ -440,7 +439,7 @@ window.AiUI=(()=>{
     let call=null,off=null,lines=new Map(),order=[],lost=0,note=null;
     const el=shell('voice',`<div class="ai-modes" role="group" aria-label="会话方式">${Object.entries(MODES).map(([k,[n,t]])=>`<button type="button" data-mode="${k}" aria-pressed="${k===mode}"><b>${n}</b><small>${t}</small></button>`).join('')}</div>
       <div class="ai-bar"><label class="ai-field ai-wide" id="ai-scene-box">情景<select id="ai-scene">${X.SCENES.map(s=>`<option value="${s.id}">${s.from} 级起 · ${esc(s.title)}</option>`).join('')}</select></label>
-        <label class="ai-field ai-wide" id="ai-topic-box">话题<select id="ai-topic" lang="ko">${X.TOPICS.map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>${levelField()}${field('声音','voice',VOICE)}</div>
+        <label class="ai-field ai-wide" id="ai-topic-box">话题<select id="ai-topic" lang="ko">${X.TOPICS.map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>${levelField()}<label class="ai-field">声音<select id="ai-voice-pick">${AiVoice.options()}</select></label></div>
       <p class="ai-task" id="ai-goal"></p>
       <div class="ac-flex"><button type="button" class="ac-btn solid" id="ai-call">开始对话</button><button type="button" class="ac-btn" id="ai-mute" hidden aria-pressed="false">静音</button><span class="ai-status" role="status"></span></div>
       <p class="ac-muted">说不出来时，可以用中文问，AI 会提示一下再回到韩语。每次最多 30 分钟。这里不储存声音，OpenAI 可能为防止滥用保留最多 30 天，请不要说个人资料。</p>
@@ -455,6 +454,7 @@ window.AiUI=(()=>{
       q('#ai-goal').innerHTML=mode==='scene'?`<b>你的任务</b>　${esc(s.goal)}`:mode==='drill'?`<b>会练到</b>　${X.points(6).map(x=>esc(x.label)).join('、')}`:'';
     };
     paint();scene.onchange=paint;
+    q('#ai-voice-pick').onchange=e=>AiVoice.choose(e.target.value);
     el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(!call){mode=b.dataset.mode;paint();}});
     const line=(who,key,text,add)=>{
       let l=lines.get(key);
@@ -481,7 +481,7 @@ window.AiUI=(()=>{
       const s=X.SCENES.find(x=>x.id===scene.value),context=X.voice(mode,{scene:scene.value,topic:q('#ai-topic').value,level:chosenLevel()});
       note={mode,title:MODES[mode][0]+(mode==='scene'?' · '+s.title:mode==='opinion'?' · '+q('#ai-topic').value:''),context};
       status.textContent='连接中';go.textContent='取消';
-      const now=AiTalk.converse({mode,lang:prefs.lang,voice:prefs.voice,level:X.level(chosenLevel()).text,context},e=>{
+      const now=AiTalk.converse({mode,lang:prefs.lang,voice:AiVoice.voice,level:X.level(chosenLevel()).text,context},e=>{
         if(e.type==='ready'){go.textContent='结束，看点评';mute.hidden=false;status.textContent='AI 准备说话';}
         else if(e.type==='sound')status.textContent='AI 在说话，可以随时插话';
         else if(e.type==='silent')status.textContent=now.muted?'已静音，AI 听不到你':'轮到你';

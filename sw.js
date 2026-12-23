@@ -1,7 +1,7 @@
 // Bump this version whenever a shell file changes. Installation is atomic. A new
 // shell waits until existing tabs close or the user accepts the update.
 const SHELL_PREFIX = 'hanteum-shell:' + self.registration.scope + ':';
-const CACHE_NAME = SHELL_PREFIX + 'v21';
+const CACHE_NAME = SHELL_PREFIX + 'v22';
 const AUDIO_CACHE_NAME = 'hanteum-audio-v1';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png',

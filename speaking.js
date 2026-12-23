@@ -22,7 +22,7 @@ window.Speaking = (() => {
     label:scenes.find(group=>group.items.includes(all[progress.index])).scene+' · '+all[progress.index].ko,
     count:all.filter((_,i)=>progress.attempts[i]).length+' / '+all.length
   });
-  function link(ko,zh='',pron='',gender='f',id=''){
+  function link(ko,zh='',pron='',gender='any',id=''){
     if(!ko)return '';
     return `<button type="button" class="sp-link" data-practice-ko="${esc(ko)}" data-zh="${esc(zh)}" data-pron="${esc(pron)}" data-gender="${esc(gender)}" data-source-id="${esc(id)}">${mic} 跟读</button>`;
   }
@@ -178,7 +178,7 @@ window.Speaking = (() => {
     const ctx=audio(), controller=new AbortController();
     request=controller;
     const timeout=setTimeout(()=>controller.abort(),7000);
-    reference=KoreanAudio.file(promptText(),target.gender||'f',controller.signal)
+    reference=KoreanAudio.file(promptText(),target.gender||'any',controller.signal)
       .then(bytes=>bytes&&ctx.decodeAudioData(bytes)).then(buf=>buf&&buf.duration<=30?buf:null)
       .catch(()=>null).finally(()=>{
         clearTimeout(timeout);
@@ -333,7 +333,7 @@ window.Speaking = (() => {
     if(action==='slow'||action==='demo'||action==='sound'){
       const text=action==='sound'?el.textContent.trim():promptText();
       el.textContent='■ 停止';
-      KoreanAudio.play([[target.gender||'f',text]],{rate:action==='slow' ? .72 : 1}).then(done,done);
+      KoreanAudio.play([[target.gender||'any',text]],{rate:action==='slow' ? .72 : 1}).then(done,done);
       return;
     }
     try{

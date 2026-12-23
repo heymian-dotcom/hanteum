@@ -40,7 +40,10 @@ test('texts are read once in the natural voice and then kept, with the built-in 
   // Settings: another voice, the comparison, and the switch.
   await p.click('#btn-settings');await p.waitForSelector('#av-on');await p.locator('#ai-voice').scrollIntoViewIfNeeded();await p.waitForTimeout(200);
   if(shots)await p.screenshot({path:path.join(shots,'voice-settings.png')});
-  await p.evaluate(()=>{heard.length=0;});await p.selectOption('#av-f','coral');await p.waitForFunction(()=>heard.at(-1)==='own');assert.equal(voices().at(-1),'coral');
+  await p.evaluate(()=>{heard.length=0;});await p.selectOption('#av-voice','ash');await p.waitForFunction(()=>heard.at(-1)==='own');assert.equal(voices().at(-1),'ash');
+  // One choice for everything. In a dialogue the other part keeps a voice of the other sex.
+  assert.deepEqual(await p.evaluate(()=>['any','m','f'].map(AiVoice.voiceOf)),['ash','ash','marin']);await p.waitForFunction(()=>/女声 Marin/.test(document.querySelector('#ai-voice').innerText));
+  await p.evaluate(()=>AiVoice.choose('marin'));assert.deepEqual(await p.evaluate(()=>['any','m','f'].map(AiVoice.voiceOf)),['marin','cedar','marin']);
   await p.click('[data-try=old]');await p.waitForFunction(()=>/mp3$/.test(heard.at(-1)));await p.selectOption('#av-on','0');await p.click('#btn-close-settings');
   assert.match((await say([['f',A]],{rate:1.5}))[1],/\.mp3$/);await p.evaluate(()=>{const s=document.querySelector('#av-on');s.value='1';s.onchange({target:s});});
 
