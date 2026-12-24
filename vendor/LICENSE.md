@@ -4,3 +4,16 @@
 Source: https://github.com/gideonstele/lamejs . LAME: https://lame.sourceforge.io
 
 It is loaded only on a device whose owner has opened an AI account, to store AI speech as MP3.
+
+# Anthropic SDK (`anthropic.js`)
+
+`@anthropic-ai/sdk` 1.25.0, bundled for the browser and otherwise unmodified. Licensed under the Apache License 2.0.
+Source: https://github.com/anthropics/anthropic-sdk-typescript
+
+Made with esbuild 0.28.2 from the single line `export { default as Anthropic } from '@anthropic-ai/sdk';`:
+
+    esbuild entry.mjs --bundle --format=iife --global-name=AnthropicSDK --platform=browser --target=safari16.4 --minify --legal-comments=inline --outfile=anthropic.js
+
+It is loaded only on a device whose owner has saved a Claude key.
+
+The full licence texts are in `anthropic.LICENSE.txt`, together with those of the small packages inside the bundle: `@opentelemetry/api`, `@stablelib/base64`, `standardwebhooks` and `fast-sha256`.

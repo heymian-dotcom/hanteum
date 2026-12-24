@@ -105,6 +105,27 @@
 .ai-week ul{display:grid;gap:9px}
 .ai-week .ac-link{text-align:left;justify-content:start;min-height:30px}
 
+/* Two teachers */
+.ai-by{display:block;font-size:12px;font-weight:650;color:var(--primary)}
+p.ai-by{color:var(--muted-foreground);font-weight:400}
+.ai-second{margin-top:14px;padding:12px 0 0 14px;border-left:3px solid var(--tint);border-top:0}
+.ai-result+.ai-second,.ai-more .ai-second{border-left:0;padding-left:0;border-top:1px solid var(--card-border);margin-top:20px}
+.ai-second .ai-who{margin-top:0}
+.ai-table{width:100%;max-width:460px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ai-table :is(th,td){padding:8px 6px;border-top:1px solid var(--card-border);text-align:right;font-weight:500}
+.ai-table th:first-child{text-align:left}
+.ai-table thead :is(th,td){border-top:0;color:var(--muted-foreground);font-size:13px}
+.ai-table tbody tr:last-child :is(th,td){font-weight:700}
+.ai-table .ai-apart td{color:var(--warning);font-weight:700}
+.ai-table small{color:var(--muted-foreground);font-weight:400}
+.ai-mark{border-top:1px solid var(--card-border)}
+.ai-mark>summary{min-height:48px;display:flex;align-items:center;font-size:15px}
+.ai-shots{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+.ai-shots button:not(.solid){display:grid;gap:3px;justify-items:center;font-size:12px;color:var(--muted-foreground)}
+.ai-shots img{width:92px;height:92px;object-fit:cover;border-radius:9px;border:1px solid var(--border)}
+[data-check]>*+*{margin-top:11px}
+.ac-btn.ai-tool{position:relative;color:var(--primary);min-height:42px}
+
 /* The account */
 .ai-login{display:grid;gap:14px;max-width:430px}
 .ai-login .solid{min-height:46px;font-size:15px}
@@ -118,6 +139,7 @@
 .ai-offer>div:first-child{flex:1;min-width:210px}
 .wr-ai:empty{display:none}
 .wr-ai>.ac-flex{margin-top:16px}
+.wr-ai+*{margin-top:16px}
 .wr-ai .ai-offer .ac-flex{margin:0}
 .wr-ai,#sp-ai{border-top:1px solid var(--border);margin-top:18px;padding-top:16px;font-size:15px;line-height:1.75}
 #ai-settings p{min-height:0}

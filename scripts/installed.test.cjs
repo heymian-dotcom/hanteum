@@ -34,6 +34,9 @@ for(const engine of [chromium,...(process.env.HANTEUM_WEBKIT?[webkit]:[])]){
     };
     await waitText('缺少 1 个文件');
     const height=await shot('missing');
+    // While the settings slide in, Playwright finds the button unstable and tries again from
+    // other scroll positions. That would move the page, not the app.
+    await p.evaluate(()=>Promise.all(document.querySelector('#modal-settings').getAnimations({subtree:true}).map(x=>x.finished)));
     await p.tap('#check-updates');
     await waitText('已补齐教材');
     assert.equal(await shot('ready'),height,'update status keeps the daily controls in place');

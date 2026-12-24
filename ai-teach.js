@@ -98,6 +98,14 @@ const JOBS = {
 - "fixes" lists real errors, most serious first, at most twelve. Repeated errors appear once. Quote exactly.
 - "revised" keeps the length the task asks for. For 51 and 52 it holds two lines that begin with ㉠ and ㉡.`,
   },
+  scan: {
+    schema: obj({
+      found: bool('False if there is no handwritten Korean answer in the picture'),
+      parts: list(str('One answer, exactly as written'), 'As many as "blanks" in the material: one for an essay, two for the blanks ㉠ and ㉡, in this order'),
+      unsure: list(str('A word or syllable in your transcription that you could not read with certainty, copied from it')),
+    }),
+    prompt: `The pictures show a learner's handwritten answer to a TOPIK writing task, often on squared manuscript paper with one syllable to a square. Type it out exactly as it is written. You are a typist, not a teacher: keep every mistake in spelling, spacing, endings and grammar, because the answer will be marked afterwards. Never complete, correct or improve anything. On squared paper an empty square is a space, and a line that begins one square further in opens a new paragraph. Leave out what the learner has crossed out, the printed question, page numbers and names. Write □ for a syllable you cannot read. Several pictures are the pages of one answer, in order.`,
+  },
   read: {
     schema: obj({
       found: bool('False if there is no Korean text to work with'),
@@ -249,14 +257,20 @@ const CHECKS = {
     d.fixes = d.fixes.filter(f => within(f.said, mine) && !same(f.said, f.better)).slice(0, 6);
     d.good = d.good.slice(0, 3); d.phrases = d.phrases.slice(0, 5);
   },
+  scan(d, c) {
+    const parts = d.parts.map(p => clip(p, 4000).trim()).slice(0, c.blanks);
+    if (!d.found || !parts.some(p => /[가-힣]/.test(p))) throw new Fail('no_text');
+    while (parts.length < c.blanks) parts.push('');
+    d.parts = parts; d.unsure = d.unsure.filter(u => within(u, parts.join('\n'))).slice(0, 12);
+  },
   coach(d) { d.causes = d.causes.slice(0, 4); d.week = d.week.slice(0, 7); },
 };
 
 /** A task that returns data. */
-async function job(ai, { kind, lang: l, context, about, image, sound, quick }, signal) {
+async function job(ai, { kind, lang: l, context, about, image, images = image ? [image] : [], sound, quick }, signal) {
   if (!Object.hasOwn(JOBS, kind) || !context) throw new Fail('bad_request');
   const { schema, prompt } = JOBS[kind], shown = [{ type: 'input_text', text: material(context) }];
-  if (image) shown.push(picture(image));
+  for (const x of images.slice(0, 4)) shown.push(picture(x));
   if (sound) { if (!SOUND.test(sound)) throw new Fail('audio_type'); shown.push({ type: 'input_audio', audio_url: sound }); }
   const input = [{ role: 'developer', content: rules(prompt, l, about, FIELDS) }, user(shown)];
   const { data, model } = await ai.respond({ kind, schema, input, signal, effort: quick ? 'low' : undefined });
@@ -296,7 +310,7 @@ async function quiz(ai, { id, lang: l, context, count = 5, about, quick }, signa
   // One failed call must not throw away questions that are already written and checked.
   const patient = async work => {
     for (let turn = 1; ; turn++) try { return await work(); } catch (e) {
-      if (signal?.aborted || turn > 2 || !['openai_busy', 'openai_down', 'openai_cut'].includes(e.code)) throw e;
+      if (signal?.aborted || turn > 2 || !/^(?:openai|claude)_(?:busy|down|cut)$/.test(e.code)) throw e;
       await new Promise(r => setTimeout(r, turn * (ai.pause ?? 4000)));
     }
   };

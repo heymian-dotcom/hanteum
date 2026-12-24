@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-r6oiG5lt1rzI4iCx62WS0dSSZogWv0PVSnxZ459r+Pw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-r6oiG5lt1rzI4iCx62WS0dSSZogWv0PVSnxZ459r+Pw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com https://api.anthropic.com; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="한틈韩语" />
@@ -902,12 +902,12 @@
       <div class="space-y-3 text-xs sm:text-sm">
         <section class="cr-install">
           <div>
-            <strong id="app-version">한틈 · v23</strong>
+            <strong id="app-version">한틈 · v24</strong>
             <p id="offline-status" role="status">正在确认离线教材…</p>
           </div>
           <button type="button" class="ac-btn" id="check-updates">检查更新</button>
         </section>
-        <section class="cr-install" id="ai-settings"></section>
+        <section class="ai-entry" id="ai-settings"></section>
         <div id="pl-settings"></div>
         <div class="flex items-center justify-between">
           <span>每日新词配额</span>
@@ -1138,6 +1138,7 @@
 <script src="./ai-lock.js"></script>
 <script src="./ai-teach.js"></script>
 <script src="./ai-openai.js"></script>
+<script src="./ai-claude.js"></script>
 <script src="./ai.js"></script>
 <script src="./ai-talk.js"></script>
 <script src="./ai-context.js"></script>

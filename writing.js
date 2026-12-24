@@ -282,7 +282,7 @@
     const t=qTask(review.set,q), scores=review.scores[q] || [];
     const model = q<53 ? t.model : [t.model];
     return `<div class="wr-paper">
-      ${review.paper?'<p class="wr-muted">请对照纸上的作答逐项自评。</p>':`<h3>我的作答</h3>
+      ${review.paper&&!present(values)?'<p class="wr-muted">请对照纸上的作答逐项自评。</p>':`<h3>${review.paper?'手写稿':'我的作答'}</h3>
       ${values.map((v,i)=>`<p class="wr-answer" lang="ko">${q<53?['㉠　','㉡　'][i]:''}${esc(v) || '—'}</p>`).join('')}
       <ul class="wr-feedback">${feedback(q,t,values).map(line=>`<li>${line}</li>`).join('')}</ul>`}
       <h3>参考写法${q>=53?' · '+count(t.model)+' 字':''}</h3>
@@ -295,7 +295,8 @@
         <span><b>${label}</b><small>${desc}</small></span>
         <input type="number" data-wr-score="${i}" aria-label="${label}自评" inputmode="numeric" min="0" step="1" max="${max}" placeholder="—" value="${Number.isInteger(scores[i])?scores[i]:''}" ${review.paper||values[q<53?i:0].trim()?'':'disabled'}> / ${max}
       </label>`).join('')}
-      ${review.paper?'':'<div id="wr-ai" class="wr-ai"></div>'}
+      <div id="wr-ai" class="wr-ai"></div>
+      ${review.paper&&present(values)?button('rescan','重新拍手写稿'):''}
       <div class="wr-actions">
         ${button('rewrite','重新练习')}
         ${review.exam && q<54 ? button('next','下一题自评 →','wr-primary') : button('history','查看记录','wr-primary')}
@@ -361,6 +362,7 @@
         ${book.exam ? (q>51?button('prev','上一题'):'') + (q<54?button('next','下一题 →','wr-primary'):button('submit','交卷','wr-primary')) :
           button('submit','提交并对照范文','wr-primary')}
       </div>
+      ${book.exam?'':'<div id="wr-scan" class="wr-ai"></div>'}
     </div>`;
     root.innerHTML = `<div class="wr-wrap">
       ${historyOpen ? history() : `
@@ -384,13 +386,24 @@
   // The AI teacher marks what was written here. Its scores are only a proposal: the
   // learner takes them over with a button, or not at all.
   function offerAI() {
-    const el=root.querySelector('#wr-ai');
+    const photo=root.querySelector('#wr-scan'), el=root.querySelector('#wr-ai'), number=book.q;
+    // Practice on paper: the typed-out photo becomes the draft, and is handed in like any other.
+    if (photo) AiUI.scan(photo,{blanks:blank(number).length,fill(parts){
+      if (present(practice()[number]) && !confirm('用手写稿取代现在打好的作答？')) return;
+      practice()[number]=parts;save();render();root.querySelector('textarea').focus();}});
     if (!el || !review) return;
     const item=review, q=book.q, t=qTask(item.set,q), answer=item.answers[q];
-    if (!present(answer)) return;
+    if (!present(answer)) {
+      // A whole paper written by hand has no text yet, so its photo comes first.
+      if (item.paper) AiUI.scan(el,{blanks:blank(q).length,fill(parts){
+        item.answers[q]=parts;(item.scan??={})[q]=Date.now();
+        save();if (review===item && book.q===q) render();
+      }});
+      return;
+    }
     const chart=q===53 ? {heading:t.heading,source:t.source,unit:t.unit,measure:t.metric,groups:t.groups,values:t.values,details:t.details} : null;
     AiUI.essay(el,{
-      at:item.at, q, title:t.title, answer, model:t.model, count:answer.map(count),
+      at:item.at, q, scan:item.scan?.[q], title:t.title, answer, model:t.model, count:answer.map(count),
       prompt:chart ? {task:'Report the data in 200 to 300 characters',chart} : {heading:t.heading||'',text:t.body,questions:t.bullets||[]},
       rubric:rubric(q).map(([name,maximum,wants])=>({name,maximum,wants}))
     },scores=>{
@@ -513,6 +526,7 @@
         delete practice()[book.q];
         review=null;
         break;
+      case 'rescan': review.answers[book.q]=blank(book.q); break;
       case 'practice': historyOpen=false; review=null; break;
       default:return;
     }
