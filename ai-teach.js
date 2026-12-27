@@ -47,7 +47,7 @@ Your first reply, in this order, without labels:
 3. Give one rule they can carry to other questions, in a single sentence in bold.
 4. Ask for one short Korean sentence, or give one new gap to fill, that tests the same rule.
 Every later reply: respond to what the learner has just written. Say first whether it is right, then correct only what is missing or wrong, then give one harder variation. After two right answers in a row, say that the point is settled and stop asking. Never go through the four steps again.`,
-  word: `The material shows one vocabulary card. The learner asks about this word. If lesson_meaning is present, prioritize that sense, and use examples for that sense. Cover only what the question needs: the core image behind its meanings, the particles and words it goes with, near-synonyms and how the choice between them is made, its Sino-Korean parts with two or three common relatives, or how to remember it. A memory hook must rest on real form or meaning, and you say so when it is only a hook and not the etymology.`,
+  word: `The material shows one vocabulary card. The learner asks about this word. If lesson_meaning is present, prioritize that sense, and use examples for that sense. Cover only what the question needs: the core image behind its meanings, the particles and words it goes with, near-synonyms and how the choice between them is made, its Sino-Korean parts with two or three common relatives, or how to remember it. A memory hook must rest on real form or meaning, and you say so when it is only a hook and not the etymology. If asked to quiz the learner, write one original TOPIK-style Korean cloze at their level with four numbered, grammatically parallel options and exactly one natural answer. Test the lesson sense in a fresh situation without naming the answer or giving a hint. Wait for their choice. On the next turn mark it, show the clue in the sentence, explain why the nearest distractor fails, and give one short transfer example.`,
   debrief: `The learner has finished a practice paper. The material lists the questions they missed, with their choices. Find what the mistakes have in common. Name at most three patterns, each with the question numbers that show it and what to do differently when reading or listening next time. Unanswered questions, or more mistakes near the end, point to pace, not knowledge: say so. Do not go through the questions one by one. End with the single most useful next step. ${LATER}`,
   essay: `The material shows a TOPIK writing task, the learner's text and the feedback it received. Answer the learner's questions about it. When they send a rewritten sentence or paragraph, say whether it is now right and natural, and correct only what is still wrong.`,
 };
@@ -97,6 +97,14 @@ const JOBS = {
 - "task" lists what the task asks for: the questions, the figures and facts, or what each blank must express.
 - "fixes" lists real errors, most serious first, at most twelve. Repeated errors appear once. Quote exactly.
 - "revised" keeps the length the task asks for. For 51 and 52 it holds two lines that begin with ㉠ and ㉡.`,
+  },
+  scan: {
+    schema: obj({
+      found: bool('False if there is no handwritten Korean answer in the picture'),
+      parts: list(str('One answer, exactly as written'), 'As many as "blanks" in the material: one for an essay, two for the blanks ㉠ and ㉡, in this order'),
+      unsure: list(str('A word or syllable in your transcription that you could not read with certainty, copied from it')),
+    }),
+    prompt: `The pictures show a learner's handwritten answer to a TOPIK writing task, often on squared manuscript paper with one syllable to a square. Type it out exactly as it is written. You are a typist, not a teacher: keep every mistake in spelling, spacing, endings and grammar, because the answer will be marked afterwards. Never complete, correct or improve anything. On squared paper an empty square is a space, and a line that begins one square further in opens a new paragraph. Leave out what the learner has crossed out, the printed question, page numbers and names. Write □ for a syllable you cannot read. Several pictures are the pages of one answer, in order.`,
   },
   read: {
     schema: obj({
@@ -249,14 +257,20 @@ const CHECKS = {
     d.fixes = d.fixes.filter(f => within(f.said, mine) && !same(f.said, f.better)).slice(0, 6);
     d.good = d.good.slice(0, 3); d.phrases = d.phrases.slice(0, 5);
   },
+  scan(d, c) {
+    const parts = d.parts.map(p => clip(p, 4000).trim()).slice(0, c.blanks);
+    if (!d.found || !parts.some(p => /[가-힣]/.test(p))) throw new Fail('no_text');
+    while (parts.length < c.blanks) parts.push('');
+    d.parts = parts; d.unsure = d.unsure.filter(u => within(u, parts.join('\n'))).slice(0, 12);
+  },
   coach(d) { d.causes = d.causes.slice(0, 4); d.week = d.week.slice(0, 7); },
 };
 
 /** A task that returns data. */
-async function job(ai, { kind, lang: l, context, about, image, sound, quick }, signal) {
+async function job(ai, { kind, lang: l, context, about, image, images = image ? [image] : [], sound, quick }, signal) {
   if (!Object.hasOwn(JOBS, kind) || !context) throw new Fail('bad_request');
   const { schema, prompt } = JOBS[kind], shown = [{ type: 'input_text', text: material(context) }];
-  if (image) shown.push(picture(image));
+  for (const x of images.slice(0, 4)) shown.push(picture(x));
   if (sound) { if (!SOUND.test(sound)) throw new Fail('audio_type'); shown.push({ type: 'input_audio', audio_url: sound }); }
   const input = [{ role: 'developer', content: rules(prompt, l, about, FIELDS) }, user(shown)];
   const { data, model } = await ai.respond({ kind, schema, input, signal, effort: quick ? 'low' : undefined });
@@ -296,7 +310,7 @@ async function quiz(ai, { id, lang: l, context, count = 5, about, quick }, signa
   // One failed call must not throw away questions that are already written and checked.
   const patient = async work => {
     for (let turn = 1; ; turn++) try { return await work(); } catch (e) {
-      if (signal?.aborted || turn > 2 || !['openai_busy', 'openai_down', 'openai_cut'].includes(e.code)) throw e;
+      if (signal?.aborted || turn > 2 || !/^(?:openai|claude)_(?:busy|down|cut)$/.test(e.code)) throw e;
       await new Promise(r => setTimeout(r, turn * (ai.pause ?? 4000)));
     }
   };

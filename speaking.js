@@ -396,5 +396,23 @@ window.Speaking = (() => {
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
   window.addEventListener('pagehide',()=>{if(target){pause();clearSession();showSpeech=false;draw()}});
-  return {open,leave,link,summary};
+  // Move practice counts, never microphone data. Repeated moves are idempotent.
+  function portable(p){
+    const attempts={};
+    for(let i=0;i<all.length;i++){
+      const n=p?.attempts?.[i];if(Number.isSafeInteger(n)&&n>0)attempts[i]=n;
+    }
+    return {index:Number.isInteger(p?.index)&&all[p.index]?p.index:0,attempts};
+  }
+  const transfer={
+    pack:()=>portable(progress),
+    plan(other,stage){
+      const data=portable(other);
+      if(!Object.keys(data.attempts).length)return;
+      if(Object.keys(progress.attempts).length)data.index=progress.index;
+      for(const [i,n] of Object.entries(progress.attempts))data.attempts[i]=Math.max(n,data.attempts[i]||0);
+      stage(key,data,()=>{progress=data;});
+    }
+  };
+  return {open,leave,link,summary,transfer};
 })();

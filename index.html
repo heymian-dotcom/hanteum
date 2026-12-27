@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XlCx1xprXH6zV4h+o5GmOibnpuinzfO+r+/+fUJgnbg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XlCx1xprXH6zV4h+o5GmOibnpuinzfO+r+/+fUJgnbg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com https://api.anthropic.com; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="한틈韩语" />
@@ -902,13 +902,16 @@
       <div class="space-y-3 text-xs sm:text-sm">
         <section class="cr-install">
           <div>
-            <strong id="app-version">한틈 · v24</strong>
+            <strong id="app-version">한틈 · v25</strong>
             <p id="offline-status" role="status">正在确认离线教材…</p>
           </div>
           <button type="button" class="ac-btn" id="check-updates">检查更新</button>
         </section>
         <section class="ph-gate" id="ai-settings"></section>
         <section class="ph-settings">
+          <button type="button" class="mv-entry" id="device-transfer" data-device-move>
+            <span><b>AI 和进度一起搬</b><small>配对新手机 · 无需重填密钥</small></span><span aria-hidden="true">→</span>
+          </button>
           <label><input type="checkbox" id="phone-first">打开先背词 <small>仅本机</small></label>
           <label><input type="checkbox" id="phone-helper">词卡提问 <small>复制给 ChatGPT</small></label>
           <details id="phone-tools">
@@ -1166,11 +1169,13 @@
 <script src="./study-transfer.js"></script>
 <script src="./ai-teach.js"></script>
 <script src="./ai-openai.js"></script>
+<script src="./ai-claude.js"></script>
 <script src="./ai.js"></script>
 <script src="./ai-talk.js"></script>
 <script src="./ai-context.js"></script>
 <script src="./ai-ui.js"></script>
 <script src="./ai-voice.js"></script>
+<script src="./device-move.js"></script>
 <script>
 /* Standalone theme bootstrap: ONLY runs if opened outside Antigravity (e.g. phone Safari/Chrome) */
 (function ensureStandaloneTheme() {

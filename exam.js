@@ -340,5 +340,27 @@ window.Exam = (() => {
     if(mode==='review')return {historyIndex:db.history.indexOf(run)};
     return mode==='learn'?{review:groups[run.at].id,answers:{...run.answers}}:null;
   }
-  return {returnPoint,active,open,listen,leave,summary,record,paper,passed,misses,download};
+  // Timed sessions stay on the phone where the clock started.
+  function portable(data){
+    const answers=(src,ok)=>Object.fromEntries(Array.from({length:50},(_,i)=>i+1)
+      .filter(n=>ok(src?.[n])).map(n=>[n,src[n]]));
+    const practice=answers(data?.practice,v=>typeof v==='boolean');
+    const history=(Array.isArray(data?.history)?data.history:[]).slice(0,20)
+      .filter(x=>['listening','reading'].includes(x?.kind)&&Number.isSafeInteger(x.atTime))
+      .map(x=>({kind:x.kind,at:0,atTime:x.atTime,end:x.atTime,timeout:x.timeout===true,plays:{},
+        answers:answers(x.answers,v=>Number.isInteger(v)&&v>=0&&v<4),
+        flags:answers(x.flags,v=>v===true)}));
+    return {practice,history};
+  }
+  const transfer={
+    pack:()=>portable(db),
+    plan(other,stage,recent){
+      const x=portable(other);
+      if(!x.history.length&&!Object.keys(x.practice).length)return;
+      const history=recent(db.history,x.history,20,r=>r.kind+'-'+r.atTime,r=>r.atTime);
+      const merged={...db,practice:{...x.practice,...db.practice},history};
+      stage(store,merged,()=>{db=merged;});
+    }
+  };
+  return {returnPoint,active,open,listen,leave,summary,record,paper,passed,misses,download,transfer};
 })();

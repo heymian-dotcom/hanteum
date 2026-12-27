@@ -95,7 +95,7 @@ class OpenAI{
    * home: another address only in tests. models(): ids this key can use, or [] when unknown. way: how answers are fetched, see WAYS.
    */
   constructor(o){Object.assign(this,{home:HOME,pause:ms=>new Promise(r=>setTimeout(r,ms)),online:async()=>{},models:()=>[],way:{get:()=>'',set(){}},touch(){}},o);}
-  // Only a local phone profile can explicitly opt into the smaller model.
+  // A smaller model is only used if the owner opted in.
   // An unavailable model is reported, never silently replaced.
   textModel(){return this.phoneMini?.()?'gpt-5-mini':MODELS.text[0];}
   #headers(){

@@ -89,9 +89,14 @@ for(const engine of [chromium,...(process.env.HANTEUM_WEBKIT?[webkit]:[])]){
       AiOpenAI.OpenAI.prototype.respond=async()=>({text:'ready'});
       AiUI.open('phone');
     });
-    await p.evaluate(()=>{window.finish=null;AiOpenAI.OpenAI.prototype.respond=()=>new Promise(r=>window.finish=r);});
-    await form(p);await p.waitForFunction(()=>!!window.finish);await p.click('[data-ph-study]');
-    await p.evaluate(()=>{window.finish({text:'ready'});AiOpenAI.OpenAI.prototype.respond=async()=>({text:'ready'});AiUI.open('phone');});
+    // A deferred fake request provides an exact checkpoint before cancelling.
+    await p.evaluate(()=>{
+      window.validationStarted=new Promise(ready=>{
+        AiOpenAI.OpenAI.prototype.respond=()=>new Promise(resolve=>{window.finishValidation=resolve;ready();});
+      });
+    });
+    await form(p);await p.evaluate(()=>window.validationStarted);await p.click('[data-ph-study]');
+    await p.evaluate(()=>{window.finishValidation({text:'ready'});AiOpenAI.OpenAI.prototype.respond=async()=>({text:'ready'});AiUI.open('phone');});
     assert.equal(await p.evaluate(()=>PhoneAI.exists()),false);
     await form(p);await p.waitForSelector('[data-ai-word]');
     await p.waitForFunction(()=>sessionStorage.getItem('hanteum_phone_tab_v1'));

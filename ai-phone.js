@@ -1,5 +1,5 @@
-// Independent local enrolment. This file has no access to legacy login codes or
-// to their key material. Only a new, explicitly supplied and checked API key is saved.
+// A phone enrolment is separate from the legacy password + passkey account.
+// Enrol with explicitly supplied keys or a transfer approved on the source phone.
 window.PhoneAI=(()=>{
   'use strict';
   const STORE='hanteum_phone_ai_v1',TAB='hanteum_phone_tab_v1',ROUNDS=600000;
@@ -16,7 +16,7 @@ window.PhoneAI=(()=>{
     try{
       const r=JSON.parse(value);
       if(r.v===1&&goodId(r.id)&&goodId(r.rev)&&r.salt?.length===24&&r.iv?.length===16&&
-          typeof r.ct==='string'&&r.ct.length>32&&r.ct.length<2000&&MINUTES.includes(r.minutes))return r;
+          typeof r.ct==='string'&&r.ct.length>32&&r.ct.length<3500&&MINUTES.includes(r.minutes))return r;
     }catch{}
     return {damaged:true};
   }
@@ -61,7 +61,9 @@ window.PhoneAI=(()=>{
     return !!live;
   }
   const current=()=>check()?live.key:null;
-  const validKey=k=>/^sk-[a-zA-Z0-9_-]{20,400}$/.test(k?.key)&&Number.isFinite(k?.at);
+  const provider=(k,claude)=>/^sk-[a-zA-Z0-9_-]{20,400}$/.test(k?.key)&&/^sk-ant-/.test(k.key)===claude&&Number.isFinite(k.at);
+  // Keep the v24 OpenAI shape so an upgrade never needs a second key entry.
+  const validKey=k=>!!(k?.key||k?.claude)&&(!k.key||provider(k,false))&&(!k.claude||provider(k.claude,true));
   // iOS can evict the page while keeping its tab. Only a short-lived encrypted
   // ticket is kept in that tab. Its separate, non-exportable browser key never
   // unlocks the permanent record. Browsers without CryptoKey cloning simply
@@ -127,10 +129,11 @@ window.PhoneAI=(()=>{
   }
   // A failed validation, storage error, closed view or competing tab cannot
   // replace a working enrolment. Changes require this local account to be open.
-  async function setup(pass,validate,signal){
+  async function setup(pass,validate,signal,commitStudy,reserve){
     const bad=passwordError(pass);
     if(bad)throw new AiLock.LockError(bad);
     const before=read(),old=parse(before),start=epoch;
+    if(commitStudy&&old)throw fail('phone_changed');
     const ensure=()=>{
       if(signal?.aborted)throw fail('stopped');
       if(epoch!==start||before!==read()||(old&&!check()))throw fail('phone_changed');
@@ -144,9 +147,15 @@ window.PhoneAI=(()=>{
     const r={v:1,id:old?.id||id(),rev:id(),salt:b64(salt),minutes:old?.minutes||120};
     Object.assign(r,await seal(pw,key,name(r)));
     const back=await unseal(pw,r,name(r));
-    if(back.key!==key.key||back.at!==key.at)throw fail('phone_broken');
+    if(JSON.stringify(back)!==JSON.stringify(key))throw fail('phone_broken');
     ensure();
+    if(reserve){await reserve();ensure();}
     save(before,r);
+    // Synchronous commit, before announcing or activating the new account.
+    // A failed progress write leaves the previously empty slot empty.
+    if(commitStudy){
+      try{commitStudy();}catch(e){save(JSON.stringify(r),null);throw e;}
+    }
     await enter(r,key);
   }
   function shut(){
@@ -176,5 +185,5 @@ window.PhoneAI=(()=>{
   for(const name of ['pointerdown','keydown'])document.addEventListener(name,touch,{capture:true,passive:true});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();else if(check())keep();});
   addEventListener('pageshow',check);setInterval(check,15000);
-  return {open,shut,select,setup,drop,setMinutes,exists,active,scope,info,current,check,touch,watch,resume,MINUTES,SHORTEST};
+  return {open,shut,select,setup,validKey,drop,setMinutes,exists,active,scope,info,current,check,touch,watch,resume,MINUTES,SHORTEST};
 })();

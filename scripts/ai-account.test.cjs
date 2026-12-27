@@ -7,7 +7,7 @@ test('the content security policy belongs to this page',()=>{execFileSync(proces
 
 test('no key stands in the repository',()=>{
   const files=execFileSync('git',['ls-files','-co','--exclude-standard'],{cwd:base,encoding:'utf8',maxBuffer:1e8}).split('\n').filter(f=>/\.(js|cjs|html|css|py|md|json|webmanifest)$/.test(f)&&fs.existsSync(path.join(base,f)));
-  for(const f of files)assert.ok(!/sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}/.test(fs.readFileSync(path.join(base,f),'utf8')),f);
+  for(const f of files)assert.ok(!/sk-(?:proj|svcacct|admin|ant)-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}/.test(fs.readFileSync(path.join(base,f),'utf8')),f);
 });
 
 test('a visitor sees no AI, and nothing is asked of OpenAI',async t=>{

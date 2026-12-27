@@ -64,5 +64,22 @@ window.PastPapers = (() => {
     form.oninput=()=>{out.textContent='';keep(Array.from(new FormData(form).values()))};
     if(saved[selected]&&!drafts[selected])check();
   }
-  return {render,attach};
+  const sheets=src=>Object.fromEntries(Object.keys(keys).flatMap(id=>{
+    const row=src?.[id];
+    return Array.isArray(row)&&row.length===3&&row.every(x=>typeof x==='string')?[[id,row.slice()]]:[];
+  }));
+  const transfer={
+    pack:()=>({saved:sheets(saved),drafts:sheets(drafts)}),
+    plan(other,stage){
+      const checked=sheets(other?.saved),pending=sheets(other?.drafts);
+      for(const id of Object.keys(saved))delete pending[id];
+      if(Object.keys(checked).length){
+        const merged={...checked,...saved};stage(store,merged,()=>{saved=merged;});
+      }
+      if(Object.keys(pending).length){
+        const merged={...pending,...drafts};stage(store+'_draft',merged,()=>{drafts=merged;});
+      }
+    }
+  };
+  return {render,attach,transfer};
 })();

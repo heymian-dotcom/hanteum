@@ -17,8 +17,8 @@ const policy=[
   "style-src 'self' 'unsafe-inline'", // charts and progress bars carry their size in a style attribute
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
-  // Cloud sync with GitHub or Supabase, and the owner's private AI teacher.
-  "connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com",
+  // Cloud sync with GitHub or Supabase, and the two AI teachers of the owner.
+  "connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com https://api.anthropic.com",
   "worker-src 'self'","frame-src 'none'","object-src 'none'","base-uri 'none'","form-action 'none'",
 ].join('; ');
 const tag=/<meta http-equiv="Content-Security-Policy" content="[^"]*" \/>/;

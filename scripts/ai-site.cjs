@@ -2,7 +2,7 @@
 // The page for the browser tests of the AI teacher: a virtual passkey, a fake microphone
 // and a stand-in OpenAI, which the browser takes for api.openai.com.
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require('playwright'),{start}=require('./ai-fake.cjs');
+const {chromium}=require('playwright'),{start}=require('./ai-fake.cjs'),claudeFake=require('./claude-fake.cjs');
 const base=path.resolve(__dirname,'..'),shots=process.env.HANTEUM_SCREEN_DIR,PASS='correct horse battery 9',KEY='sk-proj-'+'a1B2'.repeat(12);
 const words=b=>b.input.flatMap(x=>typeof x.content==='string'?x.content:x.content.map(c=>c.text||'')).join('\n'),inside=b=>JSON.parse(words(b).match(/<material>\n([\s\S]*?)\n<\/material>/)[1]);
 const fresh=(n,target)=>({target,kind:'blank',passage:'',stem:`내일은 바쁘(    ) 모레 만나요 ${n}.`,mark:'',options:['니까','거나','지만','려고'],key:0,meaning:'聽日忙，不如後日見。',why:['講理由，後面係提議。','唔係二選一。','冇轉折。','唔係打算。']});
@@ -24,7 +24,9 @@ const answers={
     ws.heard=true;ws.send({type:'input_audio_buffer.committed',item_id:'u1'});ws.send({type:'conversation.item.input_audio_transcription.completed',item_id:'u1',transcript:'우산이 없어요.',usage:{seconds:1}});return true;
   },
 };
-async function site(t){
+// Claude gets its own answers, so that a test can tell the two teachers apart.
+const CLAUDE='sk-ant-api03-'+'c3D4'.repeat(12);
+async function site(t,claude=null){
   const types={html:'text/html',js:'text/javascript',css:'text/css',mp3:'audio/mpeg',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json'};
   const server=http.createServer((req,res)=>{
     const file=new URL(req.url,'http://x').pathname.replace(/^\/hanteum\//,'')||'index.html',type=types[file.split('.').pop()];
@@ -33,7 +35,8 @@ async function site(t){
   });
   await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>server.close());
   const origin='http://localhost:'+server.address().port,s=await start({...answers},{tls:true,origin});t.after(()=>s.close());
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),args:['--proxy-server=direct://','--host-resolver-rules=MAP api.openai.com:443 127.0.0.1:'+s.port,'--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
+  const c2=claude&&await claudeFake.start({key:CLAUDE,...claude},{tls:true});if(c2)t.after(()=>c2.close());
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),args:['--proxy-server=direct://','--host-resolver-rules=MAP api.openai.com:443 127.0.0.1:'+s.port+(c2?', MAP api.anthropic.com:443 127.0.0.1:'+c2.port:''),'--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
   t.after(()=>browser.close());
   async function device(more={}){
     const c=await browser.newContext({ignoreHTTPSErrors:true,serviceWorkers:'block',viewport:{width:390,height:844},permissions:['microphone'],reducedMotion:'reduce',deviceScaleFactor:shots?2:1,...more}),p=await c.newPage(),errors=[];
@@ -45,13 +48,13 @@ async function site(t){
     t.after(()=>assert.deepEqual(errors,[]));
     return {c,p,cdp,authenticatorId,errors,shot:async n=>{if(shots)await p.screenshot({path:path.join(shots,n+'.png'),fullPage:!p.isDialog});}};
   }
-  return {s,device,origin};
+  return {s,claude:c2,device,origin};
 }
-const press=(p,text)=>p.locator('#panel-ai button',{hasText:text}).first().click(),login=p=>p.locator('.ai-login .solid').click();
+const press=(p,text)=>p.locator('#panel-ai button',{hasText:text}).first().click(),login=p=>p.locator('.ai-login .solid').first().click();
 async function register(p){
   await p.evaluate(()=>AiUI.open('new'));
   await p.fill('#ai-pass',PASS);await p.fill('#ai-again',PASS);await login(p);await p.waitForSelector('text=再确认一次');await login(p);
   await p.waitForSelector('#ai-key');await p.fill('#ai-key',KEY);await login(p);await p.waitForSelector('#ai-about');
 }
 
-module.exports={base,shots,PASS,KEY,answers,words,inside,site,press,login,register};
+module.exports={base,shots,PASS,KEY,CLAUDE,answers,words,inside,site,press,login,register};
