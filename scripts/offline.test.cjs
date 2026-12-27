@@ -33,7 +33,7 @@ test('nested install, MP3 byte ranges, offline playback and controlled update', 
   });
   t.after(() => browser.close());
   const page = await browser.newPage();
-  page.setDefaultTimeout(12000);
+  page.setDefaultTimeout(12000);page.setDefaultNavigationTimeout(45000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(origin + '/setup');

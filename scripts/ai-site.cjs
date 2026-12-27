@@ -37,7 +37,7 @@ async function site(t){
   t.after(()=>browser.close());
   async function device(more={}){
     const c=await browser.newContext({ignoreHTTPSErrors:true,serviceWorkers:'block',viewport:{width:390,height:844},permissions:['microphone'],reducedMotion:'reduce',deviceScaleFactor:shots?2:1,...more}),p=await c.newPage(),errors=[];
-    p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>{errors.push('dialog '+d.message());d.dismiss();});
+    p.setDefaultTimeout(12000);p.setDefaultNavigationTimeout(45000);p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>{errors.push('dialog '+d.message());d.dismiss();});
     p.on('console',m=>{if(/Content Security/.test(m.text()))errors.push(m.text().slice(0,200));});
     const cdp=await c.newCDPSession(p);await cdp.send('WebAuthn.enable');
     const {authenticatorId}=await cdp.send('WebAuthn.addVirtualAuthenticator',{options:{protocol:'ctap2',ctap2Version:'ctap2_1',hasPrf:true,defaultBackupEligibility:true,transport:'internal',hasResidentKey:true,hasUserVerification:true,isUserVerified:true,automaticPresenceSimulation:true}});

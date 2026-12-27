@@ -8,7 +8,7 @@ window.AiVoice=(()=>{
   const WOMEN={marin:'Marin',coral:'Coral',sage:'Sage',shimmer:'Shimmer'},MEN={cedar:'Cedar',ash:'Ash',echo:'Echo',verse:'Verse'};
   // One voice for everything. Only in a dialogue the other sex needs a second one.
   let prefs={on:true,voice:'marin'};
-  try{const x=JSON.parse(localStorage.getItem(STORE)||'{}');prefs={on:x.on!==false,voice:x.voice||x.f||'marin'};}catch{}
+  try{const x=JSON.parse(localStorage.getItem(STORE)||'{}');prefs={on:x.on!==false,phone:x.phone,voice:x.voice||x.f||'marin'};}catch{}
   const isMan=v=>Object.hasOwn(MEN,v);
   if(!isMan(prefs.voice)&&!Object.hasOwn(WOMEN,prefs.voice))prefs.voice='marin';
   /** 'm' and 'f' are the parts of a dialogue. Everything else is read in the voice that was chosen. */
@@ -48,7 +48,8 @@ window.AiVoice=(()=>{
   }
 
   // ---------- For the player in voice.js ----------
-  const on=()=>prefs.on&&AI.known();
+  const enabled=()=>PhoneAI.active()?prefs.phone===PhoneAI.scope():prefs.on;
+  const on=()=>enabled()&&AI.known();
   const can=()=>on()&&AI.on()&&navigator.onLine!==false&&Date.now()>rest;
   /** Long passages are read in parts, so that the first one can start early. */
   function parts(value){
@@ -94,16 +95,16 @@ window.AiVoice=(()=>{
   async function settings(){
     const el=document.getElementById('ai-voice');
     if(!el)return;
-    if(!AI.known()){el.innerHTML=AI.possible?'<b>自然韩语朗读</b><p class="ac-muted">开启上面的「AI 老师」后，全部朗读会换成更自然的 AI 韩语。现在用内置录音。</p>':'';return;}
+    if(!AI.known()){el.innerHTML=AI.possible?'<b>自然韩语朗读</b><p class="ac-muted">开启「AI 老师」后可以选用 AI 韩语。现在用内置录音。</p>':'';return;}
     let count=0;
     try{count=(await (await caches.open(CACHE)).keys()).length;}catch{}
-    el.innerHTML=`<div class="ai-bar"><label class="ai-field">朗读声音<select id="av-on"><option value="1" ${prefs.on?'selected':''}>AI 自然韩语</option><option value="0" ${prefs.on?'':'selected'}>内置录音</option></select></label>
+    el.innerHTML=`<div class="ai-bar"><label class="ai-field">朗读声音<select id="av-on"><option value="1" ${enabled()?'selected':''}>AI 自然韩语</option><option value="0" ${enabled()?'':'selected'}>内置录音</option></select></label>
       <label class="ai-field">用哪把声音<select id="av-voice">${options()}</select></label></div>
       <div class="ac-flex"><button type="button" class="ac-link" data-try="mine">▶ 试听</button><button type="button" class="ac-link" data-try="talk">▶ 试听男女对话</button><button type="button" class="ac-link" data-try="old">▶ 对比内置</button></div>
       <p class="ac-muted">全部朗读和 AI 会话都用这一把。听力对话有男有女时，另一个角色自动用${esc(voiceOf(isMan(prefs.voice)?'f':'m')==='marin'?'女声 Marin':'男声 Cedar')}，不用另外选。</p>
       <p class="ac-muted">第一次播放要等一会，平均每句不到 1 美分。之后存在这台设备，马上播，离线也能听。已存 ${count} 段。${AI.on()?'':'现在已上锁，没有存过的用内置录音。'}${count?' <button type="button" class="ac-link" data-clear>全部删除</button>':''}</p>`;
     const q=s=>el.querySelector(s);
-    q('#av-on').onchange=e=>setPref({on:e.target.value==='1'});
+    q('#av-on').onchange=e=>setPref(PhoneAI.active()?{phone:e.target.value==='1'?PhoneAI.scope():''}:{on:e.target.value==='1'});
     q('#av-voice').onchange=async e=>{choose(e.target.value);await settings();KoreanAudio.play([['any',TRY.f]]);};
     const lines={mine:[['any',TRY.f]],talk:[['f',TRY.f],['m',TRY.m]],old:[['f',TRY.f],['m',TRY.m]]};
     el.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>KoreanAudio.play(lines[b.dataset.try],{natural:b.dataset.try!=='old'}));

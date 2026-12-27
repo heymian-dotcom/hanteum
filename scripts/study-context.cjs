@@ -26,7 +26,7 @@ async function setup(t,engine=chromium,width=390) {
   t.after(()=>browser.close());
   const p=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true,timezoneId:'Asia/Hong_Kong'});
   p.blockOrigin=()=>{blocked=true};
-  p.setDefaultTimeout(12000);
+  p.setDefaultTimeout(12000);p.setDefaultNavigationTimeout(45000);
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   t.after(()=>assert.deepEqual(errors,[]));

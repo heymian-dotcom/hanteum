@@ -36,7 +36,7 @@ function problem(status,body){
 // From the usage OpenAI reports and the public price list, US dollars per million
 // tokens, read on 2026-12-23. An estimate, so that a fault cannot run up a bill
 // without end. The real limit is the one set at OpenAI.
-const TEXT={'gpt-6.3-astra':[8,0.4,40]}; // input, cached input, output
+const TEXT={'gpt-6.3-astra':[8,0.4,40],'gpt-5-mini':[0.25,0.025,2]}; // input, cached input, output
 const FAST=2; // Fast mode costs twice as much, unless OpenAI answered at normal speed
 const SOUND={'gpt-realtime-2.1':[4,0.4,24,32,0.4,64]}; // text in, cached, out, audio in, cached, out
 const SEARCH=0.01,LISTEN_MINUTE=0.0045,M=1e6;
@@ -95,6 +95,9 @@ class OpenAI{
    * home: another address only in tests. models(): ids this key can use, or [] when unknown. way: how answers are fetched, see WAYS.
    */
   constructor(o){Object.assign(this,{home:HOME,pause:ms=>new Promise(r=>setTimeout(r,ms)),online:async()=>{},models:()=>[],way:{get:()=>'',set(){}},touch(){}},o);}
+  // Only a local phone profile can explicitly opt into the smaller model.
+  // An unavailable model is reported, never silently replaced.
+  textModel(){return this.phoneMini?.()?'gpt-5-mini':MODELS.text[0];}
   #headers(){
     const key=this.key();
     if(!key)throw new Fail('signin');
@@ -124,7 +127,7 @@ class OpenAI{
     if(root.navigator?.onLine===false)return new Fail('offline');
     try{(await this.#fetch('models',{wait:12000,ask:false})).cut();return new Fail('openai_hidden');}catch(e){return e;}
   }
-  async list(){return ((await (await this.#fetch('models',{wait:20000})).json()).data||[]).map(m=>String(m.id));}
+  async list(signal){return ((await (await this.#fetch('models',{wait:20000,signal})).json()).data||[]).map(m=>String(m.id));}
 
   /**
    * One answer from a text model. Returns { text, data, model, links }.
@@ -140,17 +143,17 @@ class OpenAI{
   async #respond({kind,effort=BEST,input,schema,search,max=ROOM,signal,onText=()=>{},onLine=()=>{},slot,resume}){
     if(signal?.aborted)throw new Fail('stopped');
     await this.spend.open();
-    const old=await slot?.get(),had=this.models(),all=MODELS.text,fit=all.filter(m=>had.includes(m)),list=had.length&&fit.length?fit:all;
+    const old=await slot?.get(),model=this.textModel();
+    if(old?.model&&old.model!==model)throw new Fail('openai_gone');
     if(old?.id)try{return await this.#background({id:old.id,model:old.model},{kind,schema,signal,onText,onLine,slot});}
     catch(e){if(e.code!=='openai_gone'||resume)throw e;}
     if(resume)throw new Fail('openai_gone');
-    for(const [n,model] of list.entries()){
-      const body={model,input,store:false,max_output_tokens:max,reasoning:{effort},service_tier:'fast',
-        ...(schema&&{text:{format:{type:'json_schema',name:kind,strict:true,schema}}}),
-        ...(search&&{tools:[{type:'web_search',search_context_size:'high',filters:{allowed_domains:search}}],tool_choice:'required'})};
-      try{return await this.#ways({model,body},{kind,schema,search,signal,onText,onLine,slot});}
-      catch(e){if(e.code!=='openai_model'||n===list.length-1)throw e;}
-    }
+    const mini=model==='gpt-5-mini';
+    const body={model,input,store:false,max_output_tokens:mini?Math.min(max,100000):max,
+      reasoning:{effort:mini&&effort===BEST?'high':effort},service_tier:mini?'default':'fast',
+      ...(schema&&{text:{format:{type:'json_schema',name:kind,strict:true,schema}}}),
+      ...(search&&{tools:[{type:'web_search',search_context_size:'high',filters:{allowed_domains:search}}],tool_choice:'required'})};
+    return this.#ways({model,body},{kind,schema,search,signal,onText,onLine,slot});
   }
   // Three ways to the same answer. The first is the best. The others are for an account or
   // a browser in which it is refused without a reason, and the one that worked is remembered.
@@ -471,9 +474,9 @@ class OpenAI{
       catch(e){results.push({name,model,ok:false,error:e.code||'server',ms:Date.now()-t});}
     };
     const input=[{role:'user',content:'Reply with the single word: ready'}],small={kind:'check',max:25000,effort:'low',signal};
-    await one('text',MODELS.text[0],()=>this.respond({...small,effort:BEST,max:ROOM,input}));
-    await one('schema',MODELS.text[0],()=>this.respond({...small,input,schema:{type:'object',additionalProperties:false,properties:{word:{type:'string'}},required:['word']}}));
-    await one('search',MODELS.text[0],()=>this.respond({...small,input:[{role:'user',content:'Search topik.go.kr and name the three sections of TOPIK II.'}],search:['topik.go.kr']}));
+    await one('text',this.textModel(),()=>this.respond({...small,effort:BEST,max:ROOM,input}));
+    await one('schema',this.textModel(),()=>this.respond({...small,input,schema:{type:'object',additionalProperties:false,properties:{word:{type:'string'}},required:['word']}}));
+    await one('search',this.textModel(),()=>this.respond({...small,input:[{role:'user',content:'Search topik.go.kr and name the three sections of TOPIK II.'}],search:['topik.go.kr']}));
     if(clip)await one('listen',MODELS.listen,async()=>{if(!(await this.transcribe(clip,['ko'],signal)).trim())throw new Fail('openai_cut');});
     await one('read',MODELS.voice,()=>this.read({text:'안녕하세요?',voice:'marin',signal}));
     await one('voice',MODELS.voice,()=>this.#ring(signal));

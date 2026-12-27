@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-r6oiG5lt1rzI4iCx62WS0dSSZogWv0PVSnxZ459r+Pw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XlCx1xprXH6zV4h+o5GmOibnpuinzfO+r+/+fUJgnbg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="한틈韩语" />
@@ -902,12 +902,38 @@
       <div class="space-y-3 text-xs sm:text-sm">
         <section class="cr-install">
           <div>
-            <strong id="app-version">한틈 · v23</strong>
+            <strong id="app-version">한틈 · v24</strong>
             <p id="offline-status" role="status">正在确认离线教材…</p>
           </div>
           <button type="button" class="ac-btn" id="check-updates">检查更新</button>
         </section>
-        <section class="cr-install" id="ai-settings"></section>
+        <section class="ph-gate" id="ai-settings"></section>
+        <section class="ph-settings">
+          <label><input type="checkbox" id="phone-first">打开先背词 <small>仅本机</small></label>
+          <label><input type="checkbox" id="phone-helper">词卡提问 <small>复制给 ChatGPT</small></label>
+          <details id="phone-tools">
+            <summary>换手机 · 学习进度</summary>
+            <p>只换 AI 或本机已有进度，可以跳过。用主屏幕图标学习的话，两边都从图标打开。</p>
+            <strong>旧手机</strong>
+            <p>用隔空投送或保存到「文件」。只分享给自己，文件内有个人学习内容，不包括 AI 密钥、聊天或云同步凭证。</p>
+            <div class="ac-flex"><button type="button" id="move-share" class="ac-btn">分享进度</button><button type="button" id="move-save" class="ac-link">保存文件</button></div>
+            <strong>新手机</strong>
+            <p>选择刚保存的文件，也支持原来的 JSON 备份。</p>
+            <input type="file" accept=".json,application/json,.txt,text/plain" id="move-file" hidden>
+            <button type="button" id="move-open" class="ac-btn">接收进度</button>
+            <details><summary>已有离线同步码</summary>
+              <textarea id="move-code" rows="2" placeholder="HANTEUM2:…" aria-label="离线同步码" autocomplete="off" spellcheck="false"></textarea>
+              <button type="button" id="move-read" class="ac-btn">预览进度</button>
+            </details>
+            <div id="move-preview" hidden>
+              <strong>合并预览</strong>
+              <p id="move-count"></p>
+              <p>相同词卡以最近更新为准。教材、每日练习和学习设置也会合并。</p>
+              <div class="ac-flex"><button type="button" id="move-confirm" class="ac-btn solid">确认合并</button><button type="button" id="move-cancel" class="ac-link">取消</button></div>
+            </div>
+            <p id="move-note" role="status"></p>
+          </details>
+        </section>
         <div id="pl-settings"></div>
         <div class="flex items-center justify-between">
           <span>每日新词配额</span>
@@ -1136,6 +1162,8 @@
 <script src="./plan-ui.js"></script>
 <script src="./audio-packs.js"></script>
 <script src="./ai-lock.js"></script>
+<script src="./ai-phone.js"></script>
+<script src="./study-transfer.js"></script>
 <script src="./ai-teach.js"></script>
 <script src="./ai-openai.js"></script>
 <script src="./ai.js"></script>
@@ -5704,6 +5732,7 @@ function renderFlashcard() {
               查看释义、变形与例句 <span class="hidden sm:inline">(Space)</span>
             </button>
             <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
+              ${AiUI.wordLink(w.id,chapter)}
               ${w.hanja ? `<button type="button" id="btn-hint-1" class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]">提示汉字</button>` : ''}
               ${w.ja && w.ja !== '—' ? `<button type="button" id="btn-hint-2"  class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]">提示日语联想</button>`:''}
               ${conjQuick ? `<button type="button" id="btn-hint-3" class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]">偷看 아/어요</button>` : ''}
@@ -5739,7 +5768,7 @@ function renderFlashcard() {
           </div>` : ''}
 
           ${renderExampleBox(w)}
-          ${AiUI.wordLink(w.id)}
+          ${AiUI.wordLink(w.id,chapter)}
 
           <div class="pt-3 border-t border-[var(--card-border)] grid grid-cols-3 gap-2">
             <button type="button" data-rate="1"
@@ -7877,6 +7906,7 @@ function initEvents() {
     document.getElementById('setting-tts-rate').value = String(Number(state.settings.ttsRate) || 1);
     document.getElementById('setting-show-ja-ex').checked = state.settings.showJaEx !== false;
   };
+  StudyTransfer.init(fillSettings);
   const openSet = () => {
     AudioPacks.refresh();
     document.dispatchEvent(new Event('hanteum:settings'));
@@ -8203,7 +8233,7 @@ PlanUI.init();
 AudioPacks.init();
 if(BookUI.hashTarget())switchTab('books',BookUI.hashTarget());
 else if(AiUI.hashTarget())switchTab('ai',AiUI.hashTarget());
-else switchTab(location.hash === '#speaking' ? 'speaking' : location.hash==='#course'?'course':'home');
+else switchTab(location.hash === '#speaking' ? 'speaking' : location.hash==='#course'?'course':(!location.hash&&StudyTransfer.first())?'study':'home');
 window.addEventListener('hashchange', () => {
   if(BookUI.hashTarget())switchTab('books',BookUI.hashTarget());
   if (AiUI.hashTarget()) AiUI.open(AiUI.hashTarget());
