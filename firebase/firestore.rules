@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// The database "hanteum-db". It holds one kind of document: aiVaults/{uid}, the API keys of
+// one Google account in encrypted form. Nobody can read or list the document of another
+// account, and nothing else can be written. Whatever is not named here is refused.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /aiVaults/{uid} {
+      function owner() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'google.com';
+      }
+      // Only ciphertext, so that no readable key can ever lie here.
+      function sealed(d) {
+        return d.keys().hasOnly(['uid', 'v', 'iv', 'ct', 'updatedAt'])
+          && d.keys().hasAll(['uid', 'v', 'iv', 'ct', 'updatedAt'])
+          && d.uid == uid
+          && d.v == 1
+          && d.iv is string && d.iv.matches('^[A-Za-z0-9+/]{16}$')
+          && d.ct is string && d.ct.size() <= 8000 && d.ct.matches('^[A-Za-z0-9+/]+={0,2}$')
+          && d.updatedAt == request.time;
+      }
+      allow get, delete: if owner();
+      allow create, update: if owner() && sealed(request.resource.data);
+    }
+  }
+}

@@ -21,7 +21,7 @@ window.StudyTransfer=(()=>{
   const fileName=()=>`hanteum-${todayStr()}.json`;
   function file(){
     if(lockedRecord)throw Error('这台手机的进度未能载入。请先用「导出 JSON」备份。');
-    return new File([JSON.stringify(payload(state))],fileName(),{type:'application/json'});
+    return new File([JSON.stringify({...payload(state),practice:practice()})],fileName(),{type:'application/json'});
   }
   function download(f){
     const a=document.createElement('a'),url=URL.createObjectURL(f);
@@ -38,10 +38,6 @@ window.StudyTransfer=(()=>{
       }else download(f);
     }catch(e){note(e.name==='AbortError'?'已取消分享。':lockedRecord?e.message:'未能分享，请改用「保存文件」。');}
   }
-  function snapshot(){
-    if(lockedRecord)throw Error('locked');
-    return payload(state);
-  }
   function candidate(st){
     if(!object(st)||!object(st.progress)||Object.values(st.progress).some(p=>!object(p))||
       !object(st.settings)||!Array.isArray(st.customWords)||st.customWords.some(w=>!object(w)||typeof w.ko!=='string'||typeof w.zh!=='string'))throw Error('invalid');
@@ -53,8 +49,8 @@ window.StudyTransfer=(()=>{
     rolloverDailyStatsIfNeeded(next);
     return next;
   }
-  // Additional private records are included only in an approved, encrypted
-  // device move. Keep them out of ordinary JSON, sync codes and the cloud.
+  // Drafts and papers go along only in the file for one's own new phone. Keep them out
+  // of ordinary JSON, sync codes and the cloud.
   const sections=()=>({writing:Writing.transfer,exam:Exam.transfer,papers:PastPapers.transfer,speaking:Speaking.transfer});
   const practice=()=>Object.fromEntries(Object.entries(sections()).map(([name,s])=>[name,s.pack()]));
   function recent(local,other,limit,id,time){
@@ -62,15 +58,14 @@ window.StudyTransfer=(()=>{
     for(const row of other)if(!found.has(id(row)))found.set(id(row),row);
     return [...found.values()].sort((a,b)=>time(b)-time(a)).slice(0,limit);
   }
-  // Prepare all changes before writing. On a quota error, undo the auxiliary
-  // writes before the caller drops the not-yet-activated AI enrolment.
+  // Prepare all changes before writing. On a quota error, undo the auxiliary writes.
   function persist(st,extra){
     const next=merge(st),changes=[],written=[];
     const stage=(key,data,accept)=>{
       const before=localStorage.getItem(key),value=JSON.stringify(data);
       if(value!==before)changes.push({key,before,value,accept});
     };
-    if(extra)for(const [name,s] of Object.entries(sections()))s.plan(extra[name],stage,recent);
+    if(object(extra))for(const [name,s] of Object.entries(sections()))if(object(extra[name]))s.plan(extra[name],stage,recent);
     try{
       for(const c of changes){localStorage.setItem(c.key,c.value);written.push(c);}
       if(!persistLocalState(JSON.stringify(next)))throw Error('space');
@@ -87,29 +82,29 @@ window.StudyTransfer=(()=>{
     saveState();updateHeaderStats();applyAudioUI();applyDeskModeUI();buildStudyQueue(false);
     renderVocabList(true);$('btn-close-settings').click();switchTab('study');
   }
-  let incoming=null,seq=0;
+  let incoming=null,extra=null,seq=0;
   function reset(){
-    seq++;incoming=null;$('move-preview').hidden=true;
+    seq++;incoming=extra=null;$('move-preview').hidden=true;
     $('move-code').value='';$('move-file').value='';note('');
   }
   function preview(raw){
     reset();
     const text=raw.trim();
-    if(/^HANTEUM-(PAIR|MOVE)-/i.test(text))return note('这是换机专用码，请用上方「AI 和进度一起搬」。');
-    if(/^HANTEUM-AI-/i.test(text))return note('这是 AI 登录码。只搬学习进度，请用进度文件或 HANTEUM2 同步码。');
+    if(/^HANTEUM-(PAIR|MOVE)-/i.test(text))return note('配对搬机已停用。AI 登录 Google 账户就有，进度请用文件。');
+    if(/^HANTEUM-AI-/i.test(text))return note('AI 登录码已停用，登录 Google 账户就有。这里只搬学习进度，请用进度文件或 HANTEUM2 同步码。');
     if(/^HANTEUM_CFG:/i.test(text))return note('这是云同步配置码。请在下方「云同步」区域导入。');
     if(lockedRecord)return note('本机进度未能载入，暂时不能合并。');
     try{
       if(text.length>32000000)throw Error();
-      const code=text.startsWith('HANTEUM2:');
-      if(!code&&!object(JSON.parse(text)?.progress))throw Error();
+      const whole=text.startsWith('HANTEUM2:')?null:JSON.parse(text);
+      if(whole&&!object(whole.progress))throw Error();
       const st=decodeSyncCode(text);
       if(st.progressFormat==='tuples1')st.progress=restoreWordProgress(st.progress);
       const record=candidate(st);
       const merged=merge(record);
       const known=x=>Object.values(x.progress).filter(p=>p.status==='known').length;
       $('move-count').textContent=`本机 ${size(state.progress)} 条词卡记录，收到 ${size(st.progress)} 条。合并后共 ${size(merged.progress)} 条，记得 ${known(merged)} 词，自建词 ${merged.customWords.length} 个。`;
-      incoming=record;$('move-preview').hidden=false;
+      incoming=record;extra=whole?.practice||null;$('move-preview').hidden=false;
     }catch{note('无法读取这份进度。请选择 한틈 导出的 JSON 文件或完整的 HANTEUM2 同步码。');}
   }
   function init(fill){
@@ -133,14 +128,10 @@ window.StudyTransfer=(()=>{
     $('move-cancel').onclick=reset;
     $('move-confirm').onclick=()=>{
       if(!incoming||lockedRecord)return;
-      try{persist(incoming);}
+      try{persist(incoming,extra);}
       catch(e){return note(e.message==='space'?'本机空间不足，未合并。请腾出空间后再试。':'未能合并，请检查文件。本机进度未改动。');}
-      reset();fill();finish();showTinyNotice('进度已合并。AI 设置保留在各自的手机上。');
+      reset();fill();finish();showTinyNotice('进度已合并。');
     };
   }
-  function show(){
-    $('btn-settings').click();const el=$('phone-tools');el.open=true;
-    el.scrollIntoView({block:'start'});
-  }
-  return {init,show,first,helper,setFirst,setHelper,snapshot,practice,merge,persist,finish};
+  return {init,first,helper,setFirst,setHelper,practice,persist};
 })();

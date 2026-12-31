@@ -1,7 +1,7 @@
 // Bump this version whenever a shell file changes. Installation is atomic. A new
 // shell waits until existing tabs close or the user accepts the update.
 const SHELL_PREFIX = 'hanteum-shell:' + self.registration.scope + ':';
-const CACHE_NAME = SHELL_PREFIX + 'v25';
+const CACHE_NAME = SHELL_PREFIX + 'v26';
 const AUDIO_CACHE_NAME = 'hanteum-audio-v1';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable.png',
@@ -13,7 +13,7 @@ const ASSETS = [
   './speaking-data.js', './recorder.js', './mic-worklet.js', './acoustic.js',
   './pronunciation.js', './speaking.js', './speaking.css',
   './writing.css', './papers.js', './exam.js', './offline.js', './sw.js',
-  './ai-lock.js', './ai-phone.js', './study-transfer.js', './device-move.js', './ai-teach.js', './ai-openai.js', './ai-claude.js', './ai.js', './ai-talk.js', './ai-worklet.js', './ai-context.js', './ai-ui.js', './ai-voice.js', './ai.css'
+  './firebase-config.js', './ai-account.js', './ai-old.js', './study-transfer.js', './ai-teach.js', './ai-openai.js', './ai-claude.js', './ai.js', './ai-talk.js', './ai-worklet.js', './ai-context.js', './ai-ui.js', './ai-voice.js', './ai.css'
 ];
 const shell = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 

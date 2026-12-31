@@ -1,0 +1,5 @@
+{
+  "firestore": [
+    { "database": "hanteum-db", "rules": "firebase/firestore.rules" }
+  ]
+}

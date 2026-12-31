@@ -1,7 +1,7 @@
 'use strict';
 // Two teachers in the browser: GPT and Claude mark, check and step in for each other.
 const assert=require('node:assert/strict'),path=require('node:path'),{test}=require('node:test');
-const {site,register,press,login,shots,answers,PASS,KEY,CLAUDE}=require('./ai-site.cjs');
+const {site,register,signIn,press,shots,answers,KEY,CLAUDE}=require('./ai-site.cjs');
 const shown=b=>JSON.parse(b.messages.flatMap(m=>typeof m.content==='string'?m.content:m.content.map(c=>c.text||'')).join('\n').match(/<material>\n([\s\S]*?)\n<\/material>/)[1]);
 const claudes={
   text:()=>'Claude 認為：睇語境。',
@@ -69,7 +69,7 @@ test('the other teacher can be asked, checks fresh questions and steps in',{time
 
 test('a Claude key alone opens the written part, sound asks for OpenAI',{timeout:60000},async t=>{
   const {s,claude,device}=await site(t,claudes),{p}=await device();
-  await p.evaluate(()=>AiUI.open('new'));await p.fill('#ai-pass',PASS);await p.fill('#ai-again',PASS);await login(p);await p.waitForSelector('text=再确认一次');await login(p);
+  await signIn(p);
   await p.waitForSelector('#ai-key');await p.locator('summary',{hasText:'只有 Claude 密钥'}).click();await p.fill('#ai-key-claude',CLAUDE);await p.locator('#ai-keybox-claude .solid').click();await p.waitForSelector('#ai-about');
   await press(p,'提问');await p.fill('.ai-form textarea','x');await p.click('[data-send]');await p.waitForSelector('.ai-it .ai-by');assert.equal(await p.innerText('.ai-it .ai-by'),'Claude');assert.equal(await p.locator('.ai-it button',{hasText:'怎么看'}).count(),0);
   await press(p,'会话');await p.waitForSelector('text=只有 OpenAI 做得到');assert.equal(await p.evaluate(async()=>KoreanAudio.play([['f','물 좀 주세요.']],{rate:1.5})),true,'the built-in recording plays');

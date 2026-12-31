@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{test}=requ
 const {site,register,shots}=require('./ai-site.cjs');
 
 test('texts are read once in the natural voice and then kept, with the built-in recordings behind',{timeout:90000},async t=>{
-  const {s,device}=await site(t),{p,shot}=await device();
+  const {s,g,device}=await site(t),{p,shot}=await device();
   // Notes which file plays: own speech is an MP3 blob, the silence that unlocks the player is a WAV.
   await p.addInitScript(()=>{
     window.heard=[];const kinds=new Map(),make=URL.createObjectURL,play=HTMLMediaElement.prototype.play;
@@ -47,8 +47,8 @@ test('texts are read once in the natural voice and then kept, with the built-in 
   await p.click('[data-try=old]');await p.waitForFunction(()=>/mp3$/.test(heard.at(-1)));await p.selectOption('#av-on','0');await p.click('#btn-close-settings');
   assert.match((await say([['f',A]],{rate:1.5}))[1],/\.mp3$/);await p.evaluate(()=>{const s=document.querySelector('#av-on');s.value='1';s.onchange({target:s});});
 
-  // Locked: what is kept still plays, the rest is built in, and nothing is asked.
-  await p.evaluate(()=>AI.lock.shut());const count=s.seen.length;
+  // Logged in, but the keys cannot be fetched: what is kept still plays, the rest is built in, and nothing is asked.
+  g.refuse='unavailable';await p.reload();await p.waitForFunction(()=>AiAccount.failure());const count=s.seen.length;
   assert.deepEqual(await say([['m',B]],{rate:1.5}),[true,'own']);assert.match((await say([['f',w]],{rate:1.5}))[1],/\.mp3$/);assert.equal(s.seen.length,count);
 });
 

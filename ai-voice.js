@@ -48,7 +48,7 @@ window.AiVoice=(()=>{
   }
 
   // ---------- For the player in voice.js ----------
-  const enabled=()=>PhoneAI.active()?prefs.phone===PhoneAI.scope():prefs.on;
+  const enabled=()=>prefs.on;
   const on=()=>enabled()&&AI.known();
   const can=()=>on()&&AI.has('gpt')&&navigator.onLine!==false&&Date.now()>rest;
   /** Long passages are read in parts, so that the first one can start early. */
@@ -102,9 +102,9 @@ window.AiVoice=(()=>{
       <label class="ai-field">用哪把声音<select id="av-voice">${options()}</select></label></div>
       <div class="ac-flex"><button type="button" class="ac-link" data-try="mine">▶ 试听</button><button type="button" class="ac-link" data-try="talk">▶ 试听男女对话</button><button type="button" class="ac-link" data-try="old">▶ 对比内置</button></div>
       <p class="ac-muted">全部朗读和 AI 会话都用这一把。听力对话有男有女时，另一个角色自动用${esc(voiceOf(isMan(prefs.voice)?'f':'m')==='marin'?'女声 Marin':'男声 Cedar')}，不用另外选。</p>
-      <p class="ac-muted">第一次播放要等一会，平均每句不到 1 美分。之后存在这台设备，马上播，离线也能听。已存 ${count} 段。${AI.has('gpt')?'':AI.on()?'没有 OpenAI 密钥，没有存过的用内置录音。':'现在已上锁，没有存过的用内置录音。'}${count?' <button type="button" class="ac-link" data-clear>全部删除</button>':''}</p>`;
+      <p class="ac-muted">第一次播放要等一会，平均每句不到 1 美分。之后存在这台设备，马上播，离线也能听。已存 ${count} 段。${AI.has('gpt')?'':AI.on()?'没有 OpenAI 密钥，没有存过的用内置录音。':'现在读不到密钥，没有存过的用内置录音。'}${count?' <button type="button" class="ac-link" data-clear>全部删除</button>':''}</p>`;
     const q=s=>el.querySelector(s);
-    q('#av-on').onchange=e=>setPref(PhoneAI.active()?{phone:e.target.value==='1'?PhoneAI.scope():''}:{on:e.target.value==='1'});
+    q('#av-on').onchange=e=>setPref({on:e.target.value==='1'});
     q('#av-voice').onchange=async e=>{choose(e.target.value);await settings();KoreanAudio.play([['any',TRY.f]]);};
     const lines={mine:[['any',TRY.f]],talk:[['f',TRY.f],['m',TRY.m]],old:[['f',TRY.f],['m',TRY.m]]};
     el.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>KoreanAudio.play(lines[b.dataset.try],{natural:b.dataset.try!=='old'}));
