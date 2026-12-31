@@ -25,7 +25,7 @@ test('both mark an essay on their own, and the page shows where they agree',{tim
   await p.click('#ai-check');await p.waitForSelector('#ai-checked .ai-points');assert.deepEqual([await p.locator('#ai-checked li').count(),await p.locator('#ai-checked .ai-bad').count()],[7,0]);
 
   // From paper: a photo, the learner's check, then the marking.
-  await p.click('[data-tab=writing]');await p.setInputFiles('#wr-scan input',[{name:'1.png',mimeType:'image/png',buffer:png},{name:'2.png',mimeType:'image/png',buffer:png}]);
+  await p.evaluate(()=>switchTab('writing'));await p.setInputFiles('#wr-scan input',[{name:'1.png',mimeType:'image/png',buffer:png},{name:'2.png',mimeType:'image/png',buffer:png}]);
   await p.waitForSelector('.ai-shots [data-drop="1"]');await p.click('[data-drop="1"]');s.script.scan=()=>claudes.scan({messages:[{content:'<material>\n{"blanks":2}\n</material>'}]});
   await p.click('.ai-shots [data-go]');await p.waitForSelector('[data-check] textarea');await shot('scan');assert.equal(s.seen.filter(x=>x.body).at(-1).body.input[1].content.filter(c=>c.type==='input_image').length,1);
   await p.locator('[data-check] .solid').click();assert.deepEqual(await p.locator('[data-wr-answer]').evaluateAll(l=>l.map(x=>x.value)),['못 갑니다','바꿀 수 있을까요']);

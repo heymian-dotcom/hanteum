@@ -341,6 +341,62 @@ async function quiz(ai, { id, lang: l, context, count = 5, about, quick }, signa
   return { questions: kept, dropped, wanted: want, by: model };
 }
 
+// ---------- Something new to listen to and read ----------
+const STORY = obj({
+  title: str('Short title in Korean'),
+  lines: list(obj({
+    who: pick(['f', 'm'], 'The voice that reads the line: f for a woman, m for a man. A passage has one voice throughout'),
+    ko: str('One or two Korean sentences. No name in front, no stage directions'), meaning: str('Translation of the line'),
+  }), 'The text in order'),
+  words: list(obj({ id: str('The id of a word from the material'), form: str('The word as it stands in the text, copied exactly') }), 'Every word of the material that the text uses'),
+  questions: list(obj({
+    stem: str('Question in Korean about the text'), meaning: str('Translation of the question'),
+    options: { type: 'array', minItems: 4, maxItems: 4, items: str('Answer option in Korean') },
+    key: { type: 'integer', enum: [0, 1, 2, 3] },
+    why: { type: 'array', minItems: 4, maxItems: 4, items: str('Which words of the text make this option right or wrong') },
+  })),
+});
+const STORY_CHECK = obj({
+  answers: SOLVE.properties.answers,
+  repairs: list(obj({ line: { type: 'integer', description: 'The number of the line' }, better: str('The whole line, corrected') }), 'Lines that a native speaker would never say or write. Empty if there are none'),
+});
+const TELLER = `Write something short and new for a learner of Korean to listen to and then read, so that they meet the words they keep forgetting again in a situation they can picture.
+- form "dialogue": eight to twelve lines between a woman and a man who want something from each other, with one small turn at the end. form "passage": six to ten sentences that tell of one event, told by one person, each sentence a line of its own.
+- Use every word of <material> once or twice, in the meaning given there, where it comes naturally. If one cannot be fitted in without force, leave it out. Use the grammar points at least once each.
+- Everything else stays at or below the learner's level, in short clear sentences. Write what Koreans really say and write today, never a textbook sample and never a translation.
+- Then three questions in the style of the TOPIK II listening test: what it is about, one detail, and what follows from it. Each can be answered only from the text. Four options of the same form and similar length, exactly one right. The wrong ones use words from the text.
+- An explanation never mentions a number, letter or position, because the options are put in a new order.`;
+const LISTENER = `You are a native Korean teacher. You check a short text and its questions before a learner hears it. First answer every question from the text alone, without guessing what the author wanted. If another option would be just as right, name it in "rival". Set "faulty" if the text does not settle the question. Then read the lines as a native speaker. Only where a line contains Korean that a native speaker would never say or write, give the whole line corrected. Do not polish style.`;
+
+/**
+ * A new text around given words, with questions. One teacher writes. The other hears it
+ * without the key: a question stays only if both find the same answer, and Korean that is
+ * wrong is put right.
+ */
+async function story(ai, { id, lang: l, context, about, quick }, signal, step = () => {}) {
+  const language = lang(l), roll = dice(id), given = context?.words, effort = quick ? 'low' : undefined;
+  if (!Array.isArray(given) || !given.length || given.length > 12) throw new Fail('bad_request');
+  const input = [{ role: 'developer', content: TELLER + `\nWrite every "meaning" and "why" in ${language}. Everything else is Korean.` + (about ? '\nThe learner about themselves, for choosing the situation:\n' + clip(about, 600) : '') }, user(material(context))];
+  for (let round = 0; ; round++) {
+    step(round ? 'more' : 'write');
+    const { data: d, model } = await ai.respond({ kind: 'story', turn: round, schema: STORY, signal, effort, input });
+    const lines = d.lines.slice(0, 16).map(x => ({ who: x.who === 'm' ? 'm' : 'f', ko: clip(x.ko, 400).trim(), meaning: x.meaning })).filter(x => /[가-힣]/.test(x.ko));
+    const questions = d.questions.slice(0, 4).filter(q => q.stem.trim() && q.options.length === 4 && q.why.length === 4 && new Set(q.options.map(bare)).size === 4 && q.why.every(w => w.trim() && !NUMBER.test(w)))
+      .map(q => { const order = shuffled(4, roll); return { ...q, options: order.map(i => q.options[i]), why: order.map(i => q.why[i]), key: order.indexOf(q.key) }; });
+    if (lines.length >= 4 && questions.length) {
+      step('check');
+      const { data: c } = await ai.respond({ kind: 'story_check', turn: round, schema: STORY_CHECK, signal, effort, input: [{ role: 'developer', content: LISTENER },
+        user(material({ lines: lines.map((x, line) => ({ line, who: x.who, ko: x.ko })), questions: questions.map(({ stem, options }, n) => ({ n, stem, options })) }))] });
+      for (const r of c.repairs) if (lines[r.line] && /[가-힣]/.test(r.better)) lines[r.line].ko = clip(r.better, 400).trim();
+      const kept = questions.filter((q, n) => { const x = c.answers.find(y => y.n === n); return x && x.choice === q.key && x.rival === -1 && !x.faulty; });
+      const whole = lines.map(x => x.ko).join('\n'), ids = new Set(given.map(w => w.id));
+      const words = d.words.filter((w, i) => ids.has(w.id) && within(w.form, whole) && d.words.findIndex(y => y.id === w.id) === i);
+      if (kept.length && words.length) return { title: clip(d.title, 60), lines, words, questions: kept, by: model };
+    }
+    if (round) throw new Fail('no_story');
+  }
+}
+
 // ---------- Speech ----------
 const VOICES = ['marin', 'cedar', 'coral', 'sage', 'shimmer', 'ash', 'echo', 'verse'];
 // What the learner may be speaking: Korean, and the language of the explanations.
@@ -388,7 +444,7 @@ const opening = {
   opinion: 'Greet the learner in a few words of Korean, name the topic and ask for their opinion.', free: 'Greet the learner in a few words of Korean and ask one easy question.',
 };
 
-const AiTeach = { Fail, LANGS, SOURCES, JOBS, VOICES, HEARD, talk, within, job, quiz, reading, scene, opening };
+const AiTeach = { Fail, LANGS, SOURCES, JOBS, VOICES, HEARD, talk, within, job, quiz, story, reading, scene, opening };
 if (typeof module !== 'undefined') module.exports = AiTeach;
 root.AiTeach = AiTeach;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -22,6 +22,7 @@ window.Exam = (() => {
   }
   const passed=group=>group.questions.every(q=>db.practice[q.num]===true);
   const missed=group=>group.questions.some(q=>db.practice[q.num]===false);
+  const solved=()=>Object.values(db.practice).filter(Boolean).length;
   const misses=()=>Object.values(db.practice).filter(x=>x===false).length;
   const correct=(result,q)=>result.answers[q.num]===q.answer;
   const score=result=>paper(result.kind).flatMap(g=>g.questions).filter(q=>correct(result,q)).length*2;
@@ -67,7 +68,7 @@ window.Exam = (() => {
     return `<div class="ac-spread"><h2>听力精练 <small>듣기</small></h2>${btn('intro:listening','60 分钟模考 '+icon('arrow'))}</div>
       <div class="ac-flex"><select class="ac-btn" aria-label="听力范围" id="ex-filter">${levels.map(([v,l])=>`<option value="${v}" ${String(v)===filter?'selected':''} ${v==='mistakes'&&!misses()&&filter!=='mistakes'?'disabled':''}>${l}</option>`).join('')}</select>
         <select class="ac-btn" id="ex-group" aria-label="选择听力题">${groups.map((g,i)=>`<option value="${i}" ${i===run.at?'selected':''}>${range(g)} · ${g.type} ${passed(g)?'✓':missed(g)?'×':''}</option>`).join('')}</select>
-        <span class="ac-muted">已答对 ${Object.values(db.practice).filter(Boolean).length} / 50 题</span></div>`;
+        <span class="ac-muted">已答对 ${solved()} / 50 题</span></div>`;
   }
   function open(target){
     mount('panel-exam');
@@ -79,7 +80,7 @@ window.Exam = (() => {
     }
     const ws=Writing.summary();
     const active=db.active;
-    const instructions='内置原创模拟题与精练共用题库。限时结束自动交卷，切换页面或刷新不会暂停。建议首次闭卷完成，再用未做过的历届卷检验水平。';
+    const instructions='到时自动交卷，切换页面不会暂停。';
     const lead=`<div class="ac-spread"><h2>模考中心 <small>TOPIK II · PBT</small></h2>${btn('papers','历届真题 '+icon('next'))}</div>`;
     root.innerHTML=lead+
       (active?`<div class="ac-sheet ex-box ac-spread"><b>${labels[active.kind]}模考中 · ${Object.keys(active.answers).length}/50　<span id="ex-time"></span></b>${btn('resume','继续答题',true)}</div>`:'')+
@@ -362,5 +363,5 @@ window.Exam = (() => {
       stage(store,merged,()=>{db=merged;});
     }
   };
-  return {returnPoint,active,open,listen,leave,summary,record,paper,passed,misses,download,transfer};
+  return {returnPoint,active,open,listen,leave,summary,record,paper,passed,solved,misses,download,transfer};
 })();

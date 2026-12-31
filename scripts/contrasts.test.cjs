@@ -54,7 +54,7 @@ for(const engine of [chromium,...(process.env.HANTEUM_WEBKIT?[webkit]:[])]) {
     const p=await setup(t,engine,320);
     const tap=selector=>p.locator(selector).first().tap();
     const go=async()=>{
-      await tap('[data-tab=course]');
+      await p.evaluate(()=>switchTab('course'));
       await tap('#panel-course [data-cr-grade="2"]');
     };
     await p.waitForFunction(()=>!!navigator.serviceWorker.controller);

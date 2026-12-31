@@ -115,3 +115,18 @@ test('figures may be spoken as words, additions are noticed',()=>{
   assert.ok(likeness('3시에 만나요.','세 시에 만나요')>=0.9);assert.ok(likeness('물','물.')>=0.9);assert.ok(likeness('KTX를 타요','케이티엑스를 타요')>=0.9);
   assert.ok(likeness('안녕','안녕하세요 여러분 반갑습니다')<0.8);assert.ok(likeness('학교에 가요','회사에서 일해요')<0.8);assert.equal(likeness('안녕',''),0);
 });
+
+const told=(o={})=>({title:'우산',lines:[{who:'f',ko:'비가 와요?',meaning:'落雨？'},{who:'m',ko:'네, 우산을 가져가요.',meaning:'帶遮啦。'},{who:'f',ko:'고마워요.',meaning:'多謝。'},{who:'m',ko:'조심히 가세요.',meaning:'小心。'}],
+  words:[{id:'w1',form:'우산을'},{id:'w2',form:'기차'},{id:'zz',form:'비가'},{id:'w1',form:'우산'}],
+  questions:[1,2,3].map(n=>({stem:`질문 ${n}?`,meaning:'問',options:['가','나','다','라'],key:0,why:['啱','唔啱','冇講','冇講']})),...o});
+const given={form:'dialogue',level:'x',words:[{id:'w1',word:'우산'},{id:'w2',word:'기차'}],grammar:[]};
+run('a new text: one writes, the other answers without the key, and only what both find is asked',{story:()=>told(),story_check:b=>({answers:shown(b).questions.map(q=>({n:q.n,choice:q.n===1?(q.options.indexOf('가')+1)%4:q.options.indexOf('가'),rival:q.n===2?(q.options.indexOf('가')+1)%4:-1,faulty:false})),repairs:[{line:0,better:'밖에 비가 와요?'},{line:9,better:'없는 줄'},{line:2,better:'thanks'}]})},async s=>{
+  const steps=[],r=await T.story({respond:o=>s.ai.respond(o)},{id:'a',lang:'yue',context:given},undefined,x=>steps.push(x));
+  assert.equal(r.questions.length,1,'one the other solved differently and one with two right answers are gone');assert.equal(r.questions[0].options[r.questions[0].key],'가');assert.equal(r.questions[0].why[r.questions[0].key],'啱');
+  assert.equal(r.lines[0].ko,'밖에 비가 와요?','unnatural Korean is put right');assert.equal(r.lines[2].ko,'고마워요.');assert.deepEqual(r.words,[{id:'w1',form:'우산을'}],'only words that stand in the text');assert.deepEqual(steps,['write','check']);
+  const check=s.seen.filter(x=>x.body).at(-1).body;assert.ok(!/"key"|"why"|落雨/.test(words(check)),'the other one sees neither key nor translation');
+});
+run('a text that fails twice is given up, and nothing is asked without words',{story:()=>told({questions:[]})},async s=>{
+  assert.equal(await code(T.story({respond:o=>s.ai.respond(o)},{id:'a',lang:'yue',context:given})),'no_story');assert.equal(s.asked(),2);
+  assert.equal(await code(T.story({respond:o=>s.ai.respond(o)},{id:'a',lang:'yue',context:{...given,words:[]}})),'bad_request');assert.equal(s.asked(),2);
+});

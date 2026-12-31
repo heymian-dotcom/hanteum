@@ -1,13 +1,13 @@
 // These preferences stay on this browser. A progress file never moves an account.
 window.StudyTransfer=(()=>{
   'use strict';
-  const START='hanteum_study_first',HELP='hanteum_word_helper';
+  const START='hanteum_study_first';
   const get=k=>{try{return localStorage.getItem(k)==='1';}catch{return false;}};
   function set(k,v){
     try{localStorage.setItem(k,v?'1':'0');return true;}
     catch{showTinyNotice('浏览器未能保存本机偏好。');return false;}
   }
-  const first=()=>get(START),helper=()=>get(HELP),setFirst=v=>set(START,v),setHelper=v=>set(HELP,v);
+  const first=()=>get(START),setFirst=v=>set(START,v);
   const $=id=>document.getElementById(id);
   const fields=['progress','daily','courseChecks','bookStudy','grammarDone','grammarMistakes','readingDone','readingMistakes','customWords','syncMeta','settings','stats'];
   function payload(st){
@@ -79,13 +79,13 @@ window.StudyTransfer=(()=>{
     state=next;savedSettings=null;
   }
   function finish(){
-    saveState();updateHeaderStats();applyAudioUI();applyDeskModeUI();buildStudyQueue(false);
+    saveState();updateHeaderStats();applyAudioUI();buildStudyQueue(false);
     renderVocabList(true);$('btn-close-settings').click();switchTab('study');
   }
   let incoming=null,extra=null,seq=0;
   function reset(){
     seq++;incoming=extra=null;$('move-preview').hidden=true;
-    $('move-code').value='';$('move-file').value='';note('');
+    $('move-file').value='';note('');
   }
   function preview(raw){
     reset();
@@ -108,12 +108,11 @@ window.StudyTransfer=(()=>{
     }catch{note('无法读取这份进度。请选择 한틈 导出的 JSON 文件或完整的 HANTEUM2 同步码。');}
   }
   function init(fill){
-    const area=$('phone-tools'),start=$('phone-first'),help=$('phone-helper');
+    const start=$('phone-first');
     document.addEventListener('hanteum:settings',()=>{
-      start.checked=first();help.checked=helper();area.open=false;reset();
+      start.checked=first();for(const id of ['phone-tools','st-backup','st-cloud'])$(id).open=false;reset();
     });
     start.onchange=()=>{setFirst(start.checked);start.checked=first();};
-    help.onchange=()=>{setHelper(help.checked);help.checked=helper();if(activeTab==='study')renderFlashcard();};
     $('btn-close-settings').addEventListener('click',reset);
     $('move-share').onclick=()=>send(true);
     $('move-save').onclick=()=>send(false);
@@ -124,7 +123,6 @@ window.StudyTransfer=(()=>{
       try{if(f.size>32000000)throw Error();const raw=await f.text();if(id===seq)preview(raw);}
       catch{if(id===seq)note('文件太大或无法读取。请选取 한틈 的进度文件。');}
     };
-    $('move-read').onclick=()=>preview($('move-code').value);
     $('move-cancel').onclick=reset;
     $('move-confirm').onclick=()=>{
       if(!incoming||lockedRecord)return;
@@ -133,5 +131,5 @@ window.StudyTransfer=(()=>{
       reset();fill();finish();showTinyNotice('进度已合并。');
     };
   }
-  return {init,first,helper,setFirst,setHelper,practice,persist};
+  return {init,first,setFirst,practice,persist};
 })();

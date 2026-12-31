@@ -96,7 +96,7 @@
 .bk-tabs{display:flex;gap:4px;border-radius:12px;border:1px solid var(--border);padding:4px;background:var(--card);margin-bottom:13px}
 .bk-tabs button{flex:1;background:none;border-color:transparent;min-height:40px}
 .bk-tabs button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground)}
-.bk-practice{font-size:15px;line-height:1.75;scroll-margin-top:170px}
+.bk-practice{font-size:15px;line-height:1.75;scroll-margin-top:18px}
 .bk-practice .ac-spread+.ac-muted,.bk-practice .ac-muted+.ac-spread{margin-top:10px}
 .bk-practice .dy-feedback .ac-spread{margin-top:8px}
 .bk-check,.bk-rubric label{display:flex;align-items:center;gap:9px;font-size:13px;min-height:36px}
@@ -218,7 +218,7 @@
 .bp-drills .bk-number{width:auto;min-width:47px!important;padding:0 5px}
 .bp-drills .bk-hit{padding:10px 12px;font-size:15px}
 .bp-group{margin-top:21px}
-.bp-group,#bp-toc{scroll-margin-top:100px}
+.bp-group,#bp-toc{scroll-margin-top:18px}
 @media(max-width:600px){
   .bp-links{grid-template-columns:repeat(2,1fr);gap:7px}
   .bp-links .ac-link,.bp-cats .bp-cat{font-size:13px}
@@ -307,7 +307,7 @@
 .bf-reverse .cr-line{min-height:48px;gap:12px;grid-template-columns:1fr auto}
 .bf-reverse small{display:block;color:var(--muted-foreground);margin-top:3px}
 .bf-return{margin-top:-9px}
-#panel-books .bk-quiz{scroll-margin-top:105px}
+#panel-books .bk-quiz{scroll-margin-top:18px}
 
 /* Yonsei sentence production */
 .bq-cats{margin:16px 0 10px}
@@ -341,7 +341,7 @@
 #panel-books .bt-short{min-height:34px;gap:5px;margin-top:6px}
 #panel-books .bt-title{margin:6px 0}
 #panel-books .bt-sub{margin:22px 0 10px}
-#bt-lessons{margin:24px 0 12px;scroll-margin-top:107px}
+#bt-lessons{margin:24px 0 12px;scroll-margin-top:18px}
 #bt-task h3{font-size:20px;line-height:1.6;margin-bottom:6px}
 #bt-task .ac-flex{gap:13px}
 #bt-task .bk-prompt{margin:10px 0}

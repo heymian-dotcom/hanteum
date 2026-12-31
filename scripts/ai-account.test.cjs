@@ -33,7 +33,7 @@ test('a visitor sees no AI, and nothing is asked of OpenAI or Google',async t=>{
   await p.click('#btn-settings');await p.click('#ai-enter');await p.waitForSelector('text=私人功能');
   assert.equal(await p.evaluate(()=>location.hash),'#ai/ask');assert.equal(s.seen.length,0);assert.equal(g.docs.size,0);
   // The addresses of the old ways in lead here as well.
-  for(const page of ['code','new','phone']){await p.evaluate(x=>AiUI.open(x),page);await p.waitForSelector('.ai-google:enabled');}
+  for(const page of ['code','new','phone','ask']){await p.evaluate(x=>AiUI.open(x),page);await p.waitForSelector('.ai-google:enabled');}
 });
 
 test('one Google login brings the keys to every device, and to nobody else',{timeout:90000},async t=>{
@@ -76,7 +76,7 @@ test('a database that is not ready and a bad line are named, and it goes on by i
   g.refuse='';await p.click('.ai-google');await p.waitForSelector('#ai-key');await p.fill('#ai-key',KEY);await login(p);await p.waitForSelector('#ai-about');
   // Not reachable at the start: the word cards stay usable, and the network brings the keys back.
   g.refuse='unavailable';await p.reload();await p.waitForFunction(()=>AiAccount.failure()==='offline');assert.deepEqual(await p.evaluate(()=>[AI.known(),AI.on()]),[true,false]);
-  await p.click('[data-tab=study]');await p.click('.wd-actions [data-ai-word]');await trouble(p,'网络断了');await p.click('[data-ph-offline]');await p.waitForSelector('[data-ph-copy]');await p.click('.ai-dialog [data-close]');
+  await p.click('[data-tab=study]');await p.click('.wd-actions [data-ai-word]');await trouble(p,'网络断了');await p.click('.ai-dialog [data-close]');
   g.refuse='';await p.evaluate(()=>dispatchEvent(new Event('online')));await p.waitForFunction(()=>AI.on());
   // A document that cannot be read can be cleared, and another account chosen.
   const good=g.docs.get('owner-uid');g.docs.set('owner-uid',{...good,ct:'QUJDREVGR0hJSktMTU5PUFFSU1RVVg=='});await p.reload();await p.evaluate(()=>AiUI.open('ask'));await trouble(p,'读不出来');

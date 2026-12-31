@@ -108,7 +108,7 @@ for(const engine of engines)test(engine.name()+' optional review saves, syncs an
   const day=await seed(p);
   assert.equal(day.extra.reading[0].id,'rp42');
   assert.equal(day.extra.grammar[0].id,'g89');
-  const go=s=>p.locator('[data-tab="'+s+'"]').tap();
+  const go=s=>p.evaluate(n=>switchTab(n),s);
   const current=()=>p.evaluate(()=>Daily.today());
   const progress=()=>p.evaluate(()=>Daily.progress(Daily.today()));
   const shot=async label=>{
@@ -189,7 +189,7 @@ test('returning to a local date restores word counts, remaining new words and th
   await p.tap('.dy-tasks [data-act=daily]');
   for(let i=0;i<4;i++)await p.tap('#flashcard-stage [data-rate="3"]');
   await p.tap('#btn-undo-rating');
-  await p.tap('[data-tab=grammar]');
+  await p.evaluate(()=>switchTab('grammar'));
   await p.tap('#today-grammar [data-answer="1"]');
   assert.deepEqual(await summary(),[3,3,7,1,1]);
   await move('2026-12-22T00:10:00');

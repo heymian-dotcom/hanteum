@@ -1,4 +1,4 @@
-#panel-writing {scroll-margin-top:135px}
+#panel-writing {scroll-margin-top:18px}
 .wr-wrap, #wr-print {
   --wr-tint:color-mix(in srgb, var(--primary) 8%,var(--card));
   font-size:14px;

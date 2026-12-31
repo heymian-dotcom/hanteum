@@ -5,7 +5,8 @@ window.AiUI=(()=>{
   'use strict';
   const G=window.AiAccount,X=AiContext,$=id=>document.getElementById(id),icon=name=>Academy.icon(name);
   const LANG={yue:'广东话',hant:'繁体书面语',hans:'简体书面语',ja:'日本語',en:'English'};
-  const PAGES=[['ask','提问'],['sentence','造句'],['text','精读'],['quiz','新题'],['voice','会话'],['coach','诊断'],['history','记录']];
+  const TITLES={sentence:'造句',text:'精读',quiz:'新题',voice:'会话',coach:'诊断',story:'听读',history:'记录',account:'账户与用量'};
+  const TOOLS=[['story','ear','听读','忘词变对话'],['voice','mic','会话','开口说韩语'],['quiz','goal','新题','专考弱点'],['sentence','pen','造句','写了马上改'],['text','camera','精读','拍照逐句讲'],['coach','flag','诊断','卡在哪里']];
   const KIND={particle:'助词',ending:'词尾',word:'用词',collocation:'搭配',spelling:'拼写',spacing:'空格',order:'语序',honorific:'敬语',register:'语体',meaning:'意思'};
   const PATIENCE='最高档思考，通常要几分钟。请留在应用里。Claude 中途断线需要重新提问。';
   const root=$('panel-ai'),here={page:'ask',params:{}};
@@ -22,7 +23,7 @@ window.AiUI=(()=>{
   const langField=()=>field('讲解语言','lang',LANG);
   const levelField=()=>field('程度','level',{auto:X.level().n+' 级 · 跟随计划',...Object.fromEntries([1,2,3,4,5,6].map(n=>[n,n+' 级']))});
   // Claude always thinks as long as it needs, by the owner's choice.
-  const quickBox=()=>AI.has('gpt')?`<label class="ai-check" title="同一个模型，少想一点，快些回答${AI.has('claude')?'。Claude 一律用最高档':''}"><input type="checkbox" data-pref="quick" ${prefs.quick?'checked':''}> 快答${AI.has('claude')?'（只限 GPT）':''}</label>`:'';
+  const quickBox=()=>AI.has('gpt')?`<label class="ai-check" title="同一个模型，少想一点，快些回答${AI.has('claude')?'。Claude 一律用最高档':''}"><input type="checkbox" data-pref="quick" ${prefs.quick?'checked':''}> 快答</label>`:'';
   const quickly=(who=[AI.main()])=>prefs.quick&&!who.includes('claude');
   const bindPrefs=el=>el.querySelectorAll('[data-pref]').forEach(s=>{s.onchange=()=>setPref({[s.dataset.pref]:s.type==='checkbox'?s.checked:s.value});});
   const chosenLevel=()=>prefs.level==='auto'?0:+prefs.level;
@@ -177,7 +178,6 @@ window.AiUI=(()=>{
     const profile=G.id();
     let running=null,last='';
     el.innerHTML=`<div class="ai-chat">
-      ${AI.pair()?`<div class="ai-route"><span>这次请谁讲解</span><select aria-label="选择讲解老师" data-teacher><option value="">跟随设置 · ${AI.NAMES[AI.main(kind)]}</option><option value="gpt">只问 GPT</option><option value="claude">只问 Claude</option></select></div>`:''}
       <div class="ai-talk" aria-live="polite"></div>
       ${hints.length?`<div class="ai-hints">${hints.map((h,i)=>`<button type="button" data-hint="${i}">${esc(h)}</button>`).join('')}</div>`:''}
       <form class="ai-form">
@@ -185,7 +185,8 @@ window.AiUI=(()=>{
         ${photoBox}
         <div class="ai-tools">
           <button type="button" class="ai-tool" data-mic aria-pressed="false">说话</button>${photoButton}
-          <button type="button" class="ai-tool" data-search aria-pressed="${search}" title="只搜索韩国国立国语院、TOPIK 等官方网站">查官方资料</button>${quickBox()}
+          <button type="button" class="ai-tool" data-search aria-pressed="${search}" title="只搜索韩国国立国语院、TOPIK 等官方网站">查官方资料</button>
+          ${AI.pair()?`<select class="ai-who-asks" aria-label="选择讲解老师" data-teacher><option value="">自动 · ${AI.NAMES[AI.main(kind)]}</option><option value="gpt">只问 GPT</option><option value="claude">只问 Claude</option></select>`:''}${quickBox()}
           <button class="ac-btn solid" data-send>发送</button>
         </div>
       </form></div>`;
@@ -293,53 +294,31 @@ window.AiUI=(()=>{
     const key='q'+ ++count;
     waiting.set(key,{title,about,right});
     if(waiting.size>200)waiting.delete(waiting.keys().next().value);
-    return `<button type="button" class="ac-link ai-ask" data-ai-ask="${key}">${icon('message')} ${right?'问 AI':'问 AI：我为什么会选错'}</button>`;
+    return `<button type="button" class="ac-link ai-ask" data-ai-ask="${key}">${icon('spark')} ${right?'问 AI':'问 AI：我为什么会选错'}</button>`;
   }
   function wordLink(id,chapter){
     const unit=chapter?` data-ai-unit="${esc(chapter.id)}"`:'';
-    const ask=AI.known(),copy=StudyTransfer.helper();
-    return (ask?`<button type="button" class="ac-link ai-ask" data-ai-word="${esc(id)}"${unit}>${icon('message')} 问 AI</button>`:'')+
-      (copy?`<button type="button" class="ac-link ai-ask" data-ph-prompt="${esc(id)}"${unit}>复制提问</button>`:'');
+    return AI.known()?`<button type="button" class="ac-link ai-ask" data-ai-word="${esc(id)}"${unit}>${icon('spark')} 问 AI</button>`:'';
   }
   function askWord(w,about,el,life){
     if(!AI.on()){
-      el.innerHTML='<div data-gate></div><button type="button" class="ac-link" data-ph-offline>改用复制提问</button>';
+      el.innerHTML='<div data-gate></div>';
       gate(el.querySelector('[data-gate]'),life,()=>{if(el.isConnected)askWord(w,about,el,life);});
-      el.querySelector('[data-ph-offline]').onclick=()=>promptWord(w,el);
       return;
     }
     chat(life,el,{kind:'word',ref:{text:JSON.stringify(about)},title:'单词 · '+w.ko,small:true,
       hints:['怎样记住这个词？','和意思相近的词怎样分？','用它造三个由浅入深的句子','它常和哪些词搭配？','出一道四选一填空，我答完再讲解']});
   }
-  function promptWord(w,el){
-    const prompts=['解釋最常用嘅意思、發音同自然搭配，畀兩句日常韓文例句連廣東話翻譯。','比較兩個容易混淆嘅近義詞，用例句解釋點樣揀。','出一條 TOPIK 風格四選一填充題，等我答完先逐項講解。'];
-    el.innerHTML=`<div class="ph-pane"><div class="ai-hints">${['讲解和例句','辨析近义词','出题考我'].map((x,i)=>`<button type="button" data-prompt="${i}">${x}</button>`).join('')}</div>
-      <label class="ai-field">准备复制的内容<textarea rows="5" readonly></textarea></label>
-      <div class="ac-flex"><button class="ac-btn solid" type="button" data-ph-copy>复制问题</button>${link('https://chatgpt.com/','打开 ChatGPT')}</div>
-      <p role="status" class="ac-muted">复制后请自行贴到 ChatGPT。不会自动发送，关闭后继续当前词卡。</p></div>`;
-    const box=el.querySelector('textarea'),note=el.querySelector('[role=status]'),hint=note.textContent,btns=el.querySelectorAll('[data-prompt]');
-    const pick=i=>{
-      btns.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
-      box.value=`請用繁體廣東話教我韓文詞語「${w.ko}」${w.zh?'（課本意思：'+w.zh+'）':''}。${prompts[i]}`;
-      note.textContent=hint;
-    };
-    btns.forEach((b,i)=>b.onclick=()=>pick(i));pick(0);
-    el.querySelector('[data-ph-copy]').onclick=async()=>{
-      try{await navigator.clipboard.writeText(box.value);note.textContent='已复制。打开 ChatGPT 后粘贴即可。';}
-      catch{box.focus();box.select();box.setSelectionRange(0,box.value.length);note.textContent='请长按上面的文字，全选并复制。';}
-    };
-  }
   document.addEventListener('click',e=>{
-    const b=e.target.closest?.('[data-ai-ask],[data-ai-word],[data-ph-prompt],[data-ai-go]');
+    const b=e.target.closest?.('[data-ai-ask],[data-ai-word],[data-ai-go]');
     if(!b)return;
     if(b.dataset.aiGo){b.closest('dialog')?.close();const [name,id]=b.dataset.aiGo.split('|');return open({page:name,...(id&&{id})});}
     KoreanAudio.stop();
-    if(b.dataset.phPrompt||b.dataset.aiWord){
-      const id=b.dataset.phPrompt||b.dataset.aiWord,base=X.wordOf(id);
+    if(b.dataset.aiWord){
+      const id=b.dataset.aiWord,base=X.wordOf(id);
       if(!base)return;
       const meaning=Books.meaning(Books.units.get(b.dataset.aiUnit),base);
       const w=meaning?{...base,zh:meaning}:base;
-      if(b.dataset.phPrompt)return sheet(w.ko+' · 复制提问',el=>promptWord(w,el));
       const about=X.word(id);
       if(meaning)about.lesson_meaning=meaning;
       sheet(w.ko+' · 问 AI',(el,life)=>askWord(w,about,el,life));
@@ -362,18 +341,21 @@ window.AiUI=(()=>{
   });
 
   // ---------- Pages ----------
+  // The language and the level are chosen once, on the account page.
+  const chosen=()=>`<button type="button" class="ac-link ai-chosen" data-ai-go="account">${LANG[prefs.lang]} · ${prefs.level==='auto'?X.level().n+' 级（跟随计划）':prefs.level+' 级'}</button>`;
   function shell(name,body){
-    root.innerHTML=`<div class="ai-page"><div class="ac-spread ai-top"><h2>AI 老师</h2><button type="button" class="ac-link" data-ai-go="account">账户与用量</button></div>
-      <div class="ai-tabs" role="group" aria-label="AI 老师">${PAGES.map(([k,n])=>`<button type="button" data-ai-go="${k}" aria-pressed="${k===name}">${n}</button>`).join('')}</div>
+    const front=name==='ask';
+    Nav.within(front?null:{title:TITLES[name],parent:'AI 老师',back:()=>open('ask')});
+    root.innerHTML=`<div class="ai-page">${front?`<div class="ai-tools-grid">${TOOLS.map(([k,mark,n,t])=>`<button type="button" class="ac-sheet" data-ai-go="${k}"><span class="ac-tile ${mark}">${icon(mark)}</span><b>${n}</b><small>${t}</small></button>`).join('')}</div>
+      <div class="ac-heading"><h2>随便问</h2><div class="ac-flex"><button type="button" class="ac-link" data-ai-go="history">记录</button><button type="button" class="ac-link" data-ai-go="account">账户与用量</button></div></div>`:''}
       <section class="ac-sheet ex-box ai-body">${body}</section>
-      <p class="ac-muted ai-foot">AI 可能出错。和词典、教材不同时，以国立国语院词典和教材为准。</p></div>`;
-    root.querySelector('.ai-tabs [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});
+      <p class="ac-muted ai-foot">${name==='account'||name==='history'?'':chosen()}AI 可能出错。和词典、教材不同时，以国立国语院词典和教材为准。</p></div>`;
     const el=root.querySelector('.ai-body');
     bindPrefs(el);
     return el;
   }
   function askPage(){
-    const weak=X.weakGrammar(2).map(m=>Daily.grammar(m.id).pattern),el=shell('ask',`<div class="ai-bar">${langField()}${levelField()}</div><div id="ai-chat"></div><button type="button" class="ac-link" id="ai-new">开始新对话</button>`);
+    const weak=X.weakGrammar(2).map(m=>Daily.grammar(m.id).pattern),el=shell('ask',`<div id="ai-chat"></div><button type="button" class="ac-link" id="ai-new">开始新对话</button>`);
     const hints=[...weak.map(g=>`我总是用错「${g}」，请讲清楚`),'은/는 和 이/가 到底怎样分？','给我一个今天学的语法的小测验'].slice(0,3),box=el.querySelector('#ai-chat');
     el.querySelector('#ai-new').onclick=()=>{page.end();draft.set('ask-run','');askPage();};
     let going=null;
@@ -395,7 +377,7 @@ window.AiUI=(()=>{
     const points=X.points(14),known=points.some(x=>x.id===id),first=id&&!known&&X.target(id)?[{id,label:Daily.grammar(id)?.pattern||X.wordOf(id.slice(2))?.ko||id,why:'你选的'}]:[];
     const all=[...first,...points],now=id||all[0]?.id||'';
     const el=shell('sentence',`<p class="ai-lead">写一句或说一句自己的话，AI 只改真正的错，再告诉你韩国人会怎样说。</p>
-      <div class="ai-bar"><label class="ai-field ai-wide">练什么<select id="ai-target">${all.map(x=>`<option value="${esc(x.id)}" ${x.id===now?'selected':''}>${esc(x.label)} · ${esc(x.why)}</option>`).join('')}<option value="" ${now?'':'selected'}>不限，写什么都可以</option></select></label>${langField()}</div>
+      <div class="ai-bar"><label class="ai-field ai-wide">练什么<select id="ai-target">${all.map(x=>`<option value="${esc(x.id)}" ${x.id===now?'selected':''}>${esc(x.label)} · ${esc(x.why)}</option>`).join('')}<option value="" ${now?'':'selected'}>不限，写什么都可以</option></select></label></div>
       <div id="ai-rule"></div>
       <form class="ai-form"><textarea lang="ko" rows="3" aria-label="你的韩文句子" placeholder="여기에 한국어로 쓰세요."></textarea>
         <div class="ai-tools"><button type="button" class="ai-tool" data-mic aria-pressed="false">说话</button>${quickBox()}<button class="ac-btn solid">请 AI 改</button></div><p class="ai-status" role="status"></p></form><div id="ai-out" aria-live="polite"></div>`);
@@ -447,7 +429,6 @@ window.AiUI=(()=>{
   }
   function textPage(){
     const el=shell('text',`<p class="ai-lead">贴上任何韩文：新闻、歌词、短信、课本。或者拍一页。AI 逐句拆开讲，生词可以直接收进词库。</p>
-      <div class="ai-bar">${langField()}${levelField()}</div>
       <form class="ai-form"><textarea lang="ko" rows="7" maxlength="6000" aria-label="韩文原文" placeholder="여기에 한국어 글을 붙여 넣으세요."></textarea>${photoBox}
         <div class="ai-tools">${photoButton}${quickBox()}<button class="ac-btn solid">开始精读</button></div><p class="ai-status" role="status"></p></form><div id="ai-out"></div>`);
     const q=s=>el.querySelector(s),box=q('textarea'),image=pictures(el);
@@ -466,12 +447,13 @@ window.AiUI=(()=>{
 
   // ---------- Fresh questions ----------
   let set=null;
-  function quizPage(){
+  function quizPage({id=''}){
+    if(id&&set&&!set.questions.some(q=>q.target===id))set=null;
     if(set)return runQuiz(shell('quiz',''),set);
-    const points=X.points(12),on=Math.max(3,Math.min(5,points.filter(x=>/答错|常忘/.test(x.why)).length));
+    const known=X.points(12),points=id&&X.target(id)&&!known.some(x=>x.id===id)?[{id,label:Daily.grammar(id)?.pattern||nameOf(id),why:'你选的'},...known]:known,on=Math.max(3,Math.min(5,points.filter(x=>/答错|常忘/.test(x.why)).length));
     const el=shell('quiz',`<p class="ai-lead">按你答错和常忘的地方出全新的 TOPIK 阅读题。${AI.pair()?`${AI.NAMES[AI.main()]} 出题，再和 ${AI.NAMES[AI.other(AI.main())]} 各自独立作答，两位答案一致才留下。`:'每题写好后，再由两次独立作答核对答案。'}另外核对解析，不合格的不会给你看。不计入每日进度。</p>
-      <fieldset class="ai-pick"><legend>考哪些</legend>${points.map((x,i)=>`<label><input type="checkbox" value="${esc(x.id)}" ${i<on?'checked':''}><span><b lang="ko">${esc(x.label)}</b><small>${esc(x.why)}</small></span></label>`).join('')}</fieldset>
-      <div class="ai-bar"><label class="ai-field">题数<select id="ai-count">${[3,5,7,10].map(n=>`<option ${n===5?'selected':''}>${n}</option>`).join('')}</select></label>${langField()}${levelField()}</div>
+      <fieldset class="ai-pick"><legend>考哪些</legend>${points.map((x,i)=>`<label><input type="checkbox" value="${esc(x.id)}" ${(id?x.id===id:i<on)?'checked':''}><span><b lang="ko">${esc(x.label)}</b><small>${esc(x.why)}</small></span></label>`).join('')}</fieldset>
+      <div class="ai-bar"><label class="ai-field">题数<select id="ai-count">${[3,5,7,10].map(n=>`<option ${n===(id?3:5)?'selected':''}>${n}</option>`).join('')}</select></label></div>
       <div class="ai-tools">${quickBox()}<button type="button" class="ac-btn solid" id="ai-write">写新题</button></div><p class="ai-status" role="status"></p>`);
     const q=s=>el.querySelector(s);
     q('#ai-write').onclick=async()=>{
@@ -515,27 +497,101 @@ window.AiUI=(()=>{
           ${s.answers[i]===q.key?'':`<button type="button" class="ac-link" data-ai-go="sentence|${esc(q.target)}">用它造一句 ${icon('next')}</button>`}</li>`).join('')}</ul>
         ${old?'':'<button type="button" class="ac-btn solid" data-new>再出一组</button>'}`;
       const more=el.querySelector('[data-new]');
-      if(more)more.onclick=()=>{set=null;quizPage();};
+      if(more)more.onclick=()=>{set=null;quizPage({});};
     };
     first<0?end():paint(first);
   }
 
+  // ---------- A new text to listen to and read ----------
+  let piece=null,turn=0;
+  function storyPage(){
+    if(piece)return tell(shell('story',''),piece);
+    const words=X.storyWords(8,turn),slipped=X.forgotToday().length;
+    if(words.length<3){shell('story','<p class="ai-lead">先背几个单词，这里会用它们写一段新的对话。</p><button type="button" class="ac-btn solid" data-tab="study">去背单词</button>');return;}
+    const el=shell('story',`<p class="ai-lead">${slipped>=3?'今天忘掉的词':'你最近在背的词'}，写进一段新的韩语。先听，再答，最后看原文。</p>
+      <div class="ai-chips" lang="ko">${words.map(id=>`<span>${esc(X.wordOf(id).ko)}</span>`).join('')}<button type="button" class="ac-link" id="st-swap">换一批</button></div>
+      <div class="ai-two" role="group" aria-label="形式"><button type="button" data-form="dialogue" aria-pressed="true">两人对话</button><button type="button" data-form="passage" aria-pressed="false">短文</button></div>
+      <p class="ac-muted">${AI.pair()?`${AI.NAMES[AI.main('story')]} 写，${AI.NAMES[AI.other(AI.main('story'))]} 不看答案先做一遍，把不自然的韩语改掉。`:'写好后再不看答案核对一遍。'}${AI.has('gpt')?'用自然韩语读出来。':''}</p>
+      <div class="ai-tools">${quickBox()}<button type="button" class="ac-btn solid" id="st-write">写一段</button></div><p class="ai-status" role="status"></p>`);
+    const q=x=>el.querySelector(x),forms=[...el.querySelectorAll('[data-form]')];
+    forms.forEach(b=>b.onclick=()=>forms.forEach(x=>x.setAttribute('aria-pressed',x===b)));
+    q('#st-swap').onclick=()=>{turn++;storyPage();};
+    q('#st-write').onclick=()=>run(page,{button:q('#st-write'),status:q('.ai-status'),wait:'正在写。最高档思考，通常要几分钟。请留在应用里。'},async(signal,say)=>{
+      const form=forms.find(b=>b.getAttribute('aria-pressed')==='true').dataset.form,title='听读 '+todayStr();
+      const x=await work('make',{kind:'story',lang:prefs.lang,quick:prefs.quick,title,context:X.story(form,words,chosenLevel())},
+        e=>{const t={check:'写好了，正在核对题目和韩语。',more:'没有通过核对，正在重写。'}[e.step]||(e.type==='again'?'正在重新连线。':'');if(t)say(t);},signal);
+      piece={item:x.id,title:x.data.title||title,...x.data,answers:[],seen:false};keep(piece.item,'story',piece.title,piece);
+      if(shown&&here.page==='story')tell(shell('story',''),piece);
+    });
+  }
+  function tell(el,s,old=false){
+    const answered=()=>s.questions.every((_,i)=>Number.isInteger(s.answers[i]));
+    const play=rate=>KoreanAudio.play(s.lines.map(l=>[l.who,l.ko]),rate?{rate}:{});
+    const marked=text=>{
+      const forms=s.words.map(w=>w.form).filter(f=>text.includes(f)).sort((a,b)=>b.length-a.length);
+      if(!forms.length)return esc(text);
+      return text.split(new RegExp('('+forms.map(f=>f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')')).map((x,i)=>i%2?`<mark>${esc(x)}</mark>`:esc(x)).join('');
+    };
+    const draw=()=>{
+      const open=s.seen||answered(),right=s.questions.filter((q,i)=>s.answers[i]===q.key).length;
+      el.innerHTML=`<div class="st-play"><button type="button" class="ac-btn solid" data-play>▶ ${s.answers.length||s.seen?'再听一次':'播放'}</button><button type="button" class="ac-btn" data-slow>慢一点</button>${open?'':'<button type="button" class="ac-link" data-show>先看原文</button>'}</div>
+        ${open?`<h3 lang="ko">${esc(s.title)}</h3><div class="st-lines">${s.lines.map(l=>`<div data-who="${l.who}"><button type="button" lang="ko" data-line="${esc(l.ko)}" data-voice="${l.who}">${marked(l.ko)}</button><p>${esc(l.meaning)}</p></div>`).join('')}</div>`:'<p class="ac-muted">先听一两遍，不看原文。听不清没关系，答完就会显示。</p>'}
+        ${s.questions.map((q,i)=>{const a=s.answers[i],done=Number.isInteger(a);return `<div class="st-q"><p class="dy-prompt" lang="ko">${i+1}. ${esc(q.stem)}</p>${done?p(q.meaning,'ac-muted'):''}
+          <div class="ex-options">${q.options.map((o,j)=>`<button type="button" lang="ko" data-q="${i}" data-pick="${j}" ${done?'disabled':''} class="${done?j===q.key?'right':j===a?'wrong':'':''}"><b>${CIRCLED_NUMS[j]}</b><span>${esc(o)}</span></button>`).join('')}</div>
+          ${done?`<div class="dy-feedback ${a===q.key?'':'dy-error'}" role="status"><b>${a===q.key?'答对了':'正确答案 '+CIRCLED_NUMS[q.key]}</b>${p(q.why[q.key])}${a===q.key?'':p(q.why[a])}</div>`:''}</div>`;}).join('')}
+        ${answered()?`<h3>答对 ${right} / ${s.questions.length}</h3>`:''}
+        ${open?`<h3>用到的词</h3><ul class="ai-words">${s.words.map(w=>{const x=X.wordOf(w.id);return x?`<li><button type="button" class="ai-ko" lang="ko" data-speak="${esc(x.ko)}">${esc(x.ko)}</button><span>${esc(x.zh)}</span></li>`:'';}).join('')}</ul>
+          <div class="ac-flex">${why('听读 · '+s.title,()=>({text:s.lines.map(l=>l.ko).join('\n'),questions:s.questions.map((q,i)=>({question:q.stem,options:q.options,key:q.options[q.key],learner_chose:q.options[s.answers[i]]||'nothing'}))}),true)}${old?'':'<button type="button" class="ac-btn" data-new>再写一段</button>'}</div>`:''}`;
+      el.querySelector('[data-play]').onclick=()=>play();el.querySelector('[data-slow]').onclick=()=>play(0.8);
+      const show=el.querySelector('[data-show]'),more=el.querySelector('[data-new]');
+      if(show)show.onclick=()=>{s.seen=true;draw();};
+      if(more)more.onclick=()=>{piece=null;turn++;storyPage();window.scrollTo(0,0);};
+      el.querySelectorAll('[data-line]').forEach(b=>b.onclick=()=>KoreanAudio.play([[b.dataset.voice,b.dataset.line]]));
+      el.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{s.answers[+b.dataset.q]=+b.dataset.pick;if(!old)keep(s.item,'story',s.title,s);const y=scrollY;draw();window.scrollTo(0,y);});
+    };
+    page.uses(()=>KoreanAudio.stop());draw();
+  }
+
+  // ---------- What to do with the AI today ----------
+  /** At most three things on the home page, chosen from the record. Nothing is asked of an AI for it. */
+  function today(el){
+    if(!el||!AI.known())return;
+    const short=t=>t.replace(/\s*[（(].*$/,''),rows=[],slipped=X.forgotToday(),words=X.storyWords(8),weak=X.weakGrammar(1)[0],g=Daily.grammar(weak?.id||X.todayGrammar()[0]),names=ids=>ids.slice(0,4).map(id=>X.wordOf(id).ko).join(' · ');
+    if(slipped.length>=3)rows.push(['story','ear','story',`把忘掉的 ${slipped.length} 个词写成对话`,names(slipped)]);
+    else if(words.length>=3)rows.push(['story','ear','story','听一段用你的词写的对话',names(words)]);
+    if(weak)rows.push(['quiz|'+weak.id,'goal','quiz',`「${short(g.pattern)}」出 3 题新的`,`答错过 ${weak.count} 次，看看是不是真懂了`]);
+    else if(g)rows.push(['sentence|'+g.id,'pen','sentence',`用「${short(g.pattern)}」写一句`,'今天的语法，写了马上改']);
+    if(AI.has('gpt')||!AI.on()){
+      const mine=X.SCENES.filter(x=>x.from<=X.level(chosenLevel()).n),scene=mine[Math.floor(Date.now()/864e5)%mine.length]||X.SCENES[0];
+      rows.push(['voice|'+scene.id,'mic','oral','开口说 5 分钟：'+scene.title,scene.goal]);
+    }
+    el.innerHTML=`<div class="ac-heading"><h2>AI 今天帮你</h2><button type="button" class="ac-link" data-tab="ai">全部 ${icon('next')}</button></div>
+      <div class="ac-sheet ac-tasks">${rows.map(([go,mark,type,title,note])=>`<button type="button" class="ac-task" data-ai-go="${esc(go)}" data-type="${type}"><span class="ac-tile ${mark}">${icon(mark)}</span><span><b>${esc(title)}</b><small>${esc(note)}</small></span><span class="ac-meta"></span>${icon('next')}</button>`).join('')}</div>`;
+    AI.records.list().then(all=>{
+      const did=new Set(all.filter(x=>X.date(x.at)===todayStr()).map(x=>x.type));
+      el.querySelectorAll('[data-type]').forEach(b=>{if(did.has(b.dataset.type)){b.dataset.complete=true;b.querySelector('.ac-tile').innerHTML=icon('check');b.querySelector('.ac-meta').textContent='今天做过';}});
+    }).catch(()=>{});
+  }
+  /** After the last word card of the day. */
+  const rescue=()=>{const n=AI.known()?X.forgotToday().length:0;return n>=3?`<button type="button" class="ac-btn" data-ai-go="story">${icon('spark')} 把忘掉的 ${n} 个词写成对话</button>`:'';};
+
   // ---------- Spoken practice ----------
   const MODES={scene:['情景','AI 扮演对方，你要用韩语把事情办好。'],drill:['口头操练','用今天和常错的语法，一句一句开口说。'],opinion:['谈看法','说观点、理由和例子，为写作 54 题打底。'],free:['闲聊','想到什么说什么，全程韩语。']};
-  function voicePage({mode='scene'}){
+  function voicePage({mode='scene',id=''}){
+    if(id)mode='scene';
     if(!AI.has('gpt')){shell('voice','<p class="ai-lead">会话要能听能说，只有 OpenAI 做得到。请先加入 OpenAI 密钥。</p><button type="button" class="ac-btn solid" data-ai-go="account">去加入</button>');return;}
     if(!MODES[mode])mode='scene';
     let call=null,off=null,lines=new Map(),order=[],lost=0,note=null;
     const el=shell('voice',`<div class="ai-modes" role="group" aria-label="会话方式">${Object.entries(MODES).map(([k,[n,t]])=>`<button type="button" data-mode="${k}" aria-pressed="${k===mode}"><b>${n}</b><small>${t}</small></button>`).join('')}</div>
       <div class="ai-bar"><label class="ai-field ai-wide" id="ai-scene-box">情景<select id="ai-scene">${X.SCENES.map(s=>`<option value="${s.id}">${s.from} 级起 · ${esc(s.title)}</option>`).join('')}</select></label>
-        <label class="ai-field ai-wide" id="ai-topic-box">话题<select id="ai-topic" lang="ko">${X.TOPICS.map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>${levelField()}<label class="ai-field">声音<select id="ai-voice-pick">${AiVoice.options()}</select></label></div>
+        <label class="ai-field ai-wide" id="ai-topic-box">话题<select id="ai-topic" lang="ko">${X.TOPICS.map(t=>`<option>${esc(t)}</option>`).join('')}</select></label><label class="ai-field">声音<select id="ai-voice-pick">${AiVoice.options()}</select></label></div>
       <p class="ai-task" id="ai-goal"></p>
       <div class="ac-flex"><button type="button" class="ac-btn solid" id="ai-call">开始对话</button><button type="button" class="ac-btn" id="ai-mute" hidden aria-pressed="false">静音</button><span class="ai-status" role="status"></span></div>
       <p class="ac-muted">说不出来时，可以用中文问，AI 会提示一下再回到韩语。每次最多 30 分钟。这里不储存声音，OpenAI 可能为防止滥用保留最多 30 天，请不要说个人资料。</p>
       <div class="ai-talk" id="ai-lines"></div><div id="ai-feedback"></div>`);
     const q=s=>el.querySelector(s),go=q('#ai-call'),mute=q('#ai-mute'),status=q('.ai-status'),out=q('#ai-lines'),scene=q('#ai-scene');
     const mine=X.SCENES.filter(s=>s.from<=X.level(chosenLevel()).n);
-    scene.value=(mine.at(-1)||X.SCENES[0]).id;
+    scene.value=(X.SCENES.find(x=>x.id===id)||mine.at(-1)||X.SCENES[0]).id;
     const paint=()=>{
       el.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
       q('#ai-scene-box').hidden=mode!=='scene';q('#ai-topic-box').hidden=mode!=='opinion';
@@ -636,7 +692,7 @@ window.AiUI=(()=>{
   }
   async function coachPage(){
     const el=shell('coach',`<p class="ai-lead">AI 读你的学习记录，找出错误背后的原因，再排七天的做法。每星期做一次就够。只送出成绩、错题和学过的内容。</p>
-      <div class="ai-bar">${langField()}${field('每天可以学','minutes',{15:'15 分钟',30:'30 分钟',45:'45 分钟',60:'1 小时',90:'1.5 小时',120:'2 小时'})}${levelField()}</div>
+      <div class="ai-bar">${field('每天可以学','minutes',{15:'15 分钟',30:'30 分钟',45:'45 分钟',60:'1 小时',90:'1.5 小时',120:'2 小时'})}</div>
       <div class="ai-tools">${quickBox()}<button type="button" class="ac-btn solid" id="ai-diagnose">分析我的记录</button></div><p class="ai-status" role="status"></p><div id="ai-out"></div>`);
     const q=s=>el.querySelector(s),out=q('#ai-out');
     q('#ai-diagnose').onclick=async()=>{
@@ -656,7 +712,7 @@ window.AiUI=(()=>{
   }
 
   // ---------- Records ----------
-  const TYPE={chat:'对话',sentence:'造句',essay:'写作批改',read:'精读',quiz:'新题',oral:'会话',coach:'诊断'};
+  const TYPE={chat:'对话',sentence:'造句',essay:'写作批改',read:'精读',quiz:'新题',story:'听读',oral:'会话',coach:'诊断'};
   async function historyPage({id=''}){
     const el=shell('history','<p class="ai-wait">载入中</p>');
     try{
@@ -670,6 +726,7 @@ window.AiUI=(()=>{
         else if(x.type==='sentence')box.innerHTML=`<p class="ai-me" lang="ko">${esc(d.sentence)}</p>`+sentenceResult(d.result);
         else if(x.type==='essay')box.innerHTML=essayResult(d);
         else if(x.type==='read')textResult(box,page,d.result,x.id);
+        else if(x.type==='story')tell(box,{...d,item:x.id},true);
         else if(x.type==='quiz')runQuiz(box,{...d,item:x.id,title:x.title},true);
         else if(x.type==='coach')box.innerHTML=plan(d.result);
         else if(x.type==='oral'){
@@ -907,23 +964,16 @@ window.AiUI=(()=>{
       twice(form.querySelector('.ai-danger'),'确定清除旧密钥',()=>AI.clearOld(form.dataset.kind).then(()=>{toast('旧密钥已清除。');done();},x=>{fault.textContent=AI.say(x);}));
     });
   }
-  document.addEventListener('click',e=>{
-    if(e.target.closest?.('[data-ph-study]'))switchTab('study');
-    if(e.target.closest?.('[data-copy-mode]')){
-      if(!StudyTransfer.setHelper(true))return;
-      switchTab('study');renderFlashcard();toast('点词卡上的「复制提问」，再把问题贴到 ChatGPT。');
-    }
-  });
 
 
   // Opening the account draws the page that was asked for, see AI.onChange below.
   function lockPage(){
-    const frame=(lead,html)=>{root.innerHTML=`<div class="ai-page"><h2>AI 老师</h2><section class="ac-sheet ex-box ai-body"><p class="ai-lead">${lead}</p>${html}</section></div>`;return root.querySelector('.ai-body');};
+    Nav.within(null);
+    const frame=(lead,html)=>{root.innerHTML=`<div class="ai-page"><section class="ac-sheet ex-box ai-body"><p class="ai-lead">${lead}</p>${html}</section></div>`;return root.querySelector('.ai-body');};
     if(!AI.possible){frame('这个浏览器或打开方式不能使用 AI。请用 Safari、Chrome 或 Edge 直接打开正式网址。','');return;}
     if(G.state()!=='open'){
       const el=frame('私人功能，要用自己的 OpenAI 或 Claude 密钥。',`<div id="ai-gate"></div>
-        <p class="ac-muted">密钥存在你的 Google 账户里。换手机或电脑，登录同一个账户就能用，不用密码，也不用登录码。</p>
-        <details><summary>没有密钥？</summary><p>在词卡生成广东话问题，自行复制到 ChatGPT。</p><button type="button" class="ac-btn" data-copy-mode>用 ChatGPT 背词</button></details>`);
+        <p class="ac-muted">密钥存在你的 Google 账户里。换手机或电脑，登录同一个账户就能用，不用密码，也不用登录码。</p>`);
       gate(el.querySelector('#ai-gate'),page,()=>{});
       return;
     }
@@ -936,16 +986,17 @@ window.AiUI=(()=>{
     el.querySelector('#ai-out').onclick=()=>G.signOut();
   }
   async function accountPage(){
-    const el=shell('','<p class="ai-wait">载入中</p>'),about=(await AI.records.get('profile').catch(()=>null))?.data?.text||'';
+    const el=shell('account','<p class="ai-wait">载入中</p>'),about=(await AI.records.get('profile').catch(()=>null))?.data?.text||'';
     if(!el.isConnected||!AI.on())return;
     const usd=n=>'US$'+n.toFixed(2),s=AI.spend.totals();
     const pair=AI.pair(),pick=AI.choice(),row=(t,title,does)=>`<li><b>${title}</b>　${AI.has(t)?'已加入':'未加入'}<p class="ac-muted">${does}</p><div class="ac-flex"><button type="button" class="ac-btn" data-key="${t}">${AI.has(t)?'更换密钥':'加入密钥'}</button>${AI.has(t)?`<button type="button" class="ac-link ai-danger" data-forget="${t}">移除</button>`:''}</div></li>`;
-    el.innerHTML=`<section><h3>两位老师</h3><ul class="ai-points">${row('gpt','GPT · OpenAI','全部功能，包括朗读、会话和听评发音。')}${row('claude','Claude · Anthropic','文字和图片。加入后，作文由两位各自批改，新题互相核对，答案旁边可以问另一位。')}</ul>
+    el.innerHTML=`<section><h3>两位老师</h3><ul class="ai-points">${row('gpt','GPT · OpenAI','朗读、会话、听写、听评发音，单词提问、造句和出题。只有它能听能说。')}${row('claude','Claude · Anthropic','写听读对话、精读、讲错题、改作文、模考复盘和诊断。加入后，作文由两位各自批改，题目和对话互相核对。')}</ul>
         <details class="ph-model"><summary>文字模型 · ${[AI.has('gpt')&&AI.textModel(),AI.has('claude')&&(pick.sonnet?'Sonnet 4.6':'Opus 5.6')].filter(Boolean).join(' ＋ ')}</summary>
           ${AI.has('gpt')?modelLabel(false,'ai-gpt-model'):''}${AI.has('claude')?modelLabel(true,'ai-claude-model'):''}
           <p class="ac-muted">选择后下次提问生效，无需重填密钥。型号权限及价格以各自账户为准。语音模型不受影响。</p>
         </details>
         ${pair?`<label class="ai-field">平时由谁回答<select id="ai-main">${['auto','gpt','claude'].map(t=>`<option value="${t}" ${pick.main===t?'selected':''}>${AI.NAMES[t]}</option>`).join('')}</select></label><label class="ai-check"><input type="checkbox" id="ai-both" ${pick.both?'checked':''}> 作文每次都请两位批改</label><label class="ai-check"><input type="checkbox" id="ai-substitute" ${pick.substitute?'checked':''}> 余额不足或服务忙时请另一位回答</label><p class="ac-muted">智能分工用 GPT 背词、造句和练口语，用 Claude 精读、讲错题和做诊断。作文双评和新题核对会分别计费。关闭代答后，普通问题只发给选定的一家。</p>`:''}</section>
+      <section><h3>讲解</h3><div class="ai-bar">${langField()}${levelField()}</div></section>
       <section id="ai-old"></section>
       <section><h3>Google 账户</h3><p>已登录　<b id="ai-who">${esc(G.email())}</b></p>
         <p class="ac-muted">在另一台设备打开한틈，登录同一个 Google 账户，密钥就在。不用再贴。</p>
@@ -962,6 +1013,7 @@ window.AiUI=(()=>{
         <details><summary>要知道的事</summary><ul class="ai-points"><li>AI 记录存在这台设备，不会同步，也不在 JSON 备份里。</li><li>内容会送到回答的那一家，OpenAI 或 Anthropic。请先核对服务商的资料保留条款与个人项目设置。</li><li>遗失设备：先到 Google 账户把那台设备退出登录，再到 OpenAI 和 Anthropic 换一条密钥，在这里更换一次，其他设备会自动跟上。</li>
           <li>同一个网址下的其他学习网站，和这里共用浏览器的存储空间。登录期间，它们如果被人改动，有可能读到密钥。所以请在两家都设每月上限。</li></ul></details></section>`;
     const q=x=>el.querySelector(x);
+    bindPrefs(el);
     q('#ai-limit').onchange=e=>{AI.spend.limit(+e.target.value);accountPage();};
     q('#ai-about-save').onclick=async()=>{try{await AI.records.set('profile','profile','',{text:q('#ai-about').value});toast('已保存。');}catch(e){toast(AI.say(e));}};
     q('#ai-check').onclick=async()=>{
@@ -1000,7 +1052,7 @@ window.AiUI=(()=>{
   }
 
   // ---------- Opening and leaving ----------
-  const ROUTES={ask:askPage,sentence:sentencePage,text:textPage,quiz:quizPage,voice:voicePage,coach:coachPage,history:historyPage,account:accountPage};
+  const ROUTES={ask:askPage,sentence:sentencePage,text:textPage,quiz:quizPage,story:storyPage,voice:voicePage,coach:coachPage,history:historyPage,account:accountPage};
   const address=()=>{try{history.replaceState(history.state,'',location.pathname+location.search+(shown?'#ai/'+here.page:''));}catch{}};
   function render(){
     page.end();result='';
@@ -1060,5 +1112,5 @@ window.AiUI=(()=>{
     else if(activeTab==='grammar'||activeTab==='reading')DailyUI.refresh();
     else if(activeTab==='study')renderFlashcard();
   }
-  return {open,leave,returnPoint,hashTarget,why,wordLink,debrief,essay,scan,speech,md,tappable};
+  return {open,leave,returnPoint,hashTarget,today,rescue,why,wordLink,debrief,essay,scan,speech,md,tappable};
 })();

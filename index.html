@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com 'sha256-XlCx1xprXH6zV4h+o5GmOibnpuinzfO+r+/+fUJgnbg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com https://api.anthropic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; frame-src https://bright-rig-p3zd3.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com 'sha256-m/jaXbLjLbKoPIhEo0fS6KpD8FjBOBvzThXFhB2Gm34='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com https://api.anthropic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; frame-src https://bright-rig-p3zd3.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="한틈韩语" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -128,25 +128,6 @@
       border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
     }
 
-    body.desk-mode .badge-hanja,
-    body.desk-mode .badge-native,
-    body.desk-mode .badge-loan,
-    body.desk-mode .badge-irreg,
-    body.desk-mode .badge-trap,
-    body.desk-mode .badge-stage {
-      background: var(--secondary);
-      color: var(--muted-foreground);
-      border-color: var(--border);
-    }
-    body.desk-mode .mark-ko {
-      background: var(--secondary);
-      border-bottom: 1px dashed var(--muted-foreground);
-    }
-    body.desk-mode .surface-callout,
-    body.desk-mode .surface-warn {
-      background: var(--content);
-      border-left-color: var(--border);
-    }
 
     @keyframes fadeSlide {
       from { opacity: 0; transform: translateY(4px); }
@@ -215,14 +196,6 @@
       font-weight: 600;
       flex-shrink: 0;
     }
-    body.desk-mode .topik-blank {
-      background: var(--secondary);
-      border-bottom-color: var(--muted-foreground);
-      color: var(--foreground);
-    }
-    body.desk-mode .topik-underline {
-      text-decoration-color: var(--muted-foreground);
-    }
 
     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
       outline: 2px solid var(--primary);
@@ -237,76 +210,25 @@
   <link rel="stylesheet" href="./books.css">
   <link rel="stylesheet" href="./plan.css">
   <link rel="stylesheet" href="./ai.css">
+  <link rel="stylesheet" href="./nav.css">
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] min-h-full">
 
   <!-- Sticky Compact Top Header -->
-  <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)]">
-    <div class="max-w-5xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-[var(--secondary)] border border-[var(--border)] flex items-center justify-center shrink-0 font-semibold text-sm tracking-tight" id="brand-mark">한</div>
-        <div class="min-w-0">
-          <h1 id="app-title" class="text-sm sm:text-base font-semibold tracking-tight truncate">한틈 韩语</h1>
-          <p id="app-subtitle" class="text-xs text-[var(--muted-foreground)] truncate hidden sm:block">TOPIK II · 六级备考</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button id="btn-goal-chip" type="button" title="点击调整每日新词额度与学习设置"
-          class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors text-xs tabular-nums">
-          <span class="text-[var(--muted-foreground)] hidden sm:inline">今日</span>
-          <span id="header-today-count" class="font-semibold">0/15</span>
-          <span class="w-10 h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden hidden sm:inline-block">
-            <span id="header-progress-fill" class="block h-full bg-[var(--primary)] transition-all duration-300" style="width:0%"></span>
-          </span>
-        </button>
-
-        <button id="btn-audio-toggle" type="button" title="翻卡自动朗读开关 (快捷键 M)"
-          class="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors text-xs">
-          <span id="audio-icon" aria-hidden="true"></span>
-          <span id="audio-label" class="hidden sm:inline">办公静音</span>
-        </button>
-
-        <button id="btn-desk-toggle" type="button" title="极简办公笔记伪装视图 (快捷键 D)"
-          class="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors text-xs">
-          <span id="desk-label">极简</span>
-        </button>
-
-        <button id="btn-quick-sync" type="button" title="三端云同步 (Win / iPhone / iPad)"
-          class="flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
-          </svg>
-          <span id="quick-sync-label" class="hidden sm:inline">云同步</span>
-        </button>
-
-        <button id="btn-settings" type="button" title="每日额度 / 三端云同步 / 备份"
-          class="p-1.5 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-        </button>
-      </div>
+  <header id="app-bar">
+    <div class="nv-bar">
+      <button id="nav-back" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span></span></button>
+      <button id="brand-mark" type="button" aria-label="回到页首"></button>
+      <h1 id="app-title">한틈</h1>
+      <nav id="tabs" aria-label="主导航">
+        <button type="button" data-tab="home" class="nav-tab"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 3.5l8.5 7.5v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg><span>今日</span><i id="header-today-count"></i></button>
+        <button type="button" data-tab="study" class="nav-tab"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v2M9 9h11q2 0 2 2v8q0 2-2 2H9q-2 0-2-2v-8q0-2 2-2Zm3 9 2.5-6 2.5 6m-4-2h3"/></svg><span>单词</span></button>
+        <button type="button" data-tab="ai" class="nav-tab" id="tab-ai" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9zM19 16v5m-2.5-2.5h5"/></svg><span>AI 老师</span></button>
+        <button type="button" data-tab="practice" class="nav-tab"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.8 2.8 0 0 0-4-4L4 16zM13.500 6.500l4 4M13 20h7"/></svg><span>练习</span></button>
+        <button type="button" data-tab="library" class="nav-tab"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>资料</span></button>
+      </nav>
+      <button id="btn-settings" type="button" aria-label="设置"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
-
-    <!-- Navigation Tabs -->
-    <nav class="max-w-5xl mx-auto px-3 sm:px-5 flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-[var(--card-border)]" aria-label="主导航">
-      <button data-tab="home" class="nav-tab">学习首页</button>
-      <button data-tab="ai" class="nav-tab" id="tab-ai" hidden>AI 老师</button>
-      <button data-tab="study" class="nav-tab">单词</button>
-      <button data-tab="books" class="nav-tab">教材</button>
-      <button data-tab="course" class="nav-tab">分级课程</button>
-      <button data-tab="speaking" class="nav-tab">发音纠正</button>
-      <button data-tab="grammar" class="nav-tab">语法<span hidden id="tab-grammar-count"></span></button>
-      <button data-tab="listening" class="nav-tab">听力</button>
-      <button data-tab="reading" class="nav-tab">阅读<span hidden id="tab-reading-count"></span></button>
-      <button data-tab="writing" class="nav-tab">写作</button>
-      <button data-tab="exam" class="nav-tab">模考</button>
-      <button data-tab="drill" class="nav-tab">专项练习</button>
-      <button data-tab="vocab" class="nav-tab">词库<span hidden id="tab-vocab-count"></span></button>
-      <button data-tab="conjugator" class="nav-tab">变形</button>
-    </nav>
   </header>
 
   <!-- Main Workspace -->
@@ -314,6 +236,8 @@
 
     <p id="cr-save-warning" class="cr-save-warning" hidden role="alert">本机存储不足或被禁用。新进度未保存，请在关闭前到设置导出 JSON 备份。</p>
     <section id="panel-home" class="tab-panel hidden"></section>
+    <section id="panel-practice" class="tab-panel hidden"></section>
+    <section id="panel-library" class="tab-panel hidden"></section>
     <section id="panel-ai" class="tab-panel hidden"></section>
     <section id="panel-books" class="tab-panel hidden"></section>
     <section id="panel-course" class="tab-panel hidden"></section>
@@ -361,7 +285,6 @@
         <button id="btn-more-new" type="button" class="ac-link">+ 加学 5 词</button>
         <button id="btn-shuffle-session" type="button" class="ac-link">打乱</button>
         <button type="button" class="ac-link" data-pl-amount>调整份量</button>
-        <button type="button" class="ac-link" data-dy-go="home">今日进度</button>
       </div>
       <div id="pl-related"></div>
       <div class="pl-totals" aria-label="全部词库">
@@ -377,7 +300,6 @@
         <span class="flex items-center gap-1"><span class="kbd">C</span> 全部变形</span>
         <span class="flex items-center gap-1"><span class="kbd">S</span> 朗读</span>
         <span class="flex items-center gap-1"><span class="kbd">F</span> 收藏</span>
-        <span class="flex items-center gap-1"><span class="kbd">D</span> 极简模式</span>
       </div>
     </section>
 
@@ -611,8 +533,7 @@
     <section id="panel-conjugator" class="tab-panel hidden space-y-5">
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
         <div>
-          <h2 class="text-base font-semibold">实时韩语 14 态变形解析器</h2>
-          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">输入任意「다」结尾的动词或形容词，实时拆解敬语、过去、将来、定语、延世 2/3 册高频连接词尾（-는데 / -(으)려고 / -아/어 놓다 / 间接引语）与推导公式。</p>
+          <p class="text-sm text-[var(--muted-foreground)]">输入以「다」结尾的动词或形容词，看敬语、过去、连接词尾等 14 种变形。</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -892,52 +813,23 @@
   </div>
 
   <!-- ==================== MODAL: SETTINGS, SYNC & BACKUP ==================== -->
-  <div id="modal-settings" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/50 backdrop-blur-[1px]">
-    <div class="w-full max-w-md max-h-[90vh] overflow-y-auto bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-xl p-4 sm:p-5 space-y-4 animate-fade">
-      <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2.5">
-        <h3 class="text-base font-semibold">学习、保存与同步</h3>
-        <button id="btn-close-settings" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-sm px-2 py-0.5">关闭</button>
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-black/50">
+    <div class="st-sheet animate-fade">
+      <div class="st-head">
+        <h3>设置</h3>
+        <button id="btn-close-settings" type="button" class="ac-link">完成</button>
       </div>
 
-      <div class="space-y-3 text-xs sm:text-sm">
-        <section class="cr-install">
-          <div>
-            <strong id="app-version">한틈 · v26</strong>
-            <p id="offline-status" role="status">正在确认离线教材…</p>
-          </div>
-          <button type="button" class="ac-btn" id="check-updates">检查更新</button>
-        </section>
+      <div class="st-body">
+        <p id="settings-toast" class="hidden" role="status"></p>
         <section class="ph-gate" id="ai-settings"></section>
-        <section class="ph-settings">
-          <label><input type="checkbox" id="phone-first">打开先背词 <small>仅本机</small></label>
-          <label><input type="checkbox" id="phone-helper">词卡提问 <small>复制给 ChatGPT</small></label>
-          <details id="phone-tools">
-            <summary>换手机 · 学习进度</summary>
-            <p>AI 不用搬，新手机登录同一个 Google 账户就有。用主屏幕图标学习的话，两边都从图标打开。</p>
-            <strong>旧手机</strong>
-            <p>用隔空投送或保存到「文件」。包括词卡、每日练习、写作草稿、模考和口语记录。只分享给自己，不包括 AI 密钥、聊天或云同步凭证。</p>
-            <div class="ac-flex"><button type="button" id="move-share" class="ac-btn">分享进度</button><button type="button" id="move-save" class="ac-link">保存文件</button></div>
-            <strong>新手机</strong>
-            <p>选择刚保存的文件，也支持原来的 JSON 备份。</p>
-            <input type="file" accept=".json,application/json,.txt,text/plain" id="move-file" hidden>
-            <button type="button" id="move-open" class="ac-btn">接收进度</button>
-            <details><summary>已有离线同步码</summary>
-              <textarea id="move-code" rows="2" placeholder="HANTEUM2:…" aria-label="离线同步码" autocomplete="off" spellcheck="false"></textarea>
-              <button type="button" id="move-read" class="ac-btn">预览进度</button>
-            </details>
-            <div id="move-preview" hidden>
-              <strong>合并预览</strong>
-              <p id="move-count"></p>
-              <p>相同词卡以最近更新为准。教材、每日练习和学习设置也会合并。</p>
-              <div class="ac-flex"><button type="button" id="move-confirm" class="ac-btn solid">确认合并</button><button type="button" id="move-cancel" class="ac-link">取消</button></div>
-            </div>
-            <p id="move-note" role="status"></p>
-          </details>
-        </section>
+
+        <h4>每日计划</h4>
+        <section class="st-group">
         <div id="pl-settings"></div>
-        <div class="flex items-center justify-between">
-          <span>每日新词配额</span>
-          <select id="setting-daily-new" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
+        <div class="st-row">
+          <label for="setting-daily-new">每日新词</label>
+          <select id="setting-daily-new" class="ac-btn">
             <option value="5">5 新词/天</option>
             <option value="10">10 新词/天</option>
             <option value="15">15 新词/天</option>
@@ -948,13 +840,13 @@
           </select>
         </div>
 
-        <div class="flex items-center justify-between">
-          <label for="setting-track">备考新词优先范围</label>
+        <div class="st-row">
+          <label for="setting-track">新词范围</label>
           <select id="setting-track" class="ac-btn"></select>
         </div>
-        <div class="flex items-center justify-between">
-          <span>刷词目标（含复习）</span>
-          <select id="setting-daily-goal" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
+        <div class="st-row">
+          <label for="setting-daily-goal">每日背词（含复习）</label>
+          <select id="setting-daily-goal" class="ac-btn">
             <option value="10">10 次 · 约 4 分钟</option>
             <option value="15">15 次 · 约 6 分钟</option>
             <option value="25">25 次 · 约 10 分钟</option>
@@ -964,7 +856,7 @@
           </select>
         </div>
 
-        <div class="flex items-center justify-between">
+        <div class="st-row">
           <label for="setting-daily-grammar">每日语法</label>
           <select id="setting-daily-grammar" class="ac-btn">
             <option value="1">1 个重点 · 1 题</option>
@@ -972,7 +864,7 @@
             <option value="3">3 个重点 · 3 题</option>
           </select>
         </div>
-        <div class="flex items-center justify-between">
+        <div class="st-row">
           <label for="setting-daily-reading">每日阅读</label>
           <select id="setting-daily-reading" class="ac-btn">
             <option value="1">1 篇</option>
@@ -980,21 +872,26 @@
           </select>
         </div>
         <p class="ac-muted">按本地日期安排。跟书时默认只学本课新词，到期复习涵盖全部词库。可学词不足时自动调低目标。语法和阅读优先保留新题，选做不计数。调整份量或阶段会保留已作答内容。</p>
-        <div class="flex items-center justify-between">
+        </section>
+        <h4>朗读</h4>
+        <section class="st-group">
+          <label class="st-row">翻到新词自动读<input type="checkbox" id="setting-audio" class="st-switch"></label>
+        <section id="ai-voice" class="cr-audio"></section>
+        <div class="st-row">
           <span>韩语朗读速度</span>
-          <select id="setting-tts-rate" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
+          <select id="setting-tts-rate" class="ac-btn">
             <option value="0.72">0.72x 慢速清晰</option>
             <option value="0.88">0.88x 稍慢跟读</option>
             <option value="1">1.0x 正常语速（推荐）</option>
           </select>
         </div>
 
-        <div class="flex items-center justify-between">
+        <div class="st-row">
           <span>例句显示日语对照</span>
-          <input id="setting-show-ja-ex" type="checkbox" class="accent-[var(--primary)]" />
+          <input id="setting-show-ja-ex" type="checkbox" class="st-switch" />
         </div>
 
-        <section id="ai-voice" class="cr-audio"></section>
+          <details><summary>离线语音和备用语音</summary>
         <div id="voice-settings"></div>
         <section class="cr-audio">
           <label for="cr-pack">离线语音包</label>
@@ -1008,6 +905,49 @@
           </div>
           <p class="ac-muted">播放时也会自动缓存。建议用 Wi-Fi 分批下载，保持应用在前台。重新下载会跳过已保存的音频。</p>
         </section>
+          </details>
+        </section>
+        <h4>显示</h4>
+        <section class="st-group">
+          <label class="st-row">打开应用先背单词<input type="checkbox" id="phone-first" class="st-switch"></label>
+        </section>
+        <h4>备份和换手机</h4>
+        <section class="st-group">
+          <details id="phone-tools">
+            <summary>把学习进度搬到新手机</summary>
+            <p>AI 不用搬，新手机登录同一个 Google 账户就有。用主屏幕图标学习的话，两边都从图标打开。</p>
+            <b>旧手机</b>
+            <p>用隔空投送或保存到「文件」。包括词卡、每日练习、写作草稿、模考和口语记录。只分享给自己，不包括 AI 密钥、聊天或云同步凭证。</p>
+            <div class="ac-flex"><button type="button" id="move-share" class="ac-btn">分享进度</button><button type="button" id="move-save" class="ac-link">保存文件</button></div>
+            <b>新手机</b>
+            <p>选择刚保存的文件，也支持原来的 JSON 备份。</p>
+            <input type="file" accept=".json,application/json,.txt,text/plain" id="move-file" hidden>
+            <button type="button" id="move-open" class="ac-btn">接收进度</button>
+            <div id="move-preview" hidden>
+              <strong>合并预览</strong>
+              <p id="move-count"></p>
+              <p>相同词卡以最近更新为准。教材、每日练习和学习设置也会合并。</p>
+              <div class="ac-flex"><button type="button" id="move-confirm" class="ac-btn solid">确认合并</button><button type="button" id="move-cancel" class="ac-link">取消</button></div>
+            </div>
+            <p id="move-note" role="status"></p>
+          </details>
+          <details id="st-backup"><summary>备份、恢复和清空</summary>
+        <div class="pt-3 border-t border-[var(--card-border)] space-y-2">
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-export-json" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-xs">
+              导出 JSON 备份
+            </button>
+            <label class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-xs cursor-pointer">
+              导入 JSON 恢复
+              <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+            </label>
+            <button id="btn-reset-progress" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--error)] hover:opacity-80 ml-auto">
+              清空进度
+            </button>
+          </div>
+        </div>
+          </details>
+          <details id="st-cloud"><summary>其他同步方式</summary>
         <p class="ac-muted">云同步与 JSON 备份包含单词、语法、精读和能力自评进度。听力、写作草稿与模考记录只在本机保存，清除网站数据会丢失。</p>
         <!-- Automatic Cloud Sync (Windows + iPhone + iPad) -->
         <div class="pt-3 border-t border-[var(--card-border)] space-y-2.5">
@@ -1084,21 +1024,15 @@
             class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono"></textarea>
         </div>
 
-        <div class="pt-3 border-t border-[var(--card-border)] space-y-2">
-          <div class="flex flex-wrap gap-2">
-            <button id="btn-export-json" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-xs">
-              导出 JSON 备份
-            </button>
-            <label class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-xs cursor-pointer">
-              导入 JSON 恢复
-              <input id="input-import-json" type="file" accept="application/json" class="hidden" />
-            </label>
-            <button id="btn-reset-progress" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--error)] hover:opacity-80 ml-auto">
-              清空进度
-            </button>
+          </details>
+        </section>
+        <section class="cr-install">
+          <div>
+            <strong id="app-version">한틈 · v27</strong>
+            <p id="offline-status" role="status">正在确认离线教材…</p>
           </div>
-          <p id="settings-toast" class="text-xs text-[var(--success)] hidden"></p>
-        </div>
+          <button type="button" class="ac-btn" id="check-updates">检查更新</button>
+        </section>
       </div>
     </div>
   </div>
@@ -1132,6 +1066,7 @@
 <script src="./course-culture.js"></script>
 <script src="./curriculum.js"></script>
 <script src="./academy.js"></script>
+<script src="./nav.js"></script>
 <script src="./daily-material.js"></script>
 <script src="./daily-readings.js"></script>
 <script src="./course-texts.js"></script>
@@ -4448,7 +4383,6 @@ function defaultState() {
       dailyReading: 1,
       audioEnabled: false,
       ttsRate: 1.0,
-      deskMode: false,
       showJaEx: true,
       vocabView: typeof matchMedia==='function'&&matchMedia('(max-width:639px)').matches?'cards':'table'
     },
@@ -4691,9 +4625,9 @@ function persistLocalState(serialized) {
   return saved;
 }
 
-// Settings that follow the learner. Sound, desk mode, voice and list view stay with each device.
+// Settings that follow the learner. Sound, voice and list view stay with each device.
 function studySettings(st) {
-  const { audioEnabled, deskMode, ttsVoiceURI, vocabView, ...study } = { ...defaultState().settings, ...(st?.settings || {}) };
+  const { audioEnabled, deskMode: _, ttsVoiceURI, vocabView, ...study } = { ...defaultState().settings, ...(st?.settings || {}) };
   return canonicalJSON(study);
 }
 
@@ -4905,7 +4839,7 @@ function mergeStates(local, remote, { restore = false } = {}) {
     }
   }
 
-  // 7. Settings: keep THIS device's audioEnabled & deskMode independent (Office PC stays silent!)
+  // 7. Settings: keep THIS device's audioEnabled independent (a PC at work stays silent)
   // Records without settingsAt come from an older version. Untouched defaults give way to real choices.
   const la = lm.settingsAt || 0, ra = rm.settingsAt || 0, plain = studySettings(null);
   const localPlain = studySettings(L) === plain, remotePlain = studySettings(R) === plain;
@@ -4916,7 +4850,6 @@ function mergeStates(local, remote, { restore = false } = {}) {
     ...newerStudySettings,
     ttsVoiceURI: L.settings.ttsVoiceURI || '',
     audioEnabled: L.settings.audioEnabled,
-    deskMode: L.settings.deskMode,
     vocabView: L.settings.vocabView
   };
 
@@ -4950,14 +4883,8 @@ function fmtShortTime(ts) {
 }
 
 function updateCloudStatusUI(shortLabel, detailMsg = '', isErr = false) {
-  const hdrLbl = document.getElementById('quick-sync-label');
-  const hdrBtn = document.getElementById('btn-quick-sync');
   const badge = document.getElementById('cloud-status-badge');
   const detail = document.getElementById('cloud-status-text');
-  if (hdrLbl && shortLabel) hdrLbl.textContent = shortLabel;
-  if (hdrBtn) {
-    hdrBtn.style.color = isErr ? 'var(--error)' : (shortLabel && shortLabel.includes('已同步') ? 'var(--success)' : '');
-  }
   if (badge && shortLabel) {
     badge.textContent = shortLabel;
     badge.style.color = isErr ? 'var(--error)' : (shortLabel.includes('已同步') ? 'var(--success)' : 'var(--muted-foreground)');
@@ -5670,6 +5597,7 @@ function renderFlashcard() {
         ${wait}
         <div class="ac-flex">
           ${isDailyDone?DailyUI.nextButton('study'):end.action}
+          ${isDailyDone?AiUI.rescue():''}
           ${more?`<button type="button" id="btn-empty-more" class="ac-btn">+ 加学 ${more} 词</button>`:''}
         </div>
         ${previousRatingBar()}
@@ -5735,14 +5663,10 @@ function renderFlashcard() {
             </button>
             <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
               ${AiUI.wordLink(w.id,chapter)}
-              ${w.hanja ? `<button type="button" id="btn-hint-1" class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]">提示汉字</button>` : ''}
-              ${w.ja && w.ja !== '—' ? `<button type="button" id="btn-hint-2"  class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]">提示日语联想</button>`:''}
-              ${conjQuick ? `<button type="button" id="btn-hint-3" class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]">偷看 아/어요</button>` : ''}
+              ${w.hanja || (w.ja && w.ja !== '—') || conjQuick ? `<button type="button" id="btn-hint-1" class="ac-link" aria-expanded="${!!cardHintLevel}">提示</button>` : ''}
             </div>
             <div id="card-hint-box" class="text-xs text-[var(--muted-foreground)] min-h-[1.25rem]">
-              ${cardHintLevel === 1 && w.hanja ? `对应汉字：<strong class="text-[var(--foreground)] text-sm">${esc(w.hanja)}</strong>` : ''}
-              ${cardHintLevel === 2 ? `日本語联想：<strong class="text-[var(--foreground)] text-sm">${esc(w.ja)}</strong>` : ''}
-              ${cardHintLevel === 3 && conjQuick ? `敬语现在式：<strong class="text-[var(--foreground)] text-sm">${esc(conjQuick.present)}</strong>` : ''}
+              ${cardHintLevel ? [w.hanja && ['汉字',w.hanja],w.ja && w.ja !== '—' && ['日语',w.ja],conjQuick && ['아/어요',conjQuick.present]].filter(Boolean).map(([t,x]) => `<span>${t} <b>${esc(x)}</b></span>`).join('') : ''}
             </div>
 
           </div>
@@ -5805,9 +5729,7 @@ function renderFlashcard() {
   document.getElementById('btn-card-speak')?.addEventListener('click', () => speakKorean(Curriculum.audio(w), true));
   document.getElementById('btn-card-star')?.addEventListener('click', () => { studySessionTouched = true; toggleStar(w.id); renderFlashcard(); });
   document.getElementById('btn-reveal-card')?.addEventListener('click', () => { studySessionTouched = true; cardRevealed = true; renderFlashcard(); });
-  document.getElementById('btn-hint-1')?.addEventListener('click', () => { studySessionTouched = true; cardHintLevel = 1; renderFlashcard(); });
-  document.getElementById('btn-hint-2')?.addEventListener('click', () => { studySessionTouched = true; cardHintLevel = 2; renderFlashcard(); });
-  document.getElementById('btn-hint-3')?.addEventListener('click', () => { studySessionTouched = true; cardHintLevel = 3; renderFlashcard(); });
+  document.getElementById('btn-hint-1')?.addEventListener('click', () => { studySessionTouched = true; cardHintLevel = cardHintLevel ? 0 : 1; renderFlashcard(); });
   document.getElementById('btn-toggle-all-conj')?.addEventListener('click', () => { studySessionTouched = true; cardConjExpanded = !cardConjExpanded; renderFlashcard(); });
   document.getElementById('btn-prev-card')?.addEventListener('click', () => moveCard(-1));
   document.getElementById('btn-next-card')?.addEventListener('click', () => moveCard(1));
@@ -5908,7 +5830,6 @@ function renderGrammarList() {
   }
 
   document.getElementById('grammar-result-count').textContent = `共 ${list.length} 条语法`;
-  document.getElementById('tab-grammar-count').textContent = `(${GRAMMAR_BANK.length})`;
 
   const container = document.getElementById('grammar-list-container');
   if (!list.length) {
@@ -6172,8 +6093,6 @@ function renderReadingTab() {
   const totalCorrect = READING_LIBRARY.filter(r => doneMap[r.id]?.correct).length;
   const progEl = document.getElementById('reading-progress-text');
   if (progEl) progEl.textContent = `已攻克 ${totalCorrect}/${READING_LIBRARY.length} 篇 · 筛选 ${list.length} 篇`;
-  const tabCnt = document.getElementById('tab-reading-count');
-  if (tabCnt) tabCnt.textContent = `(${READING_LIBRARY.length})`;
 
   const chip = document.getElementById('btn-reading-mistake-chip');
   if (chip) {
@@ -6456,7 +6375,6 @@ function renderVocabList(resetPage = false) {
   const pageItems = list.slice((vocabPage - 1) * VOCAB_PAGE_SIZE, vocabPage * VOCAB_PAGE_SIZE);
 
   document.getElementById('vocab-result-count').textContent = `匹配 ${list.length} 词`;
-  document.getElementById('tab-vocab-count').textContent = `(${allWords().length})`;
 
   const view = state.settings.vocabView || 'table';
   document.getElementById('view-table-btn').className = `px-2.5 py-1 rounded-md transition-colors ${view === 'table' ? 'bg-[var(--secondary)] font-medium text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}`;
@@ -7244,7 +7162,7 @@ function renderDrill() {
             ${isReading ? `<span class="text-xs text-[var(--muted-foreground)]">${esc(item.title)}</span>` : ''}
             ${mInfo ? `<span class="px-2 py-0.5 rounded-md text-xs font-medium badge-trap">⚠️ 错题本 · 错 ${mInfo.count} 次</span>` : ''}
           </div>
-          <span class="text-xs text-[var(--muted-foreground)]">快捷键 <span class="kbd">1</span>-<span class="kbd">4</span> 作答 · <span class="kbd">Enter</span> 下一题</span>
+          <span class="kbd-hint text-xs text-[var(--muted-foreground)]">快捷键 <span class="kbd">1</span>-<span class="kbd">4</span> 作答 · <span class="kbd">Enter</span> 下一题</span>
         </div>
 
         <!-- Official Korean Rubric -->
@@ -7580,31 +7498,16 @@ function updateHeaderStats() {
   document.getElementById('stat-known').textContent = known;
   document.getElementById('stat-total').textContent = words.length;
   document.getElementById('stat-streak').textContent = state.stats.streak || 1;
-  document.getElementById('tab-vocab-count').textContent = `(${words.length})`;
-  document.getElementById('tab-grammar-count').textContent = `(${GRAMMAR_BANK.length})`;
-  const readCnt = document.getElementById('tab-reading-count');
-  if (readCnt) readCnt.textContent = `(${READING_LIBRARY.length})`;
   updateGrammarMistakeBadges();
   updateReadingMistakeBadges();
   DailyUI.header();
   if (activeTab === 'home') Academy.home();
+  if (activeTab === 'practice') Nav.practice();
   if (activeTab==='grammar'||activeTab==='reading')DailyUI.refresh();
 }
 
 function applyAudioUI() {
-  const on = !!state.settings.audioEnabled;
-  document.getElementById('audio-icon').innerHTML = on
-    ? `<svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`
-    : `<svg class="w-3.5 h-3.5 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
-  document.getElementById('audio-label').textContent = on ? '自动朗读' : '手动朗读';
-}
-
-function applyDeskModeUI() {
-  const desk = !!state.settings.deskMode;
-  document.body.classList.toggle('desk-mode', desk);
-  document.getElementById('app-title').textContent = desk ? 'Notes · Multilingual Reference' : '한틈 韩语';
-  document.getElementById('brand-mark').textContent = desk ? 'N' : '한';
-  document.getElementById('desk-label').textContent = desk ? '还原' : '极简';
+  document.getElementById('setting-audio').checked = !!state.settings.audioEnabled;
 }
 
 let activeTab = '';
@@ -7623,20 +7526,17 @@ function switchTab(tab, target) {
   KoreanAudio.stop();
   if (activeTab !== tab) window.scrollTo(0,0);
   if (tab !== 'drill') stopDrillTimer();
+  const came = activeTab;
   activeTab = tab;
-  document.querySelectorAll('.nav-tab').forEach(btn => {
-    const on = btn.dataset.tab === tab;
-    btn.setAttribute('aria-current', on ? 'page' : 'false');
-    if (on && btn.parentElement.scrollWidth > btn.parentElement.clientWidth)
-      btn.parentElement.scrollLeft = btn.offsetLeft - (btn.parentElement.clientWidth - btn.offsetWidth) / 2;
-    btn.className = `nav-tab whitespace-nowrap px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors ${on ? 'border-[var(--primary)] text-[var(--foreground)]' : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
-  });
+  Nav.enter(tab, came);
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
   document.getElementById(`panel-${tab}`).classList.remove('hidden');
 
   if(tab==='study')PlanUI.enter();
   DailyUI.header();
   if (tab === 'home') Academy.home();
+  if (tab === 'practice') Nav.practice();
+  if (tab === 'library') Nav.library();
   if (tab === 'books') BookUI.open(target);
   if (tab === 'ai') AiUI.open(target);
   if (tab === 'course') CourseUI.open(target);
@@ -7654,24 +7554,14 @@ function switchTab(tab, target) {
 }
 
 function initEvents() {
-  document.querySelectorAll('.nav-tab').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
   // After a mouse click the space bar belongs to the card again, not to the clicked button.
   document.addEventListener('click', e => {
     if (activeTab === 'study' && e.detail) e.target.closest('.nav-tab, #plan-modes button, .pl-tools button')?.blur();
   });
-  const nav = document.querySelector('header nav');
-  nav.addEventListener('wheel', e => {
-    if (nav.scrollWidth <= nav.clientWidth || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-    e.preventDefault(); nav.scrollLeft += e.deltaY;
-  }, { passive: false });
-
-  document.getElementById('btn-audio-toggle').addEventListener('click', () => {
-    state.settings.audioEnabled = !state.settings.audioEnabled; if (!state.settings.audioEnabled) KoreanAudio.stop();
+  document.getElementById('setting-audio').addEventListener('change', e => {
+    state.settings.audioEnabled = e.target.checked; if (!state.settings.audioEnabled) KoreanAudio.stop();
     saveState(); applyAudioUI();
-    showTinyNotice(state.settings.audioEnabled ? '已开启耳机朗读（翻卡时自动读词）' : '已关闭自动朗读，仍可手动播放');
-  });
-  document.getElementById('btn-desk-toggle').addEventListener('click', () => {
-    state.settings.deskMode = !state.settings.deskMode; saveState(); applyDeskModeUI();
+    showTinyNotice(state.settings.audioEnabled ? '翻到新词时会自动读出来' : '已关闭自动朗读，仍可手动播放');
   });
 
   // Study controls
@@ -7923,15 +7813,9 @@ function initEvents() {
   };
   const closeSet = () => { setModal.classList.add('hidden'); setModal.classList.remove('flex'); syncWindows(); CourseUI.refresh(); };
   document.getElementById('btn-settings').addEventListener('click', openSet);
-  document.getElementById('btn-goal-chip').addEventListener('click', openSet);
   document.getElementById('btn-close-settings').addEventListener('click', closeSet);
   setModal.addEventListener('click', e => { if (onBackdrop(e, setModal)) closeSet(); });
 
-  document.getElementById('btn-quick-sync')?.addEventListener('click', () => {
-    const cfg = loadCloudCfg();
-    if (isCloudConfigured(cfg)) syncWithCloud({ silent: false });
-    else openSet();
-  });
 
   document.getElementById('cloud-provider')?.addEventListener('change', () => {
     syncCloudFieldsVisibility();
@@ -8047,7 +7931,7 @@ function initEvents() {
       saveState();
       updateHeaderStats();
       applyAudioUI();
-      applyDeskModeUI();
+      
       buildStudyQueue(false);
       renderVocabList(true);
       if (activeTab === 'grammar') renderGrammarList();
@@ -8111,7 +7995,7 @@ function initEvents() {
           }, { restore: true });
           savedSettings = null;
           saveState();
-          updateHeaderStats(); applyAudioUI(); applyDeskModeUI(); buildStudyQueue(false); renderVocabList(true);
+          updateHeaderStats(); applyAudioUI();  buildStudyQueue(false); renderVocabList(true);
           if (activeTab === 'grammar') renderGrammarList();
           if (activeTab === 'reading') renderReadingTab();
           if (activeTab === 'books') BookUI.refresh();
@@ -8195,7 +8079,6 @@ function initEvents() {
     if (e.key === 'Escape' && !e.isComposing && anyModalOpen) { closeWordDetail(); closeAdd(); closeBatch(); closeSet(); return; }
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     if (anyModalOpen || document.querySelector('dialog[open]')) return;
-    if (e.key.toLowerCase() === 'd') { state.settings.deskMode = !state.settings.deskMode; saveState(); applyDeskModeUI(); return; }
     if (e.key.toLowerCase() === 'm') { state.settings.audioEnabled = !state.settings.audioEnabled; if (!state.settings.audioEnabled) KoreanAudio.stop(); saveState(); applyAudioUI(); return; }
 
     if (activeTab === 'study') {
@@ -8223,10 +8106,11 @@ function initEvents() {
  * 14. BOOTSTRAP
  * ============================================================================ */
 applyAudioUI();
-applyDeskModeUI();
+
 updateHeaderStats();
 renderIrregularGuides();
 initEvents();
+Nav.init();
 Academy.init();
 DailyUI.init();
 CourseUI.init();

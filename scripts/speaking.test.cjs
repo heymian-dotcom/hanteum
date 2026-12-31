@@ -94,7 +94,7 @@ test('focus practice, local upload, WAV export, denial recovery, contrast and li
   await p.selectOption('#sp-scene','7');
   assert.equal(await p.locator('.sp-contrast button').count(),2);
   for(const tab of ['study','grammar','listening','exam']){
-    await p.click('[data-tab='+tab+']');
+    await p.evaluate(n=>switchTab(n),tab);
     assert.equal(new URL(p.url()).hash,'');
     if(tab==='listening'){
       await p.click('[data-ex="choose:1:0"]');
@@ -144,7 +144,7 @@ test('offline microphone A/B, opt-in transcript difference, clearing tracks and 
   await p.waitForSelector('#sp-meter');
   await p.click('[data-tab=home]');
   assert.deepEqual(await p.evaluate(()=>mics.map(t=>t.readyState)),['ended','ended','ended']);
-  await p.click('[data-tab=speaking]');
+  await p.evaluate(()=>switchTab('speaking'));
   assert.equal(await p.locator('.sp-result').count(),0);
   assert.equal(await p.isChecked('#sp-asr'),false);
 });
@@ -190,7 +190,7 @@ test('classroom voice can compare two unscripted takes offline, uses no recogniz
   await p.click('[data-tab=home]');
   assert.deepEqual(await p.evaluate(()=>mics.map(t=>t.readyState)),['ended','ended','ended','ended']);
   assert.deepEqual(await p.evaluate(()=>starts),[]);
-  await p.click('[data-tab=books]');
+  await p.evaluate(()=>switchTab('books'));
   await p.evaluate(()=>navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('denied','NotAllowedError')));
   await act('start');
   await p.waitForFunction(()=>document.querySelector('.bkv-note')?.textContent.includes('权限未开启'));

@@ -10,14 +10,9 @@ window.DailyUI=(()=>{
   const view={grammar:{},reading:{}};
   let calendar,alarm;
   function header(){
-    const day=Daily.today(), progress=Daily.progress(day), words=activeTab==='study';
-    const done=words?progress.study:progress.complete, goal=words?day.goal:3;
-    const label=words?'今日刷词':'今日计划';
-    const chip=$('btn-goal-chip');
-    chip.title=label+' · 点按调整每日份量';
-    chip.setAttribute('aria-label',label+' '+done+'/'+goal+'，调整每日份量');
-    $('header-today-count').textContent=goal?done+'/'+goal:'完成';
-    $('header-progress-fill').style.width=(goal?Math.min(100,Math.round(done/goal*100)):100)+'%';
+    const done=Daily.progress(Daily.today()).complete,count=$('header-today-count');
+    count.textContent=done+'/3';count.dataset.done=done===3;
+    count.setAttribute('aria-label','今日计划 '+done+'/3');
   }
   const resume=rows=>rows.find(t=>!t.graded&&Daily.started(t))||rows.find(t=>!t.graded);
   function title(r,show=false){

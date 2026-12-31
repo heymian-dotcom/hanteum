@@ -64,7 +64,7 @@
  .pl-caption{margin-top:6px}
  .pl-modes>*{font-size:13px}
  .pl-cross>div{width:100%;justify-content:space-between}
- .pl-schedule{order:-2}
+ .pl-schedule{order:-3}
 }
 @media(max-width:370px){
  .pl-heading{gap:8px}

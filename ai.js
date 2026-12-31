@@ -31,7 +31,7 @@ google_popup:'登录窗口被浏览器拦住了。请再按一次，或在浏览
     openai_model:'这个 OpenAI 账户或项目还不能使用选定的文字或语音模型。请到 OpenAI 的 Limits 查看。',openai_denied:'密钥的权限不够。请在 OpenAI 检查所选模型及功能的权限。',openai_verify:'OpenAI 要求先验证账户身份，请到 OpenAI 网站的 Settings → General 查看。',openai_busy:'OpenAI 太忙，稍等一会再试。',openai_down:'连不上 OpenAI，稍后再试。',
     openai_hidden:'OpenAI 拒绝了这次请求，但浏览器看不到原因。最常见是余额用完、到了你设的上限，或密钥没有这个模型的权限。请到 OpenAI 网站查看。',openai_gone:'这个回答已经过期，请再问一次。',
     openai_refused:'模型没有回答这个要求，请换个说法。',openai_cut:'回答没有写完，请再试一次。',openai_too_long:'内容太长，请缩短再试。',
-    no_questions:'这次写的题都没有通过复核，请再试一次。',audio_type:'这个录音格式不支持。',unheard:'没有听清这一句。请靠近麦克风，在安静的地方照着原句再读一次。',no_text:'没有找到韩文。请贴上韩文原文，或换一张清楚的照片。',image_type:'只支持照片或截图。',not_found:'找不到这个记录。',
+    no_questions:'这次写的题都没有通过复核，请再试一次。',no_story:'这次写的没有通过复核，请再试一次。',audio_type:'这个录音格式不支持。',unheard:'没有听清这一句。请靠近麦克风，在安静的地方照着原句再读一次。',no_text:'没有找到韩文。请贴上韩文原文，或换一张清楚的照片。',image_type:'只支持照片或截图。',not_found:'找不到这个记录。',
     vault_full:'记录已满，请删除一些旧记录。',voice_long:'对话已满 30 分钟，自动结束。',voice_idle:'一段时间没有声音，已自动结束。',
     offline:'网络断了。请检查网络。',mic_denied:'请在浏览器设置里允许使用麦克风。',mic_none:'找不到可用的麦克风。',stopped:'已停止。',server:'出了点问题，请再试一次。',
   };
@@ -217,11 +217,11 @@ google_popup:'登录窗口被浏览器拦住了。请再按一次，或在浏览
   const choose=x=>{write(CHOICE,{...choice(),...x});emit();};
   function main(kind){
     const pick=choice().main;
-    const t=pick==='auto'?(['read','coach','debrief','why','essay','contrast'].includes(kind)?'claude':'gpt'):pick;
+    const t=pick==='auto'?(['read','coach','debrief','why','essay','contrast','story'].includes(kind)?'claude':'gpt'):pick;
     return has(t)?t:other(t);
   }
   // Writing, solving without the key, and checking the explanations are separate.
-  const seat=o=>!pair()?main():o.kind==='quiz_why'||o.kind==='quiz_check'&&o.turn===2?other(main()):main(o.kind);
+  const seat=o=>!pair()?main():o.kind==='story_check'?other(main('story')):o.kind==='quiz_why'||o.kind==='quiz_check'&&o.turn===2?other(main()):main(o.kind);
   /** One request to one teacher, and to the other one when the first cannot answer.
    *  The owner wants Claude at full strength always, so a quick answer is a matter of GPT. */
   async function ask(o,{ai,claude,teacher,only=false,on=()=>{}}={}){
@@ -249,7 +249,7 @@ google_popup:'登录窗口被浏览器拦住了。请再按一次，或在浏览
   }
 
   // ---------- Records ----------
-  const TYPES=['chat','sentence','essay','read','quiz','oral','coach','profile'];
+  const TYPES=['chat','sentence','essay','read','quiz','story','oral','coach','profile'];
   async function keep(id,type,title,data){
     if(!TYPES.includes(type)||(id==='profile')!==(type==='profile'))throw fault('server');
     if(!(await vault.get(id))&&(await vault.keys()).length>=900)throw fault('vault_full');
@@ -298,11 +298,11 @@ google_popup:'登录窗口被浏览器拦住了。请再按一次，或在浏览
         const {text,model,links}=await tool.respond({kind:b.kind,resume:!!b.resume,input:T.talk(b),effort:b.quick?'low':undefined,search:b.search?T.SOURCES:undefined,onText:text=>on({type:'text',text})});
         r={text,by:model,links,teacher:[...seats][0]};
       }else{
-        const out=b.kind==='quiz'?await T.quiz(tool,b,signal,step=>on({type:'step',step})):await T.job(tool,b,signal);
+        const out=b.kind==='quiz'||b.kind==='story'?await T[b.kind](tool,b,signal,step=>on({type:'step',step})):await T.job(tool,b,signal);
         if(who!==G.id())throw fault('signin');
         out.teachers=[...seats];
         // What was read aloud is not kept, and a photo only becomes text.
-        if(!['speech','scan'].includes(b.kind)&&!b.quiet)await keep(id,b.kind,b.title,b.kind==='quiz'?{...out,answers:[]}:{...(b.note&&typeof b.note==='object'?b.note:{}),result:out}).catch(()=>{});
+        if(!['speech','scan'].includes(b.kind)&&!b.quiet)await keep(id,b.kind,b.title,b.kind==='quiz'||b.kind==='story'?{...out,answers:[]}:{...(b.note&&typeof b.note==='object'?b.note:{}),result:out}).catch(()=>{});
         r={data:out};
       }
       if(who!==G.id())throw fault('signin');

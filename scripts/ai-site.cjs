@@ -14,6 +14,9 @@ const answers={
   quiz:b=>({questions:inside(b).targets.slice(0,3).map((t,i)=>fresh(i+1,t.id))}),
   quiz_check:b=>({answers:inside(b).map(q=>({n:q.n,choice:q.options.indexOf('니까'),rival:-1,faulty:false}))}),
   quiz_why:b=>({checks:inside(b).map(q=>({n:q.n,wrong:[],meaning:true}))}),
+  story:b=>{const w=inside(b).words;return {title:'우산 이야기',lines:[{who:'f',ko:'지금 밖에 비가 와요?',meaning:'出面落緊雨？'},{who:'m',ko:'네, 많이 와요. 우산 있어요?',meaning:'係，好大雨。有冇遮？'},{who:'f',ko:'없어요. 같이 '+w[0].word.slice(0,-1)+'요.',meaning:'冇，一齊啦。'},{who:'m',ko:'좋아요. 역까지 같이 가요.',meaning:'好，一齊行去車站。'}],
+    words:w.slice(0,2).map((x,i)=>({id:x.id,form:i?'冇呢個':w[0].word.slice(0,-1)})),questions:[{stem:'여자는 무엇이 없습니까?',meaning:'女人冇咩？',options:['우산','가방','시계','모자'],key:0,why:['佢話冇遮。','冇提。','冇提。','冇提。']},{stem:'두 사람은 어디로 갑니까?',meaning:'去邊？',options:['역','집','학교','회사'],key:0,why:['去車站。','冇提。','冇提。','冇提。']}]};},
+  story_check:b=>({answers:inside(b).questions.map(q=>({n:q.n,choice:Math.max(q.options.indexOf('우산'),q.options.indexOf('역')),rival:-1,faulty:false})),repairs:[]}),
   oral:()=>({good:['講得清楚'],fixes:[{said:'우산이 없어요',better:'우산을 안 가져왔어요',why:'更自然'}],level:'用 -요 啱。',phrases:[{ko:'포장해 주세요.',meaning:'外賣唔該。'}],next:'練理由。'}),
   coach:b=>({verdict:'助詞穩，連接詞尾常錯。',causes:[{title:'理由嘅詞尾',evidence:'錯 1 次',fix:'每日造一句',ids:[inside(b).grammar_wrong[0].id,'zz9']}],week:[{day:1,tasks:[{type:'words',id:'',why:'到期'},{type:'sentence',id:inside(b).grammar_wrong[0].id,why:'鞏固'},{type:'rest',id:'',why:''}]}],caution:'題數少。'}),
   essay:b=>({criteria:inside(b).rubric.map(r=>({score:r.maximum-1,reason:'理由'})),task:[{point:'㉠',done:true,note:'有'}],good:['好'],fixes:[{said:'못 갑니다',better:'참석하기 어렵습니다',kind:'word',why:'較正式'}],upgrade:[],revised:'㉠ 참석하기 어렵습니다\n㉡ 변경해 주실 수 있을까요',next:'練請求句'}),
@@ -51,7 +54,16 @@ async function site(t,claude=null){
   }
   return {s,g,claude:c2,device,origin};
 }
-const press=(p,text)=>p.locator('#panel-ai button',{hasText:text}).first().click(),login=p=>p.locator('.ai-login .solid').first().click();
+/** Presses a button of the AI teacher. Its tools stand on the front page, one step back. */
+async function press(p,text){
+  const on=()=>p.locator('#panel-ai button:visible',{hasText:text}).first();
+  if(text==='提问')return p.evaluate(()=>AiUI.open('ask'));
+  if(!await on().count())await p.evaluate(()=>AiUI.open('ask'));
+  await on().click();
+}
+const login=p=>p.locator('.ai-login .solid').first().click();
+/** An answer written for a request to OpenAI, given to one for Claude. */
+const asClaude=f=>b=>f({input:b.messages});
 /** Logs in with Google and, the first time, gives the account its OpenAI key. */
 async function signIn(p){await p.evaluate(()=>AiUI.open('ask'));await p.locator('.ai-google:enabled').click();}
 async function register(p){
@@ -59,4 +71,4 @@ async function register(p){
   await p.waitForSelector('#ai-key');await p.fill('#ai-key',KEY);await login(p);await p.waitForSelector('#ai-about');
 }
 
-module.exports={base,shots,PASS,KEY,CLAUDE,answers,words,inside,site,press,login,signIn,register};
+module.exports={asClaude,base,shots,PASS,KEY,CLAUDE,answers,words,inside,site,press,login,signIn,register};

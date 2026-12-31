@@ -46,3 +46,17 @@ test('questions, sentences, close reading, fresh questions, talk and diagnosis',
   for(const kind of ['造句','精读','新题','会话','诊断']){await press(p,'记录');await p.locator('.ai-list li',{hasText:kind}).first().locator('button').click();await p.waitForSelector('#ai-one >*');}
 
 });
+
+test('forgotten words come back in a new dialogue: heard first, then answered, then read',{timeout:60000},async t=>{
+  const {s,device}=await site(t),{p,shot}=await device();await register(p);
+  await p.evaluate(()=>AiUI.open('story'));await p.waitForSelector('text=先背几个单词');
+  const ids=await p.evaluate(()=>{const w=allWords().filter(x=>x.pos==='verb').slice(0,10);w.forEach((x,i)=>recordRating(x.id,i<4?1:3));AiUI.open('story');return w.map(x=>x.id);});
+  // The words that slipped away stand first.
+  const sent=await p.evaluate(()=>AiContext.storyWords(8));assert.deepEqual([...sent.slice(0,4)].sort(),ids.slice(0,4).sort());assert.equal(await p.locator('.ai-chips span').count(),8);
+  await p.click('#st-write');await p.waitForSelector('[data-play]');await shot('story');
+  assert.equal(await p.locator('.st-lines').count(),0,'the text stays hidden until the questions are answered');assert.equal(await p.locator('.st-q').count(),2);
+  await p.evaluate(()=>{window.said=[];KoreanAudio.play=async l=>{said.push(l);return true;};});await p.click('[data-play]');assert.deepEqual(await p.evaluate(()=>said[0].map(l=>l[0])),['f','m','f','m'],'two voices');
+  const right=await p.evaluate(()=>[...document.querySelectorAll('[data-q="0"]')].findIndex(b=>b.innerText.includes('우산')));await p.click(`[data-q="0"][data-pick="${right}"]`);assert.equal(await p.locator('.st-lines').count(),0);
+  const wrong=await p.evaluate(()=>[...document.querySelectorAll('[data-q="1"]')].findIndex(b=>!b.innerText.includes('역')));await p.click(`[data-q="1"][data-pick="${wrong}"]`);await p.waitForSelector('.st-lines');assert.match(await p.innerText('.ai-body'),/答对 1 \/ 2/);assert.equal(await p.locator('.st-lines mark').count(),1);assert.equal(await p.locator('.ai-words li').count(),1,'a word that is not in the text is not claimed');await shot('story-read');
+  const n=s.asked();await p.evaluate(()=>AiUI.open('history'));await p.locator('.ai-list button',{hasText:'우산 이야기'}).click();await p.waitForSelector('#ai-one .st-lines');assert.equal(s.asked(),n,'reading it again costs nothing');
+});

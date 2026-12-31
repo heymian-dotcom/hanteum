@@ -4,7 +4,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {setup,chromium,webkit}=require('./study-context.cjs');
 const touch=(p,sel)=>p.locator(sel).first().tap();
-const tab=(p,id)=>touch(p,'[data-tab="'+id+'"]');
+const tab=(p,id)=>p.evaluate(n=>switchTab(n),id);
 const cr=(p,sel)=>touch(p,'#panel-course '+sel);
 
 test('graded reference totals, independent homonyms, links, coverage and audio',async t=>{

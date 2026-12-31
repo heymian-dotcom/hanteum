@@ -24,7 +24,7 @@ const th=(...cells)=>cells.map(x=>`<span class="th">${x}</span>`);
 const idx=x=>`<b class="idx">${x}</b>`;
 function page(tag,head,sub,body){
  const n=pages.length+1;
- pages.push(`<section id="page${n}"><header><div class="logo"><em lang="ko">한</em><b>한틈</b>　韓語　/　v17</div><span>${tag}</span></header>
+ pages.push(`<section id="page${n}"><header><div class="logo"><em lang="ko">한</em><b>한틈</b>　韓語　/　v27</div><span>${tag}</span></header>
   <main><h1>${head}</h1><p>${sub}</p>${body}</main>
   <footer>${n===1?link(base+'hanteum-books.xlsx','下載練習表 ↗'):link('#page1','回索引')}${go('','開啟教材書架 ↗')}<span>${String(n).padStart(2,'0')}　/　11</span></footer></section>`);
 }
@@ -163,7 +163,7 @@ async function walkthrough(browser){
   const image=await p.locator(selector).screenshot({animations:'disabled',timeout:9500});
   return `<img class="shot" alt="${alt}" src="data:image/png;base64,${image.toString('base64')}">`;
  };
- const tab=name=>p.tap('[data-tab='+name+']');
+ const tab=name=>p.evaluate(n=>switchTab(n),name);
  await tab('study');
  const before=await shot('#plan-source','單詞頁頂部嘅選教材掣');
  await p.tap('#plan-source [data-pl-pick]');
@@ -203,14 +203,13 @@ async function walkthrough(browser){
   card('點解聽日仲係同一課？','預設要評過本課每張詞卡，再交齊語法同閱讀主練習，下一個學習日先進一課。漏咗幾日都唔會自動跳過幾課。')+
   '<p class="fine">示範進度　·　換書會保留當日已答嘅題同未交嘅閱讀。</p>');
  await tab('study');
- assert.equal(await p.innerText('#header-today-count'),'24/40');
- const header=await shot('header>div:first-child','單詞頁嘅進度同設定');
+ const header=await shot('.nv-bar','單詞頁頂部，右邊係設定');
  const source=await shot('#plan-source','已選世宗 4B，第九課有十三個詞');
  const modes=await shot('#plan-modes','今日二十九張、本課十三張、到期複習十六張');
  const flash=await shot('#flashcard-stage .wd-card>div:nth-child(2)','直接撳記得或唔記得，毋須先揭答案');
  page('跟書學　/　3 • 3','點睇今日要背幾多？','呢個例子有 16 張到期複習，加 13 個本課新詞，合共 29 張。「本课」會打開全課詞卡，連學過嘅都可以溫。' ,
   `<div class="demo">${header}${source}${modes}${flash}</div>`+
-  card('識就直接撳「记得」','唔使揭答案。右上角嘅 24/40 代表今日刷咗 24 次，目標係 40 次。加學唔會提高今日嘅達標門檻。'));
+  card('識就直接撳「记得」','唔使揭答案。底部「今日」嘅角標係今日完成咗幾多項，三項齊就會消失。加學唔會提高今日嘅達標門檻。'));
  assert.deepEqual(errors,[]);
  await p.close();
 }

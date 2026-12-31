@@ -25,7 +25,9 @@ window.Academy = (() => {
     clock:'M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
     flag:'M5 22V3c4-3 10 3 15 0v10c-5 3-11-3-15 0',
     goal:'M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5m0 5 9-9m-1 1h-4l-1 5 5-1z',
-    check:'M4 12l5 5L20 6'
+    check:'M4 12l5 5L20 6',
+    spark:'M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9zM19 16v5m-2.5-2.5h5',
+    camera:'M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0'
   };
   function icon(name) {
     return '<svg aria-hidden="true" class="ac-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+strokes[name]+'"/></svg>';
@@ -53,7 +55,6 @@ window.Academy = (() => {
     $('panel-home').addEventListener('click', click);
     document.addEventListener('hanteum:settings', voices);
     window.speechSynthesis?.addEventListener?.('voiceschanged', voices);
-    document.querySelector('header').addEventListener('click',e=>{if(e.target.closest('#app-title,#brand-mark')) switchTab('home')});
   }
   function voices(){
     const voices=KoreanAudio.voices();
@@ -144,16 +145,10 @@ window.Academy = (() => {
     const topicName=topic?.study[plan.bookStep][0];
     const start={study:'daily',grammar:'grammar',reading:'read',home:'history'}[Daily.next()];
     const action=progress.complete===3?'查看学习记录':progress.active?'继续学习':'开始学习';
-    const tasks=[
-      ['ear','listen','听力精练',listening.type,`第 ${lo}–${hi} 题`],
-      ['mic','speaking','发音纠正',Speaking.summary().label,Speaking.summary().count],
-      ['pen','write','写作训练',tip,'第 '+writing+' 题'],
-      ...(AI.known()?[['message','ai','AI 老师','写作批改 · 造句 · 会话 · 精读',AI.on()?'':'已上锁']]:[])
-    ];
     const summary=Exam.summary(), ws=Writing.summary();
     const scores=[summary.listening,ws.latestScore,summary.reading];
     const total=scores.every(n=>Number.isFinite(n))?scores.reduce((a,b)=>a+b):null;
-    const mistakes=grammarMistakeCount()+readingMistakeCount()+Exam.misses();
+    const unfolded=$('hm-stages')?.open;
     $('panel-home').innerHTML=`
       ${Exam.active()||ws.activeExam?`<div class="ac-sheet ac-spread ex-box ac-resume"><b>限时模考 · ${Exam.active()||'写作'}</b><button class="ac-btn solid" data-act="${Exam.active()?'exam':'writing'}">返回试卷 ${icon('arrow')}</button></div>`:''}
       <article class="ac-hero">
@@ -166,28 +161,16 @@ window.Academy = (() => {
       <div class="ac-columns">
         <div>
           ${DailyUI.overview(plan)}
-          ${BookUI.home(plan)}
-          ${CourseUI.home(plan)}
-          <div class="ac-heading"><h2>自由练习</h2><button class="ac-link" data-act="mistakes">错题复习 · ${mistakes} ${icon('next')}</button></div>
-          <div class="ac-sheet ac-tasks ac-free">${tasks.map(([symbol,act,label,detail,tag])=>`
-            <button class="ac-task" data-act="${act}"><span class="ac-tile ${symbol}">${icon(symbol)}</span>
-              <span><b>${label}</b><small>${esc(detail)}</small></span><span class="ac-meta">${tag}</span>${icon('next')}</button>`).join('')}
-          </div>
+          <div id="ai-today"></div>
         </div>
         <div>
           ${DailyUI.week()}
-          <div class="ac-heading"><h2>六级目标</h2><button class="ac-link" data-act="papers">历届真题 ${icon('next')}</button></div>
-          <div class="ac-sheet ac-target">
-            <div class="ac-flex">${icon('goal')} TOPIK II · 纸笔试</div>
-            <div class="ac-score"><strong>${total??'—'}</strong> / 300 <span>六级 ≥ 230</span></div>
-            <div class="ac-meter"><div style="width:${(total||0)/3}%"></div><i></i></div>
-            <p class="ac-muted">${total==null?'完成三科模考及写作自评后显示合计。':`各科最近一次，含写作自评。${total>=230?'已达目标线。':'距目标还差 '+(230-total)+' 分。'}`}</p>
-            ${['听力','写作','阅读'].map((name,i)=>`<button class="ac-subject" data-act="${['listening','writing','reading'][i]}">${icon(['ear','pen','book'][i])}${name}<span>${[60,50,70][i]} 分钟</span><b>${scores[i]??'未测'}</b>${icon('next')}</button>`).join('')}
-            <button class="ac-btn" data-act="exam">进入模考中心 ${icon('arrow')}</button>
-          </div>
+          <button type="button" class="ac-sheet nv-row hm-goal" data-act="exam"><span class="ac-tile goal">${icon('goal')}</span>
+            <span><b>六级目标　${total??'—'} / 300</b><small>${total==null?'做完三科模考就有合计，六级要 230 分':total>=230?'各科最近一次合计，已达六级线':'各科最近一次合计，还差 '+(230-total)+' 分'}</small></span>${icon('next')}</button>
         </div>
       </div>
-      <div class="ac-heading"><h2>TOPIK 备考阶段</h2><div class="ac-flex">${BookUI.related(index)}<button class="ac-link" data-act="diagnose">10 题测起点 ${icon('next')}</button></div></div>
+      <details class="ac-sheet hm-stages" id="hm-stages" ${unfolded?'open':''}><summary>TOPIK 备考阶段<span>${pad(index+1)} · ${PlanUI.prepLabels[index]}</span></summary>
+      <div class="ac-flex">${BookUI.related(index)}<button class="ac-link" data-act="diagnose">10 题测起点 ${icon('next')}</button></div>
       <div class="ac-route" id="path-selector">${paths.map(([text,t,desc],i)=>{
         const deck=Curriculum.stageMap.get(STAGE_ORDER[i]);
         const count=deck.filter(w=>getProg(w.id).status==='known').length;
@@ -195,8 +178,9 @@ window.Academy = (() => {
          <small>${pad(i+1)}${index===i?' · 当前':''}</small><b>${PlanUI.prepLabels[i]}</b><span>${t}</span>
          <div class="ac-meter"><div style="width:${100*count/deck.length}%"></div></div><small>${count} / ${deck.length} 词</small></button>`;
       }).join('')}</div>
-      <p class="ac-muted ac-foot">${u?'选定阶段后，可切换至备考计划。教材进度会保留。':'可按阶段备考，或在页首选教材，按册次和课次学习。'}到期复习涵盖全部词卡。</p>
+      <p class="ac-muted ac-foot">${u?'选定阶段后，可切换至备考计划。教材进度会保留。':'可按阶段备考，或在页首选教材，按册次和课次学习。'}到期复习涵盖全部词卡。</p></details>
       <div id="ac-review" class="ac-sheet" hidden></div>`;
+    AiUI.today?.($('ai-today'));
   }
   function click(e){
     const b=e.target.closest('button');
@@ -210,7 +194,7 @@ window.Academy = (() => {
     switch(b.dataset.act){
       case 'diagnose': diagnose();break;
       case 'daily': $('study-deck-select').value='daily_srs';switchTab('study');buildStudyQueue();break;
-      case 'path': $('path-selector').scrollIntoView({block:'center'});$('path-selector').querySelector('[aria-pressed=true]').focus({preventScroll:true});break;
+      case 'path': $('hm-stages').open=true;$('path-selector').scrollIntoView({block:'center'});$('path-selector').querySelector('[aria-pressed=true]').focus({preventScroll:true});break;
       case 'grammar': switchTab('grammar');break;
       case 'read': switchTab('reading');break;
       case 'history': DailyUI.history(b.dataset.date);break;
@@ -222,12 +206,6 @@ window.Academy = (() => {
       case 'ai': AiUI.open('ask');break;
       case 'writing': switchTab('writing');break;
       case 'reading': case 'listening': case 'papers': switchTab('exam',b.dataset.act);break;
-      case 'mistakes': {
-        const rev=$('ac-review');
-        rev.hidden=false;
-        rev.innerHTML=`<h2>错题复习</h2><div class="ac-flex">${[['g','语法',grammarMistakeCount()],['r','阅读',readingMistakeCount()],['l','听力',Exam.misses()]].map(([a,t,n])=>`<button class="ac-btn" data-act="${a}" ${n?'':'disabled'}>${t} · ${n}</button>`).join('')}</div><p class="ac-muted">听力按题、阅读按篇、语法按考点收集。做题后在这里复习。</p>`;
-        rev.scrollIntoView({block:'center'});break;
-      }
       case 'g': case 'r': {
         const gram=b.dataset.act==='g';
         $(gram?'grammar-mastery':'reading-status').value='all';
@@ -238,5 +216,5 @@ window.Academy = (() => {
     }
   }
   const inStage=(s,gid)=>Curriculum.grammarById.has(gid)?Curriculum.grammarById.get(gid).stage===s:paths[STAGE_ORDER.indexOf(s)]?.[3].includes(Number(gid?.slice(1)));
-  return {init,home,icon,stage,inStage,readingsFor};
+  return {init,home,click,icon,stage,inStage,readingsFor};
 })();

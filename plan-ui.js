@@ -115,7 +115,7 @@ window.PlanUI=(()=>{
     }
     const stage=day.stage,st=C.stats(C.stageMap.get(stage)),i=STAGE_ORDER.indexOf(stage);
     return {kicker:'每日计划 · TOPIK 备考',heading:examTitle(i),
-      sub:B.active()?'本系列已学完，可换一本教材':'可跟随世宗、延世等 114 册教材',
+      sub:B.active()?'本系列已学完，可换一本教材':'',
       seen:st.known,total:st.total,progress:'阶段记得 '+st.known+' / '+st.total+' 词'};
   }
   function summary(info,plan){

@@ -12,7 +12,7 @@ const nextDay=async(p,day)=>{
 
 for(const engine of engines)test(engine.name()+' shelf, per-volume marks, SRS, speaking, written work and deep links',async t=>{
   const p=await setup(t,engine,360);
-  await p.tap('[data-tab=books]');
+  await p.evaluate(()=>switchTab('books'));
   assert.equal(await p.locator('.bk-series').count(),5);
   assert.equal(await p.locator('.bk-choose').count(),46);
   const query=p.locator('#bk-query');
@@ -79,12 +79,12 @@ for(const engine of engines)test(engine.name()+' one calendar plan, two entry po
   await tap(p,'[data-bk-answer="K4B-09g0"][data-pick="1"]');
   await tap(p,'[data-bk-goto]');
   await tap(p,'[data-bk-answer="K4B-09g1"][data-pick="0"]');
-  await p.tap('[data-tab=reading]');
+  await p.evaluate(()=>switchTab('reading'));
   assert.ok(await p.locator('#today-reading .bk-dy').isVisible());
   const a=await p.evaluate(()=>Books.reading.get('K4B-09r').questions[0].answer);
   await p.locator('#today-reading .ex-options button').nth(a).tap();
   await p.reload();
-  await p.tap('[data-tab=reading]');
+  await p.evaluate(()=>switchTab('reading'));
   await p.waitForSelector('#today-reading [data-submit]');
   await p.tap('#today-reading [data-submit]');
   assert.equal(await p.evaluate(()=>Books.answered('K4B-09r').pick),0);
@@ -241,7 +241,7 @@ for(const engine of engines)test(engine.name()+' publisher ISBN and topic search
   await p.fill('#bp-draft','연습 <끝>');
   await tap(p,'[data-bp-mark]');
   await tap(p,'[data-bp-today]');
-  assert.match(await p.innerText('.bk-home'),/遇到困难/);
+  await p.evaluate(()=>switchTab('library'));assert.match(await p.innerText('.bk-home'),/遇到困难/);
   await nextDay(p,'2026-12-24');
   const topic=await p.evaluate(()=>{
     const d=Daily.today(),b=Books.merge(decodeSyncCode(encodeSyncCode(state)).bookStudy);
@@ -249,7 +249,7 @@ for(const engine of engines)test(engine.name()+' publisher ISBN and topic search
     return [d.book,d.bookRef,d.bookStep,b.marks[key]>0,b.drafts[key].text];
   });
   assert.deepEqual(topic,['Y21-02','pub1366',1,true,'연습 <끝>']);
-  await p.tap('.bk-home');
+  await p.evaluate(()=>switchTab('library'));await p.tap('.bk-home');
   assert.match(p.url(),/#books\/pub1366\/2/);
   await tap(p,'.bp-match .solid');
   await tap(p,'.bp-back');
@@ -368,7 +368,7 @@ test('course-specific word meanings and paired examples are used for cards and c
 
 for(const engine of engines)test(engine.name()+' book search handles printed pages, numbered units, scripts and series names',async t=>{
   const p=await setup(t,engine,360);
-  await p.tap('[data-tab=books]');
+  await p.evaluate(()=>switchTab('books'));
   for(const [q,id,role,count] of [
     ['K C C 四級班','K4A','main',8],['世宗 4B','K4B','main',4],
     ['KCC ４Ｂ 第九課','K4B-09','main',1],['4B 9','K4B-09','main',1],
@@ -566,7 +566,7 @@ for(const engine of engines)test(engine.name()+' 309 Yonsei sentence drills, edi
 
 for(const engine of engines)test(engine.name()+' every course unit belongs to one of 52 cross-book topics with a skill drill and saved answer',async t=>{
   const p=await setup(t,engine,320);
-  await p.tap('[data-tab=books]');
+  await p.evaluate(()=>switchTab('books'));
   await tap(p,'.bp-links [data-bk-open=themes]');
   const indexed=await p.evaluate(()=>{
     const B=Books,pack=new Set(AudioPacks.files('situations'));

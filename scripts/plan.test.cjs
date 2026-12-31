@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {setup,chromium,webkit}=require('./study-context.cjs');
 const engines=[chromium,...process.env.HANTEUM_WEBKIT?[webkit]:[]];
 const tap=(p,selector)=>p.locator(selector).first().tap();
-const nav=(p,tab)=>tap(p,'[data-tab="'+tab+'"]');
+const nav=(p,tab)=>p.evaluate(n=>switchTab(n),tab);
 const today=p=>p.evaluate(()=>Daily.today());
 async function fit(p){
   const boxes=await p.evaluate(()=>['html','#plan-picker[open]','#pl-scroll','.pl-dialog-foot'].flatMap(s=>{

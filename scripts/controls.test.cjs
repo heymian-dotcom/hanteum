@@ -12,7 +12,7 @@ test('windows take the keyboard, close with Escape and leave the page where it w
   await p.selectOption('#setting-daily-new','20');
   await p.keyboard.press('Escape');
   assert.deepEqual(await look(),['','btn-settings',false]);
-  await p.click('.nav-tab[data-tab=vocab]');
+  await p.evaluate(()=>switchTab('vocab'));
   await p.click('#btn-open-batch');await p.keyboard.press('Escape');
   assert.equal((await look())[0],'','Escape works from the text box');
   await p.click('#btn-open-add-word');
@@ -62,7 +62,7 @@ test('a double tap on 下一题 does not answer, and a passage needs every quest
   await p.evaluate(()=>switchTab('drill'));
   for(let i=0;i<4;i++){
     await p.locator('.drill-opt-btn').nth(1).tap();
-    await p.locator('#btn-drill-next').scrollIntoViewIfNeeded();
+    await p.locator('#btn-drill-next').evaluate(b=>b.scrollIntoView({block:'center'}));
     const b=await p.locator('#btn-drill-next').boundingBox(),total=await p.evaluate(()=>drillTotal);
     await p.touchscreen.tap(b.x+20,b.y+10);await p.touchscreen.tap(b.x+22,b.y+11);
     assert.equal(await p.evaluate(()=>drillTotal),total);

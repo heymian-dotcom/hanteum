@@ -24,15 +24,17 @@ for(const engine of [chromium,...(process.env.HANTEUM_WEBKIT?[webkit]:[])]){
     const shot=async label=>{
       const layout=await p.evaluate(()=>{
         const root=document.querySelector('#modal-settings>div');
-        return {top:root.scrollTop,extraWidth:root.scrollWidth-root.clientWidth,
+        return {top:root.scrollTop-(window.wasAt??=root.scrollTop),extraWidth:root.scrollWidth-root.clientWidth,
           height:document.querySelector('.cr-install').offsetHeight};
       });
-      assert.equal(layout.top,0,label+' keeps the top of settings visible');
+      assert.equal(layout.top,0,label+' leaves the settings where they were');
       assert.ok(layout.extraWidth<=1,label+' overflow: '+layout.extraWidth+'px');
       if(process.env.HANTEUM_SCREEN_DIR)await p.screenshot({animations:'disabled',path:process.env.HANTEUM_SCREEN_DIR+'/restore-'+engine.name()+'-'+label+'.png'});
       return layout.height;
     };
     await waitText('缺少 1 个文件');
+    // The version stands at the end of the settings.
+    await p.locator('#check-updates').evaluate(b=>b.scrollIntoView({block:'center'}));
     const height=await shot('missing');
     // While the settings slide in, Playwright finds the button unstable and tries again from
     // other scroll positions. That would move the page, not the app.
@@ -57,7 +59,7 @@ for(const engine of [chromium,...(process.env.HANTEUM_WEBKIT?[webkit]:[])]){
     assert.equal(await p.evaluate(()=>Curriculum.cases.flat().length),1170);
     assert.deepEqual(await p.evaluate(()=>Daily.today().grammar[0]),initial.answer);
     await p.tap('#btn-close-settings');
-    await p.tap('[data-tab=grammar]');
+    await p.evaluate(()=>switchTab('grammar'));
     await p.tap('#today-grammar [data-lesson="0"]');
     assert.match(await p.innerText('#today-grammar'),/1 \/ 2/);
   });

@@ -5,7 +5,8 @@ const assert=require('node:assert/strict');
 const {setup,chromium,webkit}=require('./study-context.cjs');
 const stateOf=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('hanteum_kcc_yonsei_v2')));
 const planOf=p=>p.evaluate(()=>Daily.today());
-const tab=(p,name)=>p.locator('[data-tab="'+name+'"]').tap();
+const stage=async(p,n)=>{if(!await p.isVisible('#path-selector'))await p.tap('#hm-stages>summary');await p.tap('[data-step="'+n+'"]');};
+const tab=(p,name)=>p.evaluate(n=>switchTab(n),name);
 const rating=n=>'#flashcard-stage [data-rate="'+n+'"]';
 const at=async(p,date)=>{
   await p.clock.setFixedTime(new Date(date+'+08:00'));
@@ -65,8 +66,8 @@ for(const engine of all){
   test(engine.name()+' daily study has three subjects, grades once, saves drafts, resets at local midnight',async t=>{
     const p=await setup(t,engine);
     assert.deepEqual(await p.locator('.dy-tasks .ac-task').evaluateAll(els=>els.map(x=>x.dataset.act)),['daily','grammar','read']);
-    assert.ok(await p.isVisible('.ac-free [data-act="listen"]'));
-    await p.tap('[data-step="9"]');
+    assert.equal(await p.locator('.ac-free').count(),0,'practice has a place of its own');
+    await stage(p,9);
     await p.tap('[data-act="grammar"]');
     assert.equal(await p.locator('#today-grammar .dy-question').count(),1);
     assert.ok(!await p.isVisible('#grammar-list-container'));
@@ -137,7 +138,7 @@ test('daily quotas retain work, follow stage changes, preserve partial reading a
   await p.selectOption('#setting-daily-grammar','3');
   await p.selectOption('#setting-daily-reading','2');
   await p.tap('#btn-close-settings');
-  await p.tap('[data-step="9"]');
+  await stage(p,9);
   const first=await planOf(p);
   assert.equal(first.grammar.length,3);
   assert.equal(first.reading.length,2);
@@ -162,7 +163,7 @@ test('daily quotas retain work, follow stage changes, preserve partial reading a
   await p.selectOption('#setting-daily-grammar','1');
   await p.tap('#btn-close-settings');
   await tab(p,'home');
-  await p.tap('[data-step="0"]');
+  await stage(p,0);
   const replanned=await planOf(p);
   assert.equal(replanned.reading.length,1);
   assert.equal(replanned.grammar.length,1);
@@ -178,7 +179,7 @@ test('a day off preserves both reading drafts inside the quota without adding a 
   await p.tap('[data-act=settings]');
   await p.selectOption('#setting-daily-reading','2');
   await p.tap('#btn-close-settings');
-  await p.tap('[data-step="9"]');
+  await stage(p,9);
   await tab(p,'reading');
   await p.tap('#today-reading [data-question="0"][data-answer="0"]');
   await p.tap('#today-reading [data-lesson="1"]');
@@ -284,8 +285,8 @@ test('new content remains available through the library, mistake review, audio a
   await p.tap('[data-submit]');
   assert.equal((await stateOf(p)).readingMistakes.day0101.count,1);
   await tab(p,'home');
-  await p.tap('[data-act=mistakes]');
-  await p.tap('#ac-review [data-act=r]');
+  await p.tap('[data-tab=practice]');
+  await p.tap('#panel-practice [data-act=r]');
   assert.ok(await p.isVisible('#reading-active-stage'));
   assert.equal(await p.locator('#reading-status').inputValue(),'mistakes');
   assert.match(await p.innerText('#reading-index-strip'),/放学后的约定/);

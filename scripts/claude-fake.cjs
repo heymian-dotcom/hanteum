@@ -10,7 +10,7 @@ function certificate(){
 }
 /** Which of the app's forms a schema is, told by its fields. */
 const formOf=b=>{const p=b.output_config?.format?.schema?.properties;if(!p)return 'text';const k=Object.keys(p).join();
-  return p.criteria?'essay':p.parts?'scan':p.verdict&&p.corrected?'sentence':p.verdict?'coach':p.sentences?'read':p.answers?'quiz_check':p.checks?'quiz_why':p.questions?'quiz':p.phrases?'oral':p.word?'check':k;};
+  return p.lines?'story':p.repairs?'story_check':p.criteria?'essay':p.parts?'scan':p.verdict&&p.corrected?'sentence':p.verdict?'coach':p.sentences?'read':p.answers?'quiz_check':p.checks?'quiz_why':p.questions?'quiz':p.phrases?'oral':p.word?'check':k;};
 async function start(script={},{tls=false}={}){
   const seen=[],open={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST','access-control-expose-headers':'*'};
   const work=async(req,res)=>{

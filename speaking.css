@@ -27,7 +27,7 @@
 .sp-tip .ac-btn{font-size:13px;padding:4px 9px;min-height:32px}
 .sp-contrast{margin-top:10px}
 .sp-contrast .ac-btn{font-size:17px;min-width:72px;justify-content:center}
-#sp-feedback{scroll-margin-top:110px}
+#sp-feedback{scroll-margin-top:18px}
 #sp-controls{margin-top:19px}
 .sp-choice{text-align:center;margin-bottom:15px}
 .sp-choice label{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:600}
@@ -75,7 +75,7 @@
   .sp-layout{grid-template-columns:minmax(0,1fr);gap:12px}
   .sp-mobile-nav{display:flex;margin-top:12px}
   .sp-aside .sp-nav{display:none}
-  .sp-result{scroll-margin-top:125px}
+  .sp-result{scroll-margin-top:18px}
 }
 @media(max-width:640px){
   .ac-tasks{grid-template-rows:auto}

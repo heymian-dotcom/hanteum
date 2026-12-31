@@ -39,6 +39,16 @@ window.AiContext=(()=>{
   // Every failure lowers the ease of a card, every success raises it a little.
   const hard=p=>p.status!=='new'&&(p.ease||2.5)<=2.2;
   const hardWords=n=>Object.entries(state.progress).filter(([id,p])=>hard(p)&&wordOf(id)).sort((a,b)=>(a[1].ease-b[1].ease)||(b[1].updatedAt||0)-(a[1].updatedAt||0)).slice(0,n).map(([id])=>id);
+  /** Words that slipped away today first, then those that never stay, then today's new ones. */
+  const today=p=>p.updatedAt&&date(p.updatedAt)===todayStr();
+  const forgotToday=()=>Object.entries(state.progress).filter(([id,p])=>today(p)&&(p.status==='learning'&&!(p.interval>0)||hard(p))&&wordOf(id)).sort((a,b)=>b[1].updatedAt-a[1].updatedAt).map(([id])=>id);
+  function storyWords(n=8,skip=0){
+    const fresh=Object.entries(state.progress).filter(([id,p])=>p.status!=='new'&&wordOf(id)).sort((a,b)=>(b[1].updatedAt||0)-(a[1].updatedAt||0)).slice(0,60).map(([id])=>id);
+    const all=[...new Set([...forgotToday(),...hardWords(24),...fresh])],from=all.length>n?skip*n%all.length:0;
+    return [...all.slice(from),...all.slice(0,from)].slice(0,n);
+  }
+  const story=(form,ids,chosen)=>({form,level:level(chosen).text,words:ids.map(id=>{const w=wordOf(id);return {id,word:w.ko,part_of_speech:Curriculum.posLabel(w),meaning:w.zh};}),
+    grammar:todayGrammar().slice(0,2).map(id=>{const g=Daily.grammar(id);return {pattern:g.pattern,meaning:g.zh};})});
   function weakGrammar(n){
     const seen=new Map();
     for(const [id,m] of Object.entries(state.grammarMistakes||{}))seen.set(id,{id,count:m.count||1,at:m.lastWrong||0});
@@ -135,5 +145,5 @@ window.AiContext=(()=>{
     saveState();updateHeaderStats();
     return id;
   }
-  return {LEVELS,SCENES,TOPICS,level,grammar,word,wordOf,passage,question,course,lesson,points,target,targets,todayGrammar,weakGrammar,hardWords,voice,record,empty,card,save,date};
+  return {LEVELS,SCENES,TOPICS,forgotToday,storyWords,story,level,grammar,word,wordOf,passage,question,course,lesson,points,target,targets,todayGrammar,weakGrammar,hardWords,voice,record,empty,card,save,date};
 })();

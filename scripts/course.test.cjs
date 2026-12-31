@@ -28,14 +28,14 @@ test('ten paths, placement, grammar, timed exams, saved work and past paper keys
   t.after(()=>server.close());
   await page.goto('http://127.0.0.1:'+server.address().port+'/');
   const act=a=>page.locator('[data-ex="'+a+'"]').first().click();
-  const tab=a=>page.click('[data-tab="'+a+'"]');
+  const tab=a=>page.evaluate(a=>switchTab(a),a);
   const sizes=await page.evaluate(()=>[BUILTIN_VOCAB.length,GRAMMAR_BANK.length,GRAMMAR_CLOZE.length,TOPIK_READING_BANK.length]);
   assert.deepEqual(sizes,[18189,434,752,55]);
   for(const kind of ['reading','listening']){
     const ids=await page.evaluate(k=>Exam.paper(k).flatMap(g=>g.questions.map(q=>Number(q.num))),kind);
     assert.deepEqual(ids,Array.from({length:50},(_,i)=>i+1));
   }
-  await page.click('[data-act=diagnose]');
+  await page.click('#hm-stages>summary');await page.click('[data-act=diagnose]');
   for(const index of [1,3,0,2,1,3,2,0,1,3]) await page.click('[data-choice="'+index+'"]');
   await page.click('[data-apply="9"]');
   await page.click('.ac-hero .solid');
@@ -103,7 +103,7 @@ test('ten paths, placement, grammar, timed exams, saved work and past paper keys
   for(const width of [320,390,768,1280]){
     await page.setViewportSize({width,height:840});
     const overflow=await page.evaluate(()=>{
-      const tabs=[...document.querySelectorAll('.nav-tab')].map(b=>b.dataset.tab);
+      const tabs=[...Object.keys(Nav.ROOTS),...Object.keys(Nav.PAGES)];
       return tabs.filter(tab=>{switchTab(tab);return document.documentElement.scrollWidth>innerWidth});
     });
     assert.deepEqual(overflow,[],String(width));

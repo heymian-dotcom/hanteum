@@ -54,7 +54,7 @@ test('texts are read once in the natural voice and then kept, with the built-in 
 
 test('the pronunciation page compares with the voice that is heard',{timeout:45000},async t=>{
   const {s,device}=await site(t),{p}=await device();
-  await register(p);await p.click('[data-tab=speaking]');
+  await register(p);await p.evaluate(()=>switchTab('speaking'));
   const url=await p.evaluate(()=>KoreanAudio.url('이름이 뭐예요?'));
   await p.setInputFiles('#sp-file',{name:'a.mp3',mimeType:'audio/mpeg',buffer:require('node:fs').readFileSync(path.join(__dirname,'..',url))});
   await p.waitForSelector('.sp-result');

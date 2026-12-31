@@ -1,0 +1,70 @@
+/* The page fits the screen and stays so: no zoom by two taps or two fingers. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y;overscroll-behavior-x:none;
+  /* What is scrolled into view stays clear of both bars. */
+  scroll-padding:calc(var(--bar) + env(safe-area-inset-top)) 0 calc(var(--tabs) + env(safe-area-inset-bottom) + 10px)}
+:root{--bar:48px;--tabs:58px}
+/* Anything under 16px makes the iPhone enlarge the page when the field is tapped. */
+@media(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:max(16px,1em)!important}}
+
+/* ---------- The bar at the top ---------- */
+#app-bar{position:sticky;top:0;z-index:30;padding-top:env(safe-area-inset-top);background:var(--background);border-bottom:1px solid transparent;transition:border-color .15s}
+#app-bar.nv-scrolled{border-color:var(--card-border);background:var(--card)}
+.nv-bar{display:grid;grid-template-columns:auto minmax(0,1fr) 44px;column-gap:9px;align-items:center;height:var(--bar);max-width:1120px;margin:0 auto;padding:0 10px 0 12px}
+#app-title{grid-column:2;grid-row:1;font-size:24px;font-weight:760;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .15s}
+/* Behind one of the five places: the way back, and a small title in the middle. */
+.nv-inside .nv-bar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.nv-inside #app-title{font-size:17px;font-weight:680;letter-spacing:-.01em}
+#app-bar.nv-headed:not(.nv-scrolled) #app-title{opacity:0}
+#brand-mark{grid-column:1;grid-row:1;width:30px;height:30px;border-radius:8px;background:url('./icon.svg') center/cover}
+#nav-back{grid-column:1;grid-row:1;justify-self:start;display:inline-flex;align-items:center;gap:1px;min-height:44px;margin-left:-8px;padding-right:12px;color:var(--primary);font-size:16px;max-width:100%}
+#nav-back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nav-back svg{width:25px;height:25px;flex:none}
+#btn-settings{grid-column:3;grid-row:1;justify-self:end;width:44px;height:44px;display:grid;place-items:center;color:var(--muted-foreground)}
+#btn-settings svg{width:22px;height:22px}
+[hidden].nav-tab,#nav-back[hidden],#brand-mark[hidden]{display:none}
+
+/* ---------- The five places ---------- */
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:35;display:flex;background:var(--card);border-top:1px solid var(--border);padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
+.nav-tab{flex:1;min-width:0;height:var(--tabs);display:grid;justify-items:center;align-content:center;gap:3px;color:var(--muted-foreground);font-size:11px;font-weight:560;position:relative;-webkit-tap-highlight-color:transparent}
+.nav-tab svg{width:24px;height:24px}
+.nav-tab[aria-current=page]{color:var(--primary);font-weight:700}
+#header-today-count{position:absolute;top:5px;left:calc(50% + 8px);font-size:10px;font-weight:700;line-height:15px;padding:0 5px;border-radius:9px;background:var(--tint);color:var(--primary);font-variant-numeric:tabular-nums;font-style:normal}
+#header-today-count[data-done=true]{display:none}
+main{padding-bottom:calc(var(--tabs) + 26px + env(safe-area-inset-bottom))!important}
+#app-update,#floating-notice{bottom:calc(var(--tabs) + 14px + env(safe-area-inset-bottom))!important}
+
+/* ---------- The collections ---------- */
+.nv-page{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:760px;margin:0 auto}
+.nv-page .ac-heading{margin:10px 2px -2px}
+.nv-page .ac-heading h2{font-size:18px;font-weight:700}
+.nv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nv-tile{display:grid;justify-items:start;gap:2px;padding:15px;text-align:left;min-height:124px;align-content:space-between}
+.nv-tile b,.nv-row b{font-size:16px;font-weight:660}
+.nv-tile small,.nv-row small{display:block;font-size:12.5px;line-height:1.45;color:var(--muted-foreground)}
+.nv-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:14px 15px;text-align:left;width:100%}
+.nv-row.nv-now{grid-template-columns:1fr auto;background:var(--tint);color:var(--primary);border-color:transparent}
+.nv-row>.ac-icon{color:var(--muted-foreground)}
+.nv-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.nv-page .ac-btn{min-height:46px}
+.nv-page .cr-home{margin:0;padding-inline:15px}
+.nv-search{display:flex;gap:9px}
+.nv-search input{flex:1;min-width:0;height:48px;padding:0 15px;border-radius:13px;border:1px solid var(--border);background:var(--card)}
+.nv-search .ac-btn{height:48px;padding-inline:19px;border-radius:13px;font-size:15px}
+.ac-tile.flag{background:#fde8e4;color:#b24a35}.ac-tile.goal{background:#e6ebfb;color:#3c58b4}.ac-tile.swap{background:#e4f1f7;color:#22708f}.ac-tile.spark{background:var(--tint);color:var(--primary)}
+/* Keys are for a keyboard. */
+@media(hover:none){.kbd,.kbd-hint{display:none!important}}
+
+/* ---------- A wide screen has room at the top ---------- */
+@media(min-width:820px){
+  :root{--bar:62px;--tabs:0px}
+  .nv-bar,.nv-inside .nv-bar{grid-template-columns:auto minmax(0,1fr) auto;gap:16px;padding-inline:20px}
+  #app-title{display:none}
+  #brand-mark,#brand-mark[hidden]{display:block;width:36px;height:36px}
+  #nav-back{grid-column:2;margin:0;z-index:1}
+  #tabs{position:static;grid-column:2;grid-row:1;justify-self:center;border:0;background:none;padding:0;gap:4px}
+  .nav-tab{flex:none;white-space:nowrap;height:44px;grid-auto-flow:column;align-items:center;gap:8px;padding:0 17px;font-size:15px;border-radius:12px}
+  .nav-tab[aria-current=page]{background:var(--tint)}
+  .nav-tab svg{width:20px;height:20px}
+  #header-today-count{position:static}
+  .nv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

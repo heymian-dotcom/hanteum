@@ -2,10 +2,6 @@
 #panel-ai{max-width:860px;margin:auto;font-size:15px;line-height:1.7}
 #panel-ai h2,.ai-dialog h2{font-size:20px;font-weight:700;letter-spacing:-.025em}
 .ai-page [hidden],.ai-dialog [hidden]{display:none}
-.ai-tabs{display:flex;gap:4px;overflow-x:auto;margin:10px 0 14px;scrollbar-width:none}
-.ai-tabs::-webkit-scrollbar{display:none}
-.ai-tabs button{flex:none;min-height:42px;padding:6px 14px;border-radius:10px;font-size:14px;color:var(--muted-foreground)}
-.ai-tabs button[aria-pressed=true]{background:var(--tint);color:var(--primary);font-weight:680}
 .ai-page>h2{margin-bottom:12px}
 .ai-foot{margin:14px 2px 0;font-size:12px}
 .ai-lead{color:var(--muted-foreground)}
@@ -198,10 +194,6 @@ p.ai-by{color:var(--muted-foreground);font-weight:400}
 .ph-model .ai-field select{font-size:16px}
 .ph-pane p .ac-link{min-height:32px}
 
-/* The two-teacher selector. */
-.ai-route{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
-.ai-route{font-size:13px;color:var(--muted-foreground);flex-wrap:wrap}
-.ai-route select{min-height:44px;max-width:100%;border:1px solid var(--border);font-size:16px;color:var(--foreground);padding:5px 8px;background:var(--background);border-radius:10px}
 
 /* The Google login */
 .ai-google{min-height:50px;width:100%;max-width:340px;font-size:16px}
@@ -209,3 +201,35 @@ p.ai-by{color:var(--muted-foreground);font-weight:400}
 #ai-old:empty{display:none}
 #ai-gate .ai-fault:empty{display:none}
 .ai-body #ai-who{overflow-wrap:anywhere}
+
+/* The front page of the AI teacher */
+.ai-top{margin-bottom:12px}
+.ai-tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ai-tools-grid button{display:grid;justify-items:start;gap:1px;padding:13px 12px;text-align:left}
+.ai-tools-grid b{font-size:15px;font-weight:680;margin-top:7px}
+.ai-tools-grid small{font-size:12px;line-height:1.4;color:var(--muted-foreground)}
+.ac-tile.camera{background:#fdf0d9;color:#96631a}
+.ai-foot .ai-chosen{display:block;font-size:13px;min-height:34px}
+.ai-who-asks{min-height:38px;max-width:150px;border:1px solid var(--border);border-radius:10px;background:var(--background);padding:3px 7px;color:var(--muted-foreground)}
+.ai-page .ac-heading h2{font-size:18px;font-weight:700}
+
+/* Listening and reading */
+.ai-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ai-chips span{background:var(--tint);color:var(--primary);border-radius:9px;padding:5px 11px;font-size:16px;font-weight:600}
+.ai-chips .ac-link{min-height:40px;padding-inline:6px}
+.ai-two{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--secondary);border-radius:12px;padding:4px}
+.ai-two button{min-height:42px;border-radius:9px;font-size:15px;color:var(--muted-foreground)}
+.ai-two [aria-pressed=true]{background:var(--card);color:var(--primary);font-weight:680;box-shadow:0 1px 4px #1537291c}
+.st-play{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.st-play .solid{min-width:118px;min-height:46px;font-size:15px}
+.st-play .ac-btn{min-height:46px}
+.st-lines{display:grid;gap:12px}
+.st-lines>div{padding-left:13px;border-left:3px solid var(--tint)}
+.st-lines>[data-who=m]{border-color:#cfdcf6}
+.st-lines button{font-size:18px;line-height:1.65;text-align:left;font-weight:560}
+.st-lines p{font-size:14px;color:var(--muted-foreground)}
+.st-lines mark{background:none;color:var(--primary);border-bottom:2px solid currentColor;font-weight:680}
+.st-q{padding-top:14px;border-top:1px solid var(--card-border)}
+.st-q>*+*{margin-top:9px}
+.ai-body>*+*{margin-top:13px}
+#ai-today .ac-task[data-complete=true]{opacity:.75}
