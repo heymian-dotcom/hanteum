@@ -3,7 +3,7 @@
 // Its words are always shown as text: a reply can never become markup or code.
 window.AiUI=(()=>{
   'use strict';
-  const H=window.PhoneAI,X=AiContext,$=id=>document.getElementById(id),icon=name=>Academy.icon(name);
+  const G=window.AiAccount,X=AiContext,$=id=>document.getElementById(id),icon=name=>Academy.icon(name);
   const LANG={yue:'广东话',hant:'繁体书面语',hans:'简体书面语',ja:'日本語',en:'English'};
   const PAGES=[['ask','提问'],['sentence','造句'],['text','精读'],['quiz','新题'],['voice','会话'],['coach','诊断'],['history','记录']];
   const KIND={particle:'助词',ending:'词尾',word:'用词',collocation:'搭配',spelling:'拼写',spacing:'空格',order:'语序',honorific:'敬语',register:'语体',meaning:'意思'};
@@ -34,7 +34,7 @@ window.AiUI=(()=>{
     return {uses(f){work.add(f);return ()=>work.delete(f);},end(){for(const f of [...work])try{f();}catch{}work.clear();}};
   }
   const page=scope();
-  const draftKey=k=>'hanteum_ai_draft_'+(H.active()?H.scope()+'_':'')+k;
+  const draftKey=k=>'hanteum_ai_draft_'+k;
   const draft={get:k=>{try{return sessionStorage.getItem(draftKey(k))||'';}catch{return '';}},set(k,v){try{v?sessionStorage.setItem(draftKey(k),v):sessionStorage.removeItem(draftKey(k));}catch{}}};
   const toast=text=>showTinyNotice(text);
   /** AI.job, with a word when the other teacher had to step in. */
@@ -174,7 +174,7 @@ window.AiUI=(()=>{
    * the material. `keepAs` names the draft that survives a reload, `resume` picks up an answer.
    */
   function chat(life,el,{kind='ask',ref=null,title='',messages=[],item=AI.id(),begin=false,hints=[],small=false,keepAs='',resume='',search=false,pictured=false,selectedTeacher=''}={}){
-    const profile=H.scope();
+    const profile=G.id();
     let running=null,last='';
     el.innerHTML=`<div class="ai-chat">
       ${AI.pair()?`<div class="ai-route"><span>这次请谁讲解</span><select aria-label="选择讲解老师" data-teacher><option value="">跟随设置 · ${AI.NAMES[AI.main(kind)]}</option><option value="gpt">只问 GPT</option><option value="claude">只问 Claude</option></select></div>`:''}
@@ -196,7 +196,7 @@ window.AiUI=(()=>{
     const links=l=>{const ok=(l||[]).filter(x=>/^https:\/\//.test(x.url));return ok.length?`<p class="ai-links">${ok.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)} ↗</a>`).join('')}</p>`:'';};
     const show=(m,pic)=>{const d=draw(m,pic);if(m.role==='assistant')opinion(d,m);return d;};
     const draw=(m,pic)=>bubble(m.role==='user'?'me':'it',m.role==='user'?`<p>${esc(m.text)}</p>${pic?`<img src="${pic}" alt="">`:m.photo?'<p class="ai-wait">照片没有保存，要再问请重新加入。</p>':''}`:md(m.text)+links(m.links)+(m.note?`<p class="ai-wait">${esc(m.note)}</p>`:''));
-    const saved=()=>profile===H.scope()&&keep(item,'chat',title||messages.find(x=>x.role==='user')?.text.slice(0,60)||'对话',{kind,ref,messages});
+    const saved=()=>profile===G.id()&&keep(item,'chat',title||messages.find(x=>x.role==='user')?.text.slice(0,60)||'对话',{kind,ref,messages});
     /** Who answered, and what the other teacher says to the same question without seeing this answer. */
     function opinion(d,m){
       if(!AI.NAMES[m.by])return;
@@ -223,7 +223,7 @@ window.AiUI=(()=>{
       };
     }
     messages.forEach(m=>show(m));
-    const grow=()=>{box.style.height='auto';box.style.height=Math.min(box.scrollHeight+2,260)+'px';if(keepAs&&profile===H.scope())draft.set(keepAs,box.value);};
+    const grow=()=>{box.style.height='auto';box.style.height=Math.min(box.scrollHeight+2,260)+'px';if(keepAs&&profile===G.id())draft.set(keepAs,box.value);};
     if(keepAs)box.value=draft.get(keepAs);
     box.oninput=grow;
     async function ask(text,pic=image.get(),old='',only=false){
@@ -256,7 +256,7 @@ window.AiUI=(()=>{
         again.onclick=()=>{out.remove();if(m){mine.remove();if(box.value===text)box.value='';}ask(text,pic,['offline','openai_down','signin'].includes(e.code)?name:'');};
         out.append(again);
       }
-      if(keepAs&&profile===H.scope())draft.set(keepAs+'-run','');
+      if(keepAs&&profile===G.id())draft.set(keepAs+'-run','');
       off();running=null;go.textContent='发送';
     }
     q('form').onsubmit=e=>{e.preventDefault();if(running)return running.abort();const t=box.value.trim();if(t||image.get())ask(t);};
@@ -286,7 +286,7 @@ window.AiUI=(()=>{
   let count=0;
   /**
    * A button beside a finished question. `about` returns the material when it is needed.
-   * Nothing is shown to visitors, or while the account is locked.
+   * Nothing is shown to visitors, or while the keys are not there.
    */
   function why(title,about,right=false){
     if(!AI.on())return '';
@@ -297,18 +297,17 @@ window.AiUI=(()=>{
   }
   function wordLink(id,chapter){
     const unit=chapter?` data-ai-unit="${esc(chapter.id)}"`:'';
-    const ask=AI.on()||H.active(),copy=StudyTransfer.helper();
+    const ask=AI.known(),copy=StudyTransfer.helper();
     return (ask?`<button type="button" class="ac-link ai-ask" data-ai-word="${esc(id)}"${unit}>${icon('message')} 问 AI</button>`:'')+
       (copy?`<button type="button" class="ac-link ai-ask" data-ph-prompt="${esc(id)}"${unit}>复制提问</button>`:'');
   }
   function askWord(w,about,el,life){
-    if(!AI.on()&&H.active()){
-      unlock(el,life,()=>{if(el.isConnected&&AI.on())askWord(w,about,el,life);},true);
-      el.insertAdjacentHTML('beforeend',`<button type="button" class="ac-link" data-ph-offline>改用复制提问</button>`);
+    if(!AI.on()){
+      el.innerHTML='<div data-gate></div><button type="button" class="ac-link" data-ph-offline>改用复制提问</button>';
+      gate(el.querySelector('[data-gate]'),life,()=>{if(el.isConnected)askWord(w,about,el,life);});
       el.querySelector('[data-ph-offline]').onclick=()=>promptWord(w,el);
       return;
     }
-    if(!AI.on())return;
     chat(life,el,{kind:'word',ref:{text:JSON.stringify(about)},title:'单词 · '+w.ko,small:true,
       hints:['怎样记住这个词？','和意思相近的词怎样分？','用它造三个由浅入深的句子','它常和哪些词搭配？','出一道四选一填空，我答完再讲解']});
   }
@@ -333,7 +332,7 @@ window.AiUI=(()=>{
   document.addEventListener('click',e=>{
     const b=e.target.closest?.('[data-ai-ask],[data-ai-word],[data-ph-prompt],[data-ai-go]');
     if(!b)return;
-    if(b.dataset.aiGo){const [name,id]=b.dataset.aiGo.split('|');return open({page:name,...(id&&{id})});}
+    if(b.dataset.aiGo){b.closest('dialog')?.close();const [name,id]=b.dataset.aiGo.split('|');return open({page:name,...(id&&{id})});}
     KoreanAudio.stop();
     if(b.dataset.phPrompt||b.dataset.aiWord){
       const id=b.dataset.phPrompt||b.dataset.aiWord,base=X.wordOf(id);
@@ -822,181 +821,94 @@ window.AiUI=(()=>{
   const NOTICE='<p class="ac-muted">OpenAI 只支持部分国家和地区，香港不在名单上。在名单以外使用，账户有可能被停用。<a class="ac-link" href="https://help.openai.com/zh-hant/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories" target="_blank" rel="noopener noreferrer">查看支持名单 ↗</a></p>';
   const secret=(id,label,more='')=>`<label class="ai-field">${label}<input type="password" id="${id}" autocomplete="off" autocapitalize="none" spellcheck="false" required ${more}></label>`;
   const link=(href,text)=>`<a class="ac-link" href="${href}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
-  // The passkey made in step one of a registration, until step two has used it.
-  let made=null;
-  /** Registration, also used to change the password. `done` runs once the new login works. */
-  function registration(el,done){
-    const L=AI.lock;
-    if(!L.fits()){el.innerHTML='<p class="ai-fault">这个浏览器不能使用 passkey。请用新版的 Safari、Chrome 或 Edge 打开正式网址。</p>';return;}
-    el.innerHTML=made?`<form class="ai-login">${made.moves?'<p>passkey 已经建立。再确认一次，就完成。</p>':'<p class="ai-fault">这个 passkey 只能留在这台设备，不能带到 iPhone。</p><p>想两边共用一个账户，请先在 iPhone 注册，再用登录码登录这台。只在这台用，才继续。</p>'}<button class="ac-btn solid">用 passkey 确认</button><p class="ai-fault" role="alert"></p><button type="button" class="ac-link" data-back>重新开始</button></form>`:
-      `<form class="ai-login">${secret('ai-pass',`自定密码（至少 ${L.SHORTEST} 个字符）`,`minlength="${L.SHORTEST}"`)}${secret('ai-again','再输入一次')}<button class="ac-btn solid">建立 passkey</button><p class="ai-fault" role="alert"></p>
-        ${L.mobile()?'':'<p class="ac-muted">也会用 iPhone 的话，请先在 iPhone 注册，再回到这里用登录码登录。</p>'}<p class="ac-muted">忘记密码就打不开，没有人可以代你找回。不要让手机或浏览器记住它，否则知道手机解锁码的人，会同时有 passkey 和密码。</p></form>`;
-    const form=el.querySelector('form'),go=form.querySelector('.solid'),fault=form.querySelector('[role=alert]'),label=go.textContent,back=form.querySelector('[data-back]');
-    if(back)back.onclick=()=>{made=null;registration(el,done);};
-    form.onsubmit=async e=>{
-      e.preventDefault();fault.textContent='';
-      const pass=form.querySelector('#ai-pass')?.value;
-      if(!made&&pass!==form.querySelector('#ai-again').value){fault.textContent='两次输入的密码不同。';return;}
-      // No waiting before these calls: Safari shows its sheet only for the tap itself.
-      const work=made?L.finish(made):L.make(pass);
-      busy(go,true,'请用 passkey 确认');
-      try{
-        const x=await work;
-        if(made){made=null;await done();}else{made=x;registration(el,done);}
-      }catch(x){if(fault.isConnected){fault.textContent=AI.say(x);busy(go,false,label);}}
-    };
-  }
-  function signIn(el,start,done){
-    const go=el.querySelector('.solid'),fault=el.querySelector('[role=alert]'),label=go.textContent;
-    el.querySelector('form').onsubmit=async e=>{
-      e.preventDefault();fault.textContent='';
-      const work=start();
-      busy(go,true,'请用 passkey 确认');
-      try{done(await work);}catch(x){if(fault.isConnected){fault.textContent=AI.say(x);busy(go,false,label);}}
-    };
-  }
   const CLAUDE_NOTICE=`<p class="ac-muted">Anthropic 只支持部分国家和地区，香港不在名单上。请先核对账户的模型权限和内容保留设置。${link('https://platform.claude.com/docs/en/api/supported-regions','查看支持名单')}</p>`;
   const modelLabel=(claude,id)=>{
     const x=AI.choice(),options=claude?[['main','Claude Opus 5.6'],['sonnet','Claude Sonnet 4.6']]:[['main','GPT-6.3 Astra'],['mini','GPT-5 mini']];
     const selected=claude?x.sonnet:x.mini;
     return `<label class="ai-field">${claude?'Claude':'GPT'} 文字模型<select id="${id}">${options.map(([v,t],i)=>`<option value="${v}" ${i===Number(selected)?'selected':''}>${t}</option>`).join('')}</select></label>`;
   };
-  function keyForm(el,done,claude=false,life=page,remove=false){
+  function keyForm(el,done,claude=false,life=page){
     const id=claude?'ai-key-claude':'ai-key',steps=claude?`<ol class="ai-steps"><li>到 Anthropic ${link('https://platform.claude.com/settings/billing','Console')} 确认有余额。Claude 月费不包括这个。</li><li>可以为한틈单独开一个 Workspace，设每月上限。</li><li>${link('https://platform.claude.com/settings/keys','建立密钥')}，复制后贴在上面。</li></ol>${CLAUDE_NOTICE}`:`
       <ol class="ai-steps"><li>到 OpenAI ${link('https://platform.openai.com/settings/organization/billing/overview','充值')}。ChatGPT 月费不包括这个。</li><li>为한틈单独开一个项目，在 Limits 设每月上限，并打开 Enforce a hard limit。</li><li>在这个项目${link('https://platform.openai.com/api-keys','建立密钥')}，按需设置权限，复制后贴在上面。</li></ol>${NOTICE}`;
-    const local=H.active(),service=claude?'Claude':'OpenAI',label=remove?'确认移除':'检查并保存';
+    const service=claude?'Claude':'OpenAI',label='检查并保存';
     el.innerHTML=`<form class="ai-login">
-      ${local?phoneUser+phoneField('ph-current','当前本机密码',false):''}
-      ${remove?`<p>只移除这台手机的 ${service} 密钥。学习进度和另一位老师会保留。</p>`:secret(id,service+' 密钥',`placeholder="${claude?'sk-ant-…':'sk-proj-…'}"`)}
-      ${remove?'':modelLabel(claude,claude?'ph-replace-claude':'ph-replace')}
-      ${!remove&&AI.on()?'<p class="ac-muted">两家分别计费。启用后，双评作文和交叉核题会发送给两家，平时按分工提问。可在「账户与用量」调整。</p>':''}
-      <button class="ac-btn solid">${label}</button><p class="ai-fault" role="alert"></p></form>${remove?'':steps}`;
-    const form=el.querySelector('form'),go=form.querySelector('.solid'),fault=form.querySelector('[role=alert]'),box=form.querySelector('#'+id),pass=form.querySelector('#ph-current');
-    const clear=()=>form.querySelectorAll('input[type=password]').forEach(x=>x.value='');
+      ${secret(id,service+' 密钥',`placeholder="${claude?'sk-ant-…':'sk-proj-…'}"`)}
+      ${modelLabel(claude,claude?'ph-replace-claude':'ph-replace')}
+      ${AI.on()?'<p class="ac-muted">两家分别计费。启用后，双评作文和交叉核题会发送给两家，平时按分工提问。可在「账户与用量」调整。</p>':''}
+      <button class="ac-btn solid">${label}</button><p class="ai-fault" role="alert"></p></form>${steps}`;
+    const form=el.querySelector('form'),go=form.querySelector('.solid'),fault=form.querySelector('[role=alert]'),box=form.querySelector('#'+id);
+    const clear=()=>{box.value='';};
     life.uses(clear);
     form.onsubmit=async e=>{
       e.preventDefault();if(go.disabled)return;
       fault.textContent='';
       const stop=new AbortController(),off=life.uses(()=>stop.abort());
-      busy(go,true,remove?'正在移除':claude?'正在向 Anthropic 查证':'正在向 OpenAI 查证');
+      busy(go,true,claude?'正在向 Anthropic 查证':'正在向 OpenAI 查证');
       try{
-        const model=form.querySelector('select')?.value;
-        if(local)await AI.editPhone(pass.value,claude?'claude':'gpt',remove?null:box.value,stop.signal,model==='mini',model==='sonnet');
-        else if(claude)await AI.connectClaude(box.value,stop.signal,model==='sonnet');
+        const model=form.querySelector('select').value;
+        if(claude)await AI.connectClaude(box.value,stop.signal,model==='sonnet');
         else await AI.connect(box.value,stop.signal,model==='mini');
         clear();off();await done();
       }catch(x){off();if(fault.isConnected){fault.textContent=AI.say(x);busy(go,false,label);}}
     };
   }
-  const phoneButton=()=>`<button type="button" class="ac-btn solid" data-ai-go="phone">${H.exists()?'切回本机 AI':'设置本机 AI'}</button>`;
-  const moveAction='<button type="button" class="ac-btn" data-device-move>AI 和进度一起搬</button>';
-  const otherChoice=(showMove=true)=>`${showMove?moveAction:''}<div class="ph-option"><b>不方便用 passkey？</b><p class="ac-muted">这台手机可用独立密码和自己的 API 密钥。原账户保留。</p>${phoneButton()} <button type="button" class="ac-link" data-copy-mode>用 ChatGPT 背词</button></div>`;
-  const phoneField=(id,label,create)=>`<label class="ai-field">${label}<input type="password" id="${id}" autocomplete="${create?'new':'current'}-password" autocapitalize="none" spellcheck="false" required></label>`;
-  const phoneUser='<input type="text" value="한틈 · 本机 AI" autocomplete="username" hidden>';
-  function phoneForm(el,life,done,mode='new'){
-    const change=mode!=='new',key=mode!=='pass';
-    el.innerHTML=`<form class="ai-login ph-form">${phoneUser}
-      ${phoneField('ph-pass',(change?'新':'')+'本机密码（至少 10 个字符）',true)}
-      ${phoneField('ph-repeat','确认本机密码',true)}
-      ${key?'<label class="ai-field">先连接一位老师<select id="ph-teacher"><option value="gpt">OpenAI</option><option value="claude">Claude</option></select></label>':''}
-      ${key?secret('ph-key','自己的 API 密钥','placeholder="sk-…"'):''}
-      ${key?`<details class="ph-model"><summary>文字模型 · ${AI.textModel()}</summary>
-        ${modelLabel(false,'ph-model')}<p class="ac-muted">按项目权限选择。语音功能需要另外的模型权限。</p></details>
-        <div class="ph-claude" hidden>${modelLabel(true,'ph-sonnet')}</div>`:''}
-      ${!change?'<label class="ai-check"><input type="checkbox" id="ph-first" checked>以后从这台手机打开先背词</label>':''}
-      <p class="ai-fault" role="alert"></p>
-      <button class="ac-btn solid" id="ph-enable">${key?change?'检查并更换':'检查并开启':'保存新密码'}</button>
-    </form>`;
-    const form=el.querySelector('form'),go=form.querySelector('.solid'),fault=form.querySelector('[role=alert]'),label=go.textContent;
-    const model=form.querySelector('#ph-model');
-    const teacher=form.querySelector('#ph-teacher');
-    if(teacher)teacher.onchange=()=>{
-      const c=teacher.value==='claude';
-      form.querySelector('.ph-model').hidden=c;
-      form.querySelector('.ph-claude').hidden=!c;
-      if($('ph-policy'))$('ph-policy').innerHTML=c?CLAUDE_NOTICE:NOTICE;
-      const k=form.querySelector('#ph-key');k.value='';k.placeholder=c?'sk-ant-…':'sk-proj-…';
-    };
-    if(model)model.onchange=()=>form.querySelector('summary').textContent='文字模型 · '+(model.value==='mini'?'gpt-5-mini':'gpt-6.3-astra');
-    const fields=[...form.querySelectorAll('input[type=password]')],clear=()=>fields.forEach(x=>x.value='');
-    life.uses(clear);
-    form.onsubmit=async e=>{
-      e.preventDefault();if(go.disabled)return;
-      const pass=fields[0].value,value=fields[2]?.value.trim(),first=form.querySelector('#ph-first')?.checked;
-      const bad=AI.lock.tooWeak(pass);
-      if(bad){fault.textContent=AI.say(new AI.lock.LockError(bad));return;}
-      if(pass!==fields[1].value){fault.textContent='两次输入的本机密码不同。';return;}
-      if(key&&/^HANTEUM/i.test(value)){fault.textContent='这里不能用登录码或同步码。请贴上所选服务的 API 密钥。';return;}
-      if(pass===value){fault.textContent='请另外设置本机密码。';return;}
-      if(key&&navigator.onLine===false){fault.textContent='检查密钥需要联网，背词可以离线进行。';return;}
-      const stop=new AbortController(),off=life.uses(()=>stop.abort());
-      fault.textContent='';busy(go,true,key?'正在检查密钥':'正在保存');
-      try{
-        if(key)await AI.setupPhone(pass,value,stop.signal,model.value==='mini',teacher.value,form.querySelector('#ph-sonnet').value==='sonnet');
-        else await H.setup(pass,async()=>H.current(),stop.signal);
-        clear();off();
-        if(!change){
-          if(AI.lock.state()==='open')AI.lock.shut();
-          StudyTransfer.setFirst(first);
-        }
-        done();
-      }catch(x){
-        off();if(!fault.isConnected)return;
-        if(model&&['phone_model','openai_model','openai_hidden'].includes(x.code))form.querySelector('details').open=true;
-        fault.textContent=AI.say(x);busy(go,false,label);
+  /** The Google login, on its page and in the window over a word card. `done` runs once the AI is open. */
+  function gate(el,life,done){
+    let over=false;
+    const draw=()=>{
+      if(over||!el.isConnected)return;
+      if(AI.on()){over=true;return done();}
+      const state=G.state(),bad=G.failure();
+      if(state==='opening'){el.innerHTML='<p class="ai-wait" role="status">正在登录</p>';return;}
+      // Logged in, but no key yet: that takes the whole page.
+      if(state==='open'){el.innerHTML='<p>已登录。还没有加入密钥。</p><button type="button" class="ac-btn solid" data-ai-go="ask">去加入</button>';return;}
+      const inside=!!G.id();
+      el.innerHTML=`<button type="button" class="ac-btn solid ai-google">${inside||bad==='offline'?'再试一次':'用 Google 账户登录'}</button><p class="ai-fault" role="alert">${bad?esc(AI.say({code:bad})):''}</p>
+        ${inside?`<p class="ac-muted">已登录　${esc(G.email())}</p><button type="button" class="ac-link" data-out>退出，换另一个账户</button>${bad==='google_broken'?'<button type="button" class="ac-link ai-danger" data-wipe>清空账户里的密钥</button>':''}`:''}`;
+      if(inside){
+        el.querySelector('[data-out]').onclick=()=>G.signOut();
+        twice(el.querySelector('[data-wipe]'),'确定清空',()=>G.wipe().catch(e=>toast(AI.say(e))));
       }
-    };
-  }
-  const switchBack=()=>`<button type="button" class="ac-link" data-back-legacy>${AI.lock.state()!=='new'?'切回原账户':'原账户登录'}</button>`;
-  const forgetNote='本机密码无法找回。移除后要用自己的 API 密钥重新开启，原本机 AI 记录不会再显示。学习进度和原 passkey 账户会保留。';
-  function unlock(el,life,done,small=false){
-    const damaged=H.info()?.damaged;
-    el.innerHTML=`${damaged?'<p class="ai-fault">本机密钥无法读取。</p>':`<form class="ai-login ph-form">${phoneUser}
-        ${phoneField('ph-unlock','本机密码',false)}
-        <p class="ai-fault" role="alert"></p>
-        <button class="ac-btn solid">解锁本机 AI</button></form>`}
-      ${small?'':`<div class="ph-links"><button type="button" class="ac-link" data-ph-study>继续背词</button>
-        ${damaged?'':switchBack()}</div>
-        <details><summary>忘记密码或移除本机 AI</summary><p>${forgetNote}</p>
-        <button type="button" class="ac-btn ai-danger" id="ph-remove">移除本机 AI</button></details>`}`;
-    twice(el.querySelector('#ph-remove'),'确定移除本机 AI',()=>{AI.removePhone();open('ask');});
-    if(damaged)return;
-    const form=el.querySelector('form'),box=form.querySelector('input[type=password]'),b=form.querySelector('button'),error=form.querySelector('[role=alert]');
-    const stop=new AbortController();life.uses(()=>{box.value='';stop.abort();});
-    form.onsubmit=async e=>{
-      e.preventDefault();if(b.disabled)return;
-      busy(b,true,'正在解锁');error.textContent='';
-      try{await H.open(box.value,stop.signal);box.value='';done();}
-      catch(x){box.value='';error.textContent=AI.say(x);busy(b,false,'解锁本机 AI');}
-    };
-  }
-  function phonePage(){
-    root.innerHTML=`<div class="ai-page"><div class="ac-spread"><h2>本机 AI</h2><button type="button" class="ac-link" data-ph-study>去背词</button></div><section class="ac-sheet ex-box ai-body ph-pane"></section></div>`;
-    const el=root.querySelector('section');
-    if(!AI.possible){el.textContent='请直接从主屏幕图标或 Safari 打开正式网址。';return;}
-    if(H.exists()){
-      if(!H.active()){
-        el.innerHTML='<p>这台手机已设置本机 AI。切换后用本机密码解锁，原账户会保留。</p><button type="button" class="ac-btn solid" id="ph-switch">切换到本机 AI</button>';
-        el.querySelector('button').onclick=()=>{H.select(true);if(AI.lock.state()==='open')AI.lock.shut();};
-      }else if(AI.on()){here.page='account';address();accountPage();}
-      else {
-        el.innerHTML='<p>本机 AI 已上锁。只要这台手机的密码，背词随时可以继续。</p><div id="ph-login"></div>';
-        unlock($('ph-login'),page,()=>{});
+      const b=el.querySelector('button'),fault=el.querySelector('[role=alert]'),label=b.textContent;
+      if(inside||bad==='offline'){b.onclick=()=>{b.disabled=true;G.retry().catch(()=>{}).finally(draw);};return;}
+      // Google's window opens only if its code is there before the tap.
+      if(!G.ready()){
+        busy(b,true,'准备登录');
+        G.start().then(()=>{if(b.isConnected)busy(b,false,label);},()=>{});
       }
-      return;
-    }
-    el.innerHTML=`<div class="ac-spread"><b>旧手机已有 AI？</b>${moveAction}</div><h3>只用这台手机</h3>
-      <p>自定密码，密钥加密保存在这里。以后用本机密码解锁，无需登录码、passkey 或另一台手机。原账户和学习进度会保留。</p>
-      <p class="ac-muted">检查会向选中的服务发一条简短请求，API 按量另收费。第二条密钥可在「账户与用量」加入。<br>${link('https://platform.openai.com/api-keys','OpenAI 密钥')}　${link('https://platform.claude.com/settings/keys','Claude 密钥')}</p>
-      <div id="ph-form"></div>
-      <p class="ac-muted">闲置 2 小时自动上锁，可在「账户与用量」修改。仅供私人设备使用。忘记密码或清除网站数据后要重新设置。</p>
-      <div class="ph-links"><button type="button" class="ac-link" data-copy-mode>没有密钥？复制问题给 ChatGPT</button><button type="button" class="ac-link" data-ai-go="ask">返回</button></div><div id="ph-policy">${NOTICE}</div>`;
-    phoneForm($('ph-form'),page,()=>{switchTab('study');toast('本机 AI 已开启。点词卡上的「问 AI」就可以提问。');});
+      b.onclick=()=>{
+        if(b.disabled)return;
+        const work=G.signIn();
+        fault.textContent='';busy(b,true,'请在 Google 窗口选择账户');
+        work.then(draw,x=>{if(!b.isConnected)return;fault.textContent=x.code==='stopped'?'':AI.say(x);busy(b,false,label);});
+      };
+    };
+    const off=G.watch(draw);
+    life.uses(()=>{over=true;off();});
+    draw();
+  }
+  /** The keys of an account from before the Google login: bring them along, or clear them. */
+  function oldKeys(el,life,done){
+    const kinds=AI.old.kinds(),names={passkey:'旧账户（密码 ＋ passkey）',phone:'旧的本机 AI（本机密码）'};
+    el.innerHTML=kinds.map(k=>`<form class="ai-login ai-old" data-kind="${k}"><b>这台设备有${names[k]}</b>
+      <p class="ac-muted">输入旧密码，把里面的密钥搬进 Google 账户，不用再贴。只做这一次，之后旧账户会自动清除。</p>
+      ${secret('old-'+k,'旧密码')}
+      <div class="ac-flex"><button class="ac-btn solid">搬进 Google 账户</button><button type="button" class="ac-link ai-danger">不要了，直接清除</button></div>
+      <p class="ai-fault" role="alert"></p></form>`).join('');
+    el.querySelectorAll('form').forEach(form=>{
+      const box=form.querySelector('input'),go=form.querySelector('.solid'),fault=form.querySelector('[role=alert]'),label=go.textContent;
+      life.uses(()=>{box.value='';});
+      form.onsubmit=e=>{
+        e.preventDefault();if(go.disabled)return;
+        const work=AI.bring(form.dataset.kind,box.value);
+        fault.textContent='';busy(go,true,'正在搬');
+        work.then(()=>{box.value='';toast('密钥已搬进 Google 账户，旧账户已清除。');done();},x=>{if(fault.isConnected){fault.textContent=x.code==='stopped'?'':AI.say(x);busy(go,false,label);}});
+      };
+      twice(form.querySelector('.ai-danger'),'确定清除旧密钥',()=>AI.clearOld(form.dataset.kind).then(()=>{toast('旧密钥已清除。');done();},x=>{fault.textContent=AI.say(x);}));
+    });
   }
   document.addEventListener('click',e=>{
     if(e.target.closest?.('[data-ph-study]'))switchTab('study');
-    if(e.target.closest?.('[data-ph-move]'))StudyTransfer.show();
-    if(e.target.closest?.('[data-back-legacy]')){H.select(false);open('ask');}
     if(e.target.closest?.('[data-copy-mode]')){
       if(!StudyTransfer.setHelper(true))return;
       switchTab('study');renderFlashcard();toast('点词卡上的「复制提问」，再把问题贴到 ChatGPT。');
@@ -1005,90 +917,51 @@ window.AiUI=(()=>{
 
 
   // Opening the account draws the page that was asked for, see AI.onChange below.
-  function lockPage(name){
-    const L=AI.lock,frame=(lead,html)=>{root.innerHTML=`<div class="ai-page"><h2>AI 老师</h2><section class="ac-sheet ex-box ai-body"><p class="ai-lead">${lead}</p>${html}</section></div>`;return root.querySelector('.ai-body');};
+  function lockPage(){
+    const frame=(lead,html)=>{root.innerHTML=`<div class="ai-page"><h2>AI 老师</h2><section class="ac-sheet ex-box ai-body"><p class="ai-lead">${lead}</p>${html}</section></div>`;return root.querySelector('.ai-body');};
     if(!AI.possible){frame('这个浏览器或打开方式不能使用 AI。请用 Safari、Chrome 或 Edge 直接打开正式网址。','');return;}
-    if(H.active())return phonePage();
-    const state=L.state();
-    if(state==='open'){
-      const el=frame('第 2 步，共 2 步：贴上你自己的 OpenAI 密钥。只贴这一次，加密后存在你的账户里。Claude 密钥之后可以再加。','<div id="ai-keybox"></div><details><summary>只有 Claude 密钥</summary><p class="ac-muted">文字和图片功能都能用。朗读、会话和听评发音要等加入 OpenAI 密钥。</p><div id="ai-keybox-claude"></div></details><button type="button" class="ac-link" id="ai-shut">上锁</button>'),done=()=>{toast('密钥可以用，已加密保存。');open({page:'account'});};
-      el.insertAdjacentHTML('beforeend',otherChoice());
-      keyForm(el.querySelector('#ai-keybox'),done);keyForm(el.querySelector('#ai-keybox-claude'),done,true);
-      el.querySelector('#ai-shut').onclick=()=>L.shut();
+    if(G.state()!=='open'){
+      const el=frame('私人功能，要用自己的 OpenAI 或 Claude 密钥。',`<div id="ai-gate"></div>
+        <p class="ac-muted">密钥存在你的 Google 账户里。换手机或电脑，登录同一个账户就能用，不用密码，也不用登录码。</p>
+        <details><summary>没有密钥？</summary><p>在词卡生成广东话问题，自行复制到 ChatGPT。</p><button type="button" class="ac-btn" data-copy-mode>用 ChatGPT 背词</button></details>`);
+      gate(el.querySelector('#ai-gate'),page,()=>{});
       return;
     }
-    if(name==='code'){
-      const el=frame('用在另一台设备注册好的账户。登录码只在第一次需要。',`<form class="ai-login"><label class="ai-field">登录码<textarea id="ai-code" rows="4" autocomplete="off" autocapitalize="none" spellcheck="false" required placeholder="HANTEUM-AI-1.…"></textarea></label>
-        ${secret('ai-pass','同一个密码')}<button class="ac-btn solid">用 passkey 登录</button><p class="ai-fault" role="alert"></p></form>
-        <p class="ac-muted">在原来的设备：AI 老师 → 账户与用量 → 加到另一台设备。</p><button type="button" class="ac-link" data-ai-go="ask">返回</button>`);
-      el.insertAdjacentHTML('beforeend',otherChoice());
-      return signIn(el,()=>AI.join(el.querySelector('#ai-code').value,el.querySelector('#ai-pass').value),x=>{toast(x==='synced'?'已登录，学习进度也已接上云同步。':x==='sync_failed'?'已登录。云同步没有接上，请到设置里看看。':'已登录。');});
-    }
-    if(state==='new'&&name!=='new'){
-      frame('私人功能 · 选择这台手机的使用方式',`<div class="ph-pane">
-        <div>${moveAction}<p>旧手机已有密钥？先配对，新手机不用重填或建立 passkey。</p></div>
-        <div class="ph-option"><b>本机 AI</b><p>背词时直接问老师，造句、批改和会话也能用。使用本机密码及自己的 OpenAI 或 Claude API 密钥。</p>${phoneButton()}</div>
-        <div><b>不用 API 密钥</b><p>在词卡生成广东话问题，自行复制到 ChatGPT。</p>
-        <button type="button" class="ac-btn" data-copy-mode>用 ChatGPT 背词</button></div>
-        <div><b>原来的 passkey 账户</b><p>要原密码和 passkey。AI 登录码与学习进度分开。</p>
-        <div class="ac-flex"><button type="button" class="ac-link" data-ai-go="code">用登录码登录</button><button type="button" class="ac-link" data-ai-go="new">注册</button></div></div>
-        <button type="button" class="ac-link" data-ph-move>只想换手机？合并学习进度</button></div>`);
-      return;
-    }
-    if(state==='new'){
-      const el=frame('第 1 步，共 2 步：定一个密码，再建立 passkey。','<div id="ai-reg"></div><button type="button" class="ac-link" data-ai-go="ask">返回</button>');
-      el.insertAdjacentHTML('beforeend',otherChoice());
-      registration(el.querySelector('#ai-reg'),async()=>toast('账户已建立。'));
-      return;
-    }
-    const el=frame('已上锁。要密码和 passkey 两样，才打得开。',`<form class="ai-login">${secret('ai-pass','密码')}<button class="ac-btn solid">用 passkey 登录</button><p class="ai-fault" role="alert"></p></form>
-      <button type="button" class="ac-link" data-ai-go="code">有新的登录码</button><details><summary>忘记密码</summary><p>密码不能找回。如果另一台设备还在登录状态，在那里更改密码，再用新的登录码登录这台。没有的话，只能删除账户，重新注册并贴上密钥。学习进度和 AI 记录不受影响。</p><button type="button" class="ac-btn ai-danger" id="ai-drop-account">从这台设备删除账户</button></details>`);
-    el.querySelector('form').insertAdjacentHTML('afterend',otherChoice());
-    twice(el.querySelector('#ai-drop-account'),'确定删除账户',()=>{L.drop();open({page:'ask'});});
-    signIn(el,()=>L.open(el.querySelector('#ai-pass').value),()=>toast('已登录。'));
+    const done=()=>{toast('密钥可以用，已存进你的 Google 账户。');open({page:'account'});},old=AI.old.kinds().length;
+    const el=frame(`已登录　<b>${esc(G.email())}</b>`,`<div id="ai-old"></div>${old?'<h3>或者贴上新的密钥</h3>':'<p>贴上你自己的 OpenAI 密钥。只贴这一次，之后每台设备登录就有。Claude 密钥可以之后再加。</p>'}<div id="ai-keybox"></div>
+      <details><summary>只有 Claude 密钥</summary><p class="ac-muted">文字和图片功能都能用。朗读、会话和听评发音要等加入 OpenAI 密钥。</p><div id="ai-keybox-claude"></div></details>
+      <button type="button" class="ac-link" id="ai-out">退出登录</button>`);
+    oldKeys(el.querySelector('#ai-old'),page,()=>AI.on()?open({page:'account'}):render());
+    keyForm(el.querySelector('#ai-keybox'),done);keyForm(el.querySelector('#ai-keybox-claude'),done,true);
+    el.querySelector('#ai-out').onclick=()=>G.signOut();
   }
   async function accountPage(){
-    const el=shell('','<p class="ai-wait">载入中</p>'),local=H.active(),L=local?H:AI.lock,about=(await AI.records.get('profile').catch(()=>null))?.data?.text||'';
+    const el=shell('','<p class="ai-wait">载入中</p>'),about=(await AI.records.get('profile').catch(()=>null))?.data?.text||'';
     if(!el.isConnected||!AI.on())return;
-    const usd=n=>'US$'+n.toFixed(2),s=AI.spend.totals(),info=L.info();
-    const pair=AI.pair(),pick=AI.choice(),row=(t,title,does)=>`<li><b>${title}</b>　${AI.has(t)?'已加入':'未加入'}<p class="ac-muted">${does}</p><div class="ac-flex"><button type="button" class="ac-btn" data-key="${t}">${AI.has(t)?'更换密钥':'加入密钥'}</button>${AI.has(t)&&pair?`<button type="button" class="ac-link ai-danger" data-forget="${t}">移除</button>`:''}</div></li>`;
+    const usd=n=>'US$'+n.toFixed(2),s=AI.spend.totals();
+    const pair=AI.pair(),pick=AI.choice(),row=(t,title,does)=>`<li><b>${title}</b>　${AI.has(t)?'已加入':'未加入'}<p class="ac-muted">${does}</p><div class="ac-flex"><button type="button" class="ac-btn" data-key="${t}">${AI.has(t)?'更换密钥':'加入密钥'}</button>${AI.has(t)?`<button type="button" class="ac-link ai-danger" data-forget="${t}">移除</button>`:''}</div></li>`;
     el.innerHTML=`<section><h3>两位老师</h3><ul class="ai-points">${row('gpt','GPT · OpenAI','全部功能，包括朗读、会话和听评发音。')}${row('claude','Claude · Anthropic','文字和图片。加入后，作文由两位各自批改，新题互相核对，答案旁边可以问另一位。')}</ul>
         <details class="ph-model"><summary>文字模型 · ${[AI.has('gpt')&&AI.textModel(),AI.has('claude')&&(pick.sonnet?'Sonnet 4.6':'Opus 5.6')].filter(Boolean).join(' ＋ ')}</summary>
           ${AI.has('gpt')?modelLabel(false,'ai-gpt-model'):''}${AI.has('claude')?modelLabel(true,'ai-claude-model'):''}
           <p class="ac-muted">选择后下次提问生效，无需重填密钥。型号权限及价格以各自账户为准。语音模型不受影响。</p>
         </details>
         ${pair?`<label class="ai-field">平时由谁回答<select id="ai-main">${['auto','gpt','claude'].map(t=>`<option value="${t}" ${pick.main===t?'selected':''}>${AI.NAMES[t]}</option>`).join('')}</select></label><label class="ai-check"><input type="checkbox" id="ai-both" ${pick.both?'checked':''}> 作文每次都请两位批改</label><label class="ai-check"><input type="checkbox" id="ai-substitute" ${pick.substitute?'checked':''}> 余额不足或服务忙时请另一位回答</label><p class="ac-muted">智能分工用 GPT 背词、造句和练口语，用 Claude 精读、讲错题和做诊断。作文双评和新题核对会分别计费。关闭代答后，普通问题只发给选定的一家。</p>`:''}</section>
-      <section>${moveAction}${local?`<h3>本机 AI · 已解锁</h3><p>本机密码只在这台手机使用。换手机时可以一起搬 AI 和进度，也可以单独搬进度。</p>
-      <div class="ac-flex ph-account"><button type="button" class="ac-btn solid" data-ph-study>去背词</button>${switchBack()}</div>`:
-      `<h3>加到另一台设备</h3>
-        ${info.moves?`<p>在这里复制登录码，到另一台设备贴上，再用同一个密码和 passkey 登录。只做一次，不用再贴密钥。</p><button type="button" class="ac-btn" id="ai-share">复制登录码</button><div id="ai-shared" role="status"></div>
-        <details><summary>在另一台设备怎样做</summary><ol class="ai-steps"><li>打开한틈。用主屏幕图标的话，就由图标打开。</li><li>右上角设置 → AI 老师 → 用登录码登录。</li><li>贴上登录码，输入同一个密码，按「用 passkey 登录」。</li><li>iPhone 要登入同一个 Apple 账户，并开启 iCloud 密码同步。Windows 请选「iPhone、iPad 或 Android 设备」，再用手机扫描。</li></ol></details>`:
-        '<p>这个账户的 passkey 只留在这台设备，登录码在别处打不开。要在另一台私人设备使用，可以选择上面的「AI 和进度一起搬」。</p>'}${otherChoice(false)}`}</section>
+      <section id="ai-old"></section>
+      <section><h3>Google 账户</h3><p>已登录　<b id="ai-who">${esc(G.email())}</b></p>
+        <p class="ac-muted">在另一台设备打开한틈，登录同一个 Google 账户，密钥就在。不用再贴。</p>
+        ${AI.sharesSync()||AI.canShareSync()?`<label class="ai-check"><input type="checkbox" id="ai-sync" ${AI.sharesSync()?'checked':''}> 云同步的设置也存进账户，新设备登录后自动接上学习进度</label>`:''}
+        <button type="button" class="ac-btn" id="ai-out">退出登录</button></section>
       <section><h3>用量</h3><p>今天 <b>${usd(s.today)}</b> · 本月 <b>${usd(s.month)}</b></p>${s.claudeEver?`<p>其中 Claude 本月 <b>${usd(s.claudeMonth)}</b>，这台设备累计 <b>${usd(s.claudeEver)}</b></p>`:''}
         <label class="ai-field">每天最多用<select id="ai-limit">${AI.LIMITS.map(n=>`<option value="${n}" ${n===s.dayLimit?'selected':''}>US$${n}</option>`).join('')}</select></label>
         <p class="ac-muted">只计这台设备，按两家的公开价估算。到了每日上限，或本月到 ${usd(s.monthLimit)}，会自动停止。真正的上限请在 OpenAI 和 Anthropic 设定。</p>
         <button type="button" class="ac-btn" id="ai-check">检查全部模型</button><div id="ai-checked" role="status"></div></section>
       <section><h3>关于我</h3><p>写下背景，AI 会用来挑例子和深浅。存在这台设备，提问时送给回答的那一家。不要写姓名、证件号或其他个人资料。</p>
         <textarea id="ai-about" rows="3" maxlength="1500" aria-label="关于我" placeholder="例如：会日语，想用日语对比来学。目标明年考过 6 级。">${esc(about)}</textarea><button type="button" class="ac-btn" id="ai-about-save">保存</button></section>
-      <section><h3>安全</h3><p>${local?'密钥用本机密码加密。请在私人设备上使用。':'密钥用密码和 passkey 一起加密，少一样都打不开。这个账户只属于한틈，和你其他学习网站的账户分开。'}</p>
-        <label class="ai-field">多久没有操作就上锁<select id="ai-minutes">${L.MINUTES.map(n=>`<option value="${n}" ${n===info.minutes?'selected':''}>${n<60?n+' 分钟':n/60+' 小时'}</option>`).join('')}</select></label>
-        <div class="ac-flex"><button type="button" class="ac-btn" id="ai-shut">现在上锁</button><button type="button" class="ac-btn" id="ai-pass-new">更改密码</button><button type="button" class="ac-btn ai-danger" id="ai-drop-account">${local?'移除本机 AI':'从这台设备删除账户'}</button></div>
-        <p class="ac-muted">${local?forgetNote:'更改密码或密钥后，其他设备仍用旧的。要一起更新，就在那里先上锁，再按「有新的登录码」。'}</p>
-        <details><summary>要知道的事</summary><ul class="ai-points"><li>AI 记录存在这台设备，不会同步，也不在 JSON 备份里。</li><li>内容会送到回答的那一家，OpenAI 或 Anthropic。请先核对服务商的资料保留条款与个人项目设置。</li><li>遗失设备：立即到 OpenAI 和 Anthropic 删除密钥，再在其他设备更换。</li>
+      <section><h3>安全</h3><p>只有你的 Google 账户读得到这些密钥。请为它开启两步验证。退出登录后，这台设备不会留下密钥。</p>
+        <button type="button" class="ac-btn ai-danger" id="ai-wipe">从 Google 账户删除全部密钥</button>
+        <details><summary>要知道的事</summary><ul class="ai-points"><li>AI 记录存在这台设备，不会同步，也不在 JSON 备份里。</li><li>内容会送到回答的那一家，OpenAI 或 Anthropic。请先核对服务商的资料保留条款与个人项目设置。</li><li>遗失设备：先到 Google 账户把那台设备退出登录，再到 OpenAI 和 Anthropic 换一条密钥，在这里更换一次，其他设备会自动跟上。</li>
           <li>同一个网址下的其他学习网站，和这里共用浏览器的存储空间。登录期间，它们如果被人改动，有可能读到密钥。所以请在两家都设每月上限。</li></ul></details></section>`;
     const q=x=>el.querySelector(x);
-    if(info.moves){
-      // Made ready before the tap, because Safari lets a page copy only at once.
-      let ready=null,bad=null;
-      AI.loginCode().then(x=>{ready=x;},e=>{bad=e;});
-      q('#ai-share').onclick=async()=>{
-        const note=q('#ai-shared');
-        if(!ready){note.textContent=bad?AI.say(bad):'正在准备，请再按一次。';return;}
-        const ok=await (navigator.clipboard?.writeText(ready.code)||Promise.reject()).then(()=>true,()=>false);
-        note.innerHTML=`<p>${ok?'已复制。':'请长按下面的文字，全选后复制。'}${ready.sync?'云同步的设置也一起带过去。':''}登录后请删除传送用的那条讯息。</p><textarea readonly rows="3" aria-label="登录码"></textarea>`;
-        note.querySelector('textarea').value=ready.code;
-      };
-    }
     q('#ai-limit').onchange=e=>{AI.spend.limit(+e.target.value);accountPage();};
     q('#ai-about-save').onclick=async()=>{try{await AI.records.set('profile','profile','',{text:q('#ai-about').value});toast('已保存。');}catch(e){toast(AI.say(e));}};
     q('#ai-check').onclick=async()=>{
@@ -1100,16 +973,16 @@ window.AiUI=(()=>{
       }catch(e){out.textContent=e.code==='stopped'?'':AI.say(e);}
       off();b.disabled=false;
     };
-    q('#ai-minutes').onchange=e=>{L.setMinutes(+e.target.value);toast('已保存。');};
-    q('#ai-shut').onclick=()=>L.shut();
-    const keyBox=(teacher,remove=false)=>sheet(AI.NAMES[teacher]+' 密钥',(x,life,d)=>keyForm(x,()=>{
-      d.close();toast(remove?'已移除。':'已验证并加密保存。');accountPage();
-    },teacher==='claude',life,remove));
+    q('#ai-out').onclick=()=>G.signOut();
+    const sync=q('#ai-sync');
+    if(sync)sync.onchange=async()=>{sync.disabled=true;try{await AI.shareSync(sync.checked);toast('已保存。');}catch(e){sync.checked=!sync.checked;toast(AI.say(e));}sync.disabled=false;};
+    oldKeys(q('#ai-old'),page,accountPage);
+    twice(q('#ai-wipe'),'确定删除全部密钥',()=>G.wipe().then(()=>toast('已删除。'),e=>toast(AI.say(e))));
+    const keyBox=teacher=>sheet(AI.NAMES[teacher]+' 密钥',(x,life,d)=>keyForm(x,()=>{
+      d.close();toast('已验证并存进 Google 账户。');accountPage();
+    },teacher==='claude',life));
     el.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>keyBox(b.dataset.key));
-    el.querySelectorAll('[data-forget]').forEach(b=>{
-      if(local)b.onclick=()=>keyBox(b.dataset.forget,true);
-      else twice(b,'确定移除',()=>AI.forget(b.dataset.forget).then(accountPage,e=>toast(AI.say(e))));
-    });
+    el.querySelectorAll('[data-forget]').forEach(b=>twice(b,'确定移除',()=>AI.forget(b.dataset.forget).then(()=>{if(AI.on())accountPage();},e=>toast(AI.say(e)))));
     for(const [id,field] of [['#ai-gpt-model','mini'],['#ai-claude-model','sonnet']]){
       const select=q(id);if(!select)continue;
       select.onchange=()=>{
@@ -1124,13 +997,6 @@ window.AiUI=(()=>{
       q('#ai-both').onchange=e=>AI.choose({both:e.target.checked});
       q('#ai-substitute').onchange=e=>AI.choose({substitute:e.target.checked});
     }
-    if(local){
-      q('#ai-pass-new').onclick=()=>sheet('更改本机密码',(x,life,d)=>phoneForm(x,life,()=>{d.close();toast('已加密保存。');accountPage();},'pass'));
-      twice(q('#ai-drop-account'),'确定移除本机 AI',()=>{AI.removePhone();open('ask');});
-      return;
-    }
-    q('#ai-pass-new').onclick=()=>{made=null;sheet('更改密码',(x,_,d)=>registration(x,()=>{d.close();toast('已更改。旧的 passkey 可以在系统设置里删除。');accountPage();}));};
-    twice(q('#ai-drop-account'),'确定删除账户',()=>L.drop());
   }
 
   // ---------- Opening and leaving ----------
@@ -1138,15 +1004,14 @@ window.AiUI=(()=>{
   const address=()=>{try{history.replaceState(history.state,'',location.pathname+location.search+(shown?'#ai/'+here.page:''));}catch{}};
   function render(){
     page.end();result='';
-    if(here.page==='phone')return phonePage();
-    if(!AI.on())return lockPage(here.page);
+    if(!AI.on())return lockPage();
     if(!ROUTES[here.page]){here.page='ask';address();}
     ROUTES[here.page](here.params);
   }
   /** Shows a page of the AI teacher, from anywhere in the app. */
   function open(target){
     const {page:name,...params}=typeof target==='string'?{page:target}:target||{page:hashTarget()||'ask'};
-    here.page=ROUTES[name]||name==='new'||name==='code'||name==='phone'?name:'ask';here.params=params;
+    here.page=ROUTES[name]?name:'ask';here.params=params;
     if(activeTab!=='ai')return switchTab('ai',{page:here.page,...params});
     shown=true;address();render();window.scrollTo(0,0);
   }
@@ -1162,12 +1027,8 @@ window.AiUI=(()=>{
   function settings(){
     const el=$('ai-settings');
     if(!el)return;
-    const state=!AI.possible?'':AI.on()?'已登录':AI.known()?'已上锁':'未开启';
-    el.innerHTML=`<div><strong>AI 老师</strong><p>${AI.possible?`${AI.on()?(AI.pair()?'OpenAI ＋ Claude':AI.NAMES[AI.main()])+' · '+state:(H.active()?'本机密码':'OpenAI / Claude')+' · '+state}`:'请用 Safari、Chrome 或 Edge 直接打开正式网址。'}</p></div>${AI.possible?`<button type="button" class="ac-btn" id="ai-enter">${AI.on()?'打开':AI.known()?'解锁':'开启'}</button>`:''}`;
-    if(AI.possible&&!H.active()&&AI.known()){
-      el.insertAdjacentHTML('beforeend',`<button type="button" id="ph-direct" class="ac-link">${H.exists()?'切回本机 AI':'设置本机 AI'} · 无需 passkey</button>`);
-      $('ph-direct').onclick=()=>{$('btn-close-settings').click();open('phone');};
-    }
+    const state=!AI.possible?'':AI.on()?'已登录':G.state()==='opening'?'正在登录':AI.known()?'请重新登录':'未登录';
+    el.innerHTML=`<div><strong>AI 老师</strong><p>${AI.possible?`${AI.on()?(AI.pair()?'OpenAI ＋ Claude':AI.NAMES[AI.main()])+' · '+state:'用 Google 账户登录 · '+state}`:'请用 Safari、Chrome 或 Edge 直接打开正式网址。'}</p></div>${AI.possible?`<button type="button" class="ac-btn" id="ai-enter">${AI.on()?'打开':'登录'}</button>`:''}`;
     const b=$('ai-enter');
     if(b)b.onclick=()=>{$('btn-close-settings').click();open({page:'ask'});};
   }
@@ -1176,16 +1037,17 @@ window.AiUI=(()=>{
   tab();
   // Only opening and locking change what a page may show. Anything else, such as a setting
   // made in another tab, must not disturb work that is running.
-  const identity=()=>H.scope()+AI.status()+AI.on();
-  let stood=identity(),profile=H.scope();
+  const identity=()=>G.id()+G.state()+AI.on();
+  let stood=identity(),profile=G.id();
   AI.onChange(()=>{
     tab();settings();
     const now=identity();
     if(now===stood)return;
     stood=now;
-    if(profile!==H.scope()||!AI.on()&&H.active()){
-      profile=H.scope();waiting.clear();
-      document.querySelectorAll('dialog.ai-dialog[open]').forEach(d=>d.close());
+    if(profile!==G.id()){
+      // Another account, or none: nothing of the last one stays on the screen.
+      if(profile){waiting.clear();document.querySelectorAll('dialog.ai-dialog[open]').forEach(d=>d.close());}
+      profile=G.id();
     }
     // A window that is open keeps its text, its next request asks for the login.
     if(shown)render();

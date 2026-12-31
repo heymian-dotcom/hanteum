@@ -76,3 +76,23 @@ for(const engine of [chromium,...(process.env.HANTEUM_WEBKIT?[webkit]:[])]){
     assert.ok((await p.inputValue('.ai-dialog textarea')).includes(meaning));
   });
 }
+
+test('the file takes drafts, papers and speaking along, keeps what the new phone has, and leaves private marks out',{timeout:60000},async t=>{
+  const {device}=await require('./ai-site.cjs').site(t),{p:a}=await device(),{p:b}=await device();
+  await a.evaluate(()=>{
+    const at=Date.now()-60000,save=(k,v)=>localStorage.setItem('hanteum_'+k,JSON.stringify(v));
+    save('writing_pbt_v1',{set:0,q:51,drafts:{0:{51:['가요','와요']}},history:[{set:0,at,answers:{53:['설명이다.']},scores:{53:[7,5,10]},paper:false,exam:false,privateNote:'private_marker'}],exam:null});
+    save('pbt_v1',{practice:{1:false,2:true},history:[{kind:'listening',atTime:at,answers:{1:0},flags:{1:true},plays:{},timeout:false}],active:{kind:'reading',end:at+3600000}});
+    save('speaking_v1',{index:4,attempts:{2:3,4:1}});save('papers_v1',{'96th':['1'.repeat(50),'4'.repeat(50),'56']});save('papers_v1_draft',{'102nd':['123','441','']});
+  });
+  await b.evaluate(()=>{localStorage.setItem('hanteum_writing_pbt_v1',JSON.stringify({set:0,q:51,drafts:{0:{54:['새 글']}},history:[],exam:null}));localStorage.setItem('hanteum_speaking_v1',JSON.stringify({index:2,attempts:{2:5}}));});
+  for(const p of [a,b]){await p.reload();await p.waitForSelector('.dy-tasks');await p.click('#btn-settings');await p.click('#phone-tools>summary');}
+  const [saved]=await Promise.all([a.waitForEvent('download'),a.click('#move-save')]),raw=require('node:fs').readFileSync(await saved.path(),'utf8');
+  assert.ok(!raw.includes('private_marker'));
+  await b.setInputFiles('#move-file',{name:'x.json',mimeType:'application/json',buffer:Buffer.from(raw)});await b.click('#move-confirm');await b.waitForSelector('#modal-settings',{state:'hidden'});
+  const read=()=>b.evaluate(()=>{const x=StudyTransfer.practice();return [x.writing.drafts[0][51],x.writing.drafts[0][54],x.writing.history[0].scores[53],Exam.misses(),Exam.active(),x.exam.history[0].kind,x.speaking.attempts[2],x.speaking.attempts[4],x.papers.saved['96th'][2],x.papers.drafts['102nd'][0]];});
+  const wanted=[['가요','와요'],['새 글'],[7,5,10],1,'','listening',5,1,'56','123'];
+  assert.deepEqual(await read(),wanted);await b.reload();await b.waitForFunction(()=>window.StudyTransfer);assert.deepEqual(await read(),wanted);
+  // A damaged part changes nothing and does not stop the rest.
+  await b.click('#btn-settings');await b.click('#phone-tools>summary');await b.setInputFiles('#move-file',{name:'x.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...JSON.parse(raw),practice:{writing:5,exam:null,speaking:[1]}}))});await b.click('#move-confirm');await b.waitForSelector('#modal-settings',{state:'hidden'});assert.deepEqual(await read(),wanted);
+});

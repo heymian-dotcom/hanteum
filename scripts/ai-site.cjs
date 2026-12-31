@@ -1,8 +1,8 @@
 'use strict';
-// The page for the browser tests of the AI teacher: a virtual passkey, a fake microphone
-// and a stand-in OpenAI, which the browser takes for api.openai.com.
+// The page for the browser tests of the AI teacher: a fake microphone, a stand-in Google
+// login, and a stand-in OpenAI, which the browser takes for api.openai.com.
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require('playwright'),{start}=require('./ai-fake.cjs'),claudeFake=require('./claude-fake.cjs');
+const {chromium}=require('playwright'),{start}=require('./ai-fake.cjs'),claudeFake=require('./claude-fake.cjs'),{google,serve}=require('./google-fake.cjs');
 const base=path.resolve(__dirname,'..'),shots=process.env.HANTEUM_SCREEN_DIR,PASS='correct horse battery 9',KEY='sk-proj-'+'a1B2'.repeat(12);
 const words=b=>b.input.flatMap(x=>typeof x.content==='string'?x.content:x.content.map(c=>c.text||'')).join('\n'),inside=b=>JSON.parse(words(b).match(/<material>\n([\s\S]*?)\n<\/material>/)[1]);
 const fresh=(n,target)=>({target,kind:'blank',passage:'',stem:`내일은 바쁘(    ) 모레 만나요 ${n}.`,mark:'',options:['니까','거나','지만','려고'],key:0,meaning:'聽日忙，不如後日見。',why:['講理由，後面係提議。','唔係二選一。','冇轉折。','唔係打算。']});
@@ -28,7 +28,8 @@ const answers={
 const CLAUDE='sk-ant-api03-'+'c3D4'.repeat(12);
 async function site(t,claude=null){
   const types={html:'text/html',js:'text/javascript',css:'text/css',mp3:'audio/mpeg',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json'};
-  const server=http.createServer((req,res)=>{
+  const g=google(),server=http.createServer(async(req,res)=>{
+    if(await serve(g,req,res))return;
     const file=new URL(req.url,'http://x').pathname.replace(/^\/hanteum\//,'')||'index.html',type=types[file.split('.').pop()];
     if(!type||file.includes('..')||!fs.existsSync(path.join(base,file)))return res.writeHead(404).end();
     res.writeHead(200,{'Content-Type':type});res.end(fs.readFileSync(path.join(base,file)));
@@ -48,13 +49,14 @@ async function site(t,claude=null){
     t.after(()=>assert.deepEqual(errors,[]));
     return {c,p,cdp,authenticatorId,errors,shot:async n=>{if(shots)await p.screenshot({path:path.join(shots,n+'.png'),fullPage:!p.isDialog});}};
   }
-  return {s,claude:c2,device,origin};
+  return {s,g,claude:c2,device,origin};
 }
 const press=(p,text)=>p.locator('#panel-ai button',{hasText:text}).first().click(),login=p=>p.locator('.ai-login .solid').first().click();
+/** Logs in with Google and, the first time, gives the account its OpenAI key. */
+async function signIn(p){await p.evaluate(()=>AiUI.open('ask'));await p.locator('.ai-google:enabled').click();}
 async function register(p){
-  await p.evaluate(()=>AiUI.open('new'));
-  await p.fill('#ai-pass',PASS);await p.fill('#ai-again',PASS);await login(p);await p.waitForSelector('text=再确认一次');await login(p);
+  await signIn(p);
   await p.waitForSelector('#ai-key');await p.fill('#ai-key',KEY);await login(p);await p.waitForSelector('#ai-about');
 }
 
-module.exports={base,shots,PASS,KEY,CLAUDE,answers,words,inside,site,press,login,register};
+module.exports={base,shots,PASS,KEY,CLAUDE,answers,words,inside,site,press,login,signIn,register};

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XlCx1xprXH6zV4h+o5GmOibnpuinzfO+r+/+fUJgnbg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com https://api.anthropic.com; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com 'sha256-XlCx1xprXH6zV4h+o5GmOibnpuinzfO+r+/+fUJgnbg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com https://api.anthropic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; frame-src https://bright-rig-p3zd3.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="한틈韩语" />
@@ -902,23 +902,20 @@
       <div class="space-y-3 text-xs sm:text-sm">
         <section class="cr-install">
           <div>
-            <strong id="app-version">한틈 · v25</strong>
+            <strong id="app-version">한틈 · v26</strong>
             <p id="offline-status" role="status">正在确认离线教材…</p>
           </div>
           <button type="button" class="ac-btn" id="check-updates">检查更新</button>
         </section>
         <section class="ph-gate" id="ai-settings"></section>
         <section class="ph-settings">
-          <button type="button" class="mv-entry" id="device-transfer" data-device-move>
-            <span><b>AI 和进度一起搬</b><small>配对新手机 · 无需重填密钥</small></span><span aria-hidden="true">→</span>
-          </button>
           <label><input type="checkbox" id="phone-first">打开先背词 <small>仅本机</small></label>
           <label><input type="checkbox" id="phone-helper">词卡提问 <small>复制给 ChatGPT</small></label>
           <details id="phone-tools">
             <summary>换手机 · 学习进度</summary>
-            <p>只换 AI 或本机已有进度，可以跳过。用主屏幕图标学习的话，两边都从图标打开。</p>
+            <p>AI 不用搬，新手机登录同一个 Google 账户就有。用主屏幕图标学习的话，两边都从图标打开。</p>
             <strong>旧手机</strong>
-            <p>用隔空投送或保存到「文件」。只分享给自己，文件内有个人学习内容，不包括 AI 密钥、聊天或云同步凭证。</p>
+            <p>用隔空投送或保存到「文件」。包括词卡、每日练习、写作草稿、模考和口语记录。只分享给自己，不包括 AI 密钥、聊天或云同步凭证。</p>
             <div class="ac-flex"><button type="button" id="move-share" class="ac-btn">分享进度</button><button type="button" id="move-save" class="ac-link">保存文件</button></div>
             <strong>新手机</strong>
             <p>选择刚保存的文件，也支持原来的 JSON 备份。</p>
@@ -1164,8 +1161,9 @@
 <script src="./study-exercises.js"></script>
 <script src="./plan-ui.js"></script>
 <script src="./audio-packs.js"></script>
-<script src="./ai-lock.js"></script>
-<script src="./ai-phone.js"></script>
+<script src="./firebase-config.js"></script>
+<script src="./ai-account.js"></script>
+<script src="./ai-old.js"></script>
 <script src="./study-transfer.js"></script>
 <script src="./ai-teach.js"></script>
 <script src="./ai-openai.js"></script>
@@ -1175,7 +1173,6 @@
 <script src="./ai-context.js"></script>
 <script src="./ai-ui.js"></script>
 <script src="./ai-voice.js"></script>
-<script src="./device-move.js"></script>
 <script>
 /* Standalone theme bootstrap: ONLY runs if opened outside Antigravity (e.g. phone Safari/Chrome) */
 (function ensureStandaloneTheme() {
