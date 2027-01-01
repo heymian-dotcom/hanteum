@@ -292,7 +292,7 @@ for(const engine of engines){
     await p.reload();
     await p.waitForSelector('.pl-companion[open]');
     const sync=await p.evaluate(()=>{
-      const c=decodeSyncCode(encodeSyncCode(state));
+      const c={...defaultState(),...JSON.parse(Sync.text()).state};
       const a=Books.merge(c.bookStudy),day=Daily.merge(c.daily)[todayStr()];
       return [a.answers['K4B-09c0'].pick,a.answers['K4B-09x'].pick,Daily.progress(day),Daily.correct('grammar',day.grammar[2]),Books.wrong()];
     });
@@ -363,7 +363,7 @@ test('each edition remembers its own position, with shared cards and no loss of 
     const B=Books;
     B.follow(B.units.get('K4B-06'),'work');
     B.follow(B.units.get('Y62-18'),'write');
-    const copy=decodeSyncCode(encodeSyncCode(state));
+    const copy={...defaultState(),...JSON.parse(Sync.text()).state};
     const bad={places:{'K4B/work':{id:'K1A-09',at:Date.now()+99},'K4B/base':{id:'K4B-09',at:Date.now()+99},
       pub1900:{id:'K4B-06',step:4,at:Date.now()+99}}};
     state.bookStudy=B.merge(bad,copy.bookStudy);
@@ -393,7 +393,7 @@ test('merged submissions cannot hide pending core work when the learner changes 
     D.answer('grammar',old,0,old.position);
     const d=B.follow(B.units.get('K4B-09'),'guide');
     B.submit('K4B-09g0',0);
-    const copy=decodeSyncCode(encodeSyncCode(state));
+    const copy={...defaultState(),...JSON.parse(Sync.text()).state};
     const day=D.merge(state.daily,copy.daily)[todayStr()];
     state.daily[todayStr()]=day;
     const before=day.extra.grammar.map(t=>[t.id,!!t.graded]);

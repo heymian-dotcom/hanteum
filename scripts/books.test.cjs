@@ -55,7 +55,7 @@ for(const engine of engines)test(engine.name()+' shelf, per-volume marks, SRS, s
   await p.tap('[data-sp=back]');
   assert.match(p.url(),/#books\/K4B-05\/main\/words$/);
   const check=await p.evaluate(()=>{
-    const st=decodeSyncCode(encodeSyncCode(state));
+    const st={...defaultState(),...JSON.parse(Sync.text()).state};
     const merged=mergeStates(defaultState(),st);
     return [merged.bookStudy.marks['K4B-05/main']>0,merged.bookStudy.drafts['K4B-05'].text,
       document.documentElement.scrollWidth<=innerWidth];
@@ -220,7 +220,7 @@ for(const engine of engines)test(engine.name()+' saved checkpoint, retry and new
     await tap(p,'[data-bv=next]');
   }
   const result=await p.evaluate(()=>{
-    const data=mergeStates(defaultState(),decodeSyncCode(encodeSyncCode(state))).bookStudy;
+    const data=mergeStates(defaultState(),{...defaultState(),...JSON.parse(Sync.text()).state}).bookStudy;
     const test=data.checks['K4B/main'];
     return [test.previous,test.index,test.items.every(x=>!x.pick),data.marks['goals/K4B/0']>0,
       Object.keys(data.answers),document.documentElement.scrollWidth<=innerWidth];
@@ -244,7 +244,7 @@ for(const engine of engines)test(engine.name()+' publisher ISBN and topic search
   await p.evaluate(()=>switchTab('library'));assert.match(await p.innerText('.bk-home'),/遇到困难/);
   await nextDay(p,'2026-12-24');
   const topic=await p.evaluate(()=>{
-    const d=Daily.today(),b=Books.merge(decodeSyncCode(encodeSyncCode(state)).bookStudy);
+    const d=Daily.today(),b=Books.merge({...defaultState(),...JSON.parse(Sync.text()).state}.bookStudy);
     const key='pub1366/reader/0';
     return [d.book,d.bookRef,d.bookStep,b.marks[key]>0,b.drafts[key].text];
   });
@@ -324,7 +324,7 @@ for(const engine of engines)test(engine.name()+' default paced study completes o
   const later=await p.evaluate(()=>{
     const d=Daily.today(),u=Books.units.get(d.book);
     const stats=Books.remaining(u,Books.covered(null,d));
-    const timer=Books.merge(decodeSyncCode(encodeSyncCode(state)).bookStudy).pace;
+    const timer=Books.merge({...defaultState(),...JSON.parse(Sync.text()).state}.bookStudy).pace;
     for(const w of Books.deck(u))state.progress[w.id]={status:'known',nextReview:Date.now()+999999};
     saveState();
     return [d.book,stats,timer.mode,d.grammar.some(q=>Books.grammar.has(q.id))];
@@ -541,7 +541,7 @@ for(const engine of engines)test(engine.name()+' 309 Yonsei sentence drills, edi
   await tap(p,'[data-bq=check]');
   assert.match(await p.innerText('.bq-out'),/参考写法不同/);
   const history=await p.evaluate(()=>{
-    const b=Books.merge(decodeSyncCode(encodeSyncCode(state)).bookStudy,{marks:{'patterns/A/91':1,'patterns/A/101':1}});
+    const b=Books.merge({...defaultState(),...JSON.parse(Sync.text()).state}.bookStudy,{marks:{'patterns/A/91':1,'patterns/A/101':1}});
     return [b.marks['patterns/A/91']<0,Object.keys(b.marks).length,Object.keys(b.answers).length,Books.wrong().length];
   });
   assert.deepEqual(history,[true,1,0,0]);
@@ -594,7 +594,7 @@ for(const engine of engines)test(engine.name()+' every course unit belongs to on
   assert.equal(await p.inputValue('#bt-draft'),'고장 난 휴대전화를 교환하려고 합니다.');
   assert.ok(await p.isChecked('#bt-done'));
   assert.deepEqual(await p.evaluate(()=>{
-    const B=Books,b=B.merge(decodeSyncCode(encodeSyncCode(state)).bookStudy);
+    const B=Books,b=B.merge({...defaultState(),...JSON.parse(Sync.text()).state}.bookStudy);
     const key=B.sectionKey(B.themes,21);
     return [b.marks[key]>0,b.drafts[key].text===document.querySelector('#bt-draft').value,B.sectionsDone(B.themes)];
   }),[true,true,1]);

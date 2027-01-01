@@ -86,15 +86,6 @@ test('a database that is not ready and a bad line are named, and it goes on by i
   g.refuse='unavailable';assert.equal(await p.evaluate(()=>AI.forget('gpt').then(()=>'ok',e=>e.code)),'offline');assert.equal(await p.evaluate(()=>AI.on()),true);g.refuse='';
 });
 
-test('the settings of the cloud sync go along only when the owner says so',{timeout:60000},async t=>{
-  const {g,device}=await site(t),{p}=await device();await register(p);assert.equal(await p.locator('#ai-sync').count(),0);
-  await p.evaluate(()=>{saveCloudCfg({...defaultCloudCfg(),provider:'gist',gistToken:'token-for-test',gistId:'abc123',autoSync:false});AiUI.open('account');});
-  await p.waitForSelector('#ai-sync');assert.equal(await p.isChecked('#ai-sync'),false);assert.equal(await p.evaluate(()=>AiAccount.keys().sync),undefined);
-  await p.check('#ai-sync');await p.waitForFunction(()=>AI.sharesSync());assert.ok(!JSON.stringify([...g.docs]).includes('token-for-test'));
-  const b=await device();await b.p.route('https://api.github.com/**',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({files:{'hanteum_sync.json':{content:'{}'}}})}));
-  await signIn(b.p);await b.p.waitForFunction(()=>loadCloudCfg().gistId==='abc123');
-});
-
 /** Makes the two accounts of v25 in the page, the way ai-lock.js and ai-phone.js stored them. */
 const v25=async([pass,openai,claude])=>{
   const enc=new TextEncoder(),rnd=n=>crypto.getRandomValues(new Uint8Array(n)),b64=x=>btoa(String.fromCharCode(...new Uint8Array(x))),S=crypto.subtle;

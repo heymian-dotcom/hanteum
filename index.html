@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com 'sha256-m/jaXbLjLbKoPIhEo0fS6KpD8FjBOBvzThXFhB2Gm34='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com https://api.anthropic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; frame-src https://bright-rig-p3zd3.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com 'sha256-QJU6P4xQEtPV3ZYWnKpxW2YOhy+lVkxG/on4IpakDwc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.supabase.co https://api.openai.com wss://api.openai.com https://api.anthropic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; frame-src https://bright-rig-p3zd3.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="한틈韩语" />
@@ -822,7 +822,10 @@
 
       <div class="st-body">
         <p id="settings-toast" class="hidden" role="status"></p>
-        <section class="ph-gate" id="ai-settings"></section>
+        <section class="st-group">
+          <div id="sync-box"></div>
+          <div class="ph-gate" id="ai-settings"></div>
+        </section>
 
         <h4>每日计划</h4>
         <section class="st-group">
@@ -911,124 +914,29 @@
         <section class="st-group">
           <label class="st-row">打开应用先背单词<input type="checkbox" id="phone-first" class="st-switch"></label>
         </section>
-        <h4>备份和换手机</h4>
+        <h4>备份</h4>
         <section class="st-group">
-          <details id="phone-tools">
-            <summary>把学习进度搬到新手机</summary>
-            <p>AI 不用搬，新手机登录同一个 Google 账户就有。用主屏幕图标学习的话，两边都从图标打开。</p>
-            <b>旧手机</b>
-            <p>用隔空投送或保存到「文件」。包括词卡、每日练习、写作草稿、模考和口语记录。只分享给自己，不包括 AI 密钥、聊天或云同步凭证。</p>
-            <div class="ac-flex"><button type="button" id="move-share" class="ac-btn">分享进度</button><button type="button" id="move-save" class="ac-link">保存文件</button></div>
-            <b>新手机</b>
-            <p>选择刚保存的文件，也支持原来的 JSON 备份。</p>
-            <input type="file" accept=".json,application/json,.txt,text/plain" id="move-file" hidden>
-            <button type="button" id="move-open" class="ac-btn">接收进度</button>
-            <div id="move-preview" hidden>
-              <strong>合并预览</strong>
-              <p id="move-count"></p>
-              <p>相同词卡以最近更新为准。教材、每日练习和学习设置也会合并。</p>
-              <div class="ac-flex"><button type="button" id="move-confirm" class="ac-btn solid">确认合并</button><button type="button" id="move-cancel" class="ac-link">取消</button></div>
-            </div>
-            <p id="move-note" role="status"></p>
-          </details>
           <details id="st-backup"><summary>备份、恢复和清空</summary>
-        <div class="pt-3 border-t border-[var(--card-border)] space-y-2">
+          <p>登录 Google 就会自动同步，平时不用备份。备份文件包括全部学习进度、写作草稿和模考，不包括 AI 密钥。</p>
+        <div>
           <div class="flex flex-wrap gap-2">
-            <button id="btn-export-json" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-xs">
-              导出 JSON 备份
+            <button id="btn-export-json" type="button" class="ac-btn">
+              导出备份
             </button>
-            <label class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-xs cursor-pointer">
-              导入 JSON 恢复
+            <label class="ac-btn">
+              导入备份
               <input id="input-import-json" type="file" accept="application/json" class="hidden" />
             </label>
-            <button id="btn-reset-progress" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--error)] hover:opacity-80 ml-auto">
+            <button id="btn-reset-progress" type="button" class="ac-btn ai-danger">
               清空进度
             </button>
           </div>
         </div>
           </details>
-          <details id="st-cloud"><summary>其他同步方式</summary>
-        <p class="ac-muted">云同步与 JSON 备份包含单词、语法、精读和能力自评进度。听力、写作草稿与模考记录只在本机保存，清除网站数据会丢失。</p>
-        <!-- Automatic Cloud Sync (Windows + iPhone + iPad) -->
-        <div class="pt-3 border-t border-[var(--card-border)] space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-semibold text-xs">☁️ 三端自动云同步 (Win / iPhone / iPad)</span>
-            <span id="cloud-status-badge" class="text-xs text-[var(--muted-foreground)]">未配置</span>
-          </div>
-          <p class="text-xs text-[var(--muted-foreground)]">支持多端智能合并（地铁离线刷词 + 公司电脑刷词不会互相覆盖；办公静音设置各自独立）。</p>
-
-          <select id="cloud-provider" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
-            <option value="none">关闭云同步（仅本地保存）</option>
-            <option value="gist">GitHub 非公开 Gist（知道链接者可读）</option>
-            <option value="supabase">Supabase（需自行配置权限）</option>
-          </select>
-
-          <div id="cloud-gist-fields" class="hidden space-y-2">
-            <input id="cloud-gist-token" type="password" autocomplete="off" placeholder="GitHub Token (仅需勾选 gist 权限)"
-              class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono" />
-            <input id="cloud-gist-id" type="text" autocomplete="off" placeholder="Gist ID（首次留空，同步时会自动创建非公开 Gist）"
-              class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono" />
-          </div>
-
-          <div id="cloud-supabase-fields" class="hidden space-y-2">
-            <input id="cloud-sb-url" type="url" autocomplete="off" placeholder="Project URL，如 https://xxxx.supabase.co"
-              class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono" />
-            <input id="cloud-sb-key" type="password" autocomplete="off" placeholder="Supabase anon public key"
-              class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono" />
-            <input id="cloud-sb-id" type="text" autocomplete="off" placeholder="同步标识名（三端填相同，如 my-korean-sync）"
-              class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono" />
-            <details class="text-xs text-[var(--muted-foreground)] surface-subtle p-2 rounded-lg border border-[var(--card-border)]">
-              <summary class="cursor-pointer font-medium">查看 Supabase 表结构（须另配访问权限）</summary>
-              <pre class="mt-1.5 font-mono text-xs whitespace-pre-wrap select-all">create table if not exists hanteum_sync (
-  id text primary key,
-  payload jsonb not null,
-  updated_at bigint not null
-);</pre>
-            </details>
-          </div>
-
-          <div id="cloud-actions-wrap" class="hidden space-y-2">
-            <p class="surface-warn p-2 text-xs">配置码含访问密钥，只可转移至自己的设备。非公开 Gist 持链接可读。Supabase 表结构不含身份验证，请先配置访问权限。</p>
-            <label class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer">
-              <input id="cloud-auto-sync" type="checkbox" class="accent-[var(--primary)]" checked />
-              <span>打开 App 自动合并 &amp; 学习后自动静默同步</span>
-            </label>
-            <div class="flex flex-wrap gap-2">
-              <button id="btn-cloud-sync-now" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90">
-                保存并立即同步
-              </button>
-              <button id="btn-cloud-copy-cfg" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-xs">
-                复制三端配置码
-              </button>
-            </div>
-            <p id="cloud-status-text" class="text-xs text-[var(--muted-foreground)] hidden"></p>
-          </div>
-        </div>
-
-        <!-- Cross-Device Sync Code (PC <-> Phone / iPad Offline & One-click Cloud Config Import) -->
-        <div class="pt-3 border-t border-[var(--card-border)] space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="font-medium text-xs">离线同步码 / 粘贴三端配置码</span>
-            <span id="storage-env-badge" class="text-xs text-[var(--success)] font-medium">离线本地自动保存</span>
-          </div>
-          <p class="text-xs text-[var(--muted-foreground)]">免账号时可复制离线同步码（智能合并进度）；粘贴「三端配置码 (HANTEUM_CFG:)」可一键给 iPhone/iPad 配好云同步。</p>
-          <div class="flex gap-2">
-            <button id="btn-copy-sync" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-medium">
-              生成离线同步码
-            </button>
-            <button id="btn-apply-sync" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-xs">
-              粘贴导入 / 合并
-            </button>
-          </div>
-          <textarea id="sync-code-box" rows="2" placeholder="粘贴 HANTEUM2: 进度同步码，或 HANTEUM_CFG: 三端云同步配置码..."
-            class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono"></textarea>
-        </div>
-
-          </details>
         </section>
         <section class="cr-install">
           <div>
-            <strong id="app-version">한틈 · v27</strong>
+            <strong id="app-version">한틈 · v28</strong>
             <p id="offline-status" role="status">正在确认离线教材…</p>
           </div>
           <button type="button" class="ac-btn" id="check-updates">检查更新</button>
@@ -1099,7 +1007,7 @@
 <script src="./firebase-config.js"></script>
 <script src="./ai-account.js"></script>
 <script src="./ai-old.js"></script>
-<script src="./study-transfer.js"></script>
+<script src="./sync.js"></script>
 <script src="./ai-teach.js"></script>
 <script src="./ai-openai.js"></script>
 <script src="./ai-claude.js"></script>
@@ -4645,69 +4553,13 @@ function saveState(skipCloud = false) {
     stampSettings();
     ensureSyncMeta(state).updatedAt = Date.now();
     persistLocalState(JSON.stringify(state));
-    if (!skipCloud && typeof scheduleCloudPush === 'function') scheduleCloudPush();
+    if (!skipCloud) window.Sync?.soon();
   } catch (e) {}
 }
 
 /* ============================================================================
- * 5B. MULTI-DEVICE SMART MERGE & AUTOMATIC CLOUD SYNC (WIN / IPHONE / IPAD)
+ * 5B. MERGING THE RECORDS OF TWO DEVICES (sync.js carries them)
  * ============================================================================ */
-const CLOUD_CFG_KEY = 'hanteum_cloud_cfg_v1';
-let cloudSyncTimer = null;
-let cloudSyncBusy = false;
-
-function defaultCloudCfg() {
-  return { provider: 'none', gistToken: '', gistId: '', sbUrl: '', sbKey: '', sbId: 'my-korean-sync', autoSync: true, lastSyncAt: 0 };
-}
-
-function loadCloudCfg() {
-  try {
-    const raw = localStorage.getItem(CLOUD_CFG_KEY);
-    if (!raw) return defaultCloudCfg();
-    return { ...defaultCloudCfg(), ...JSON.parse(raw) };
-  } catch (e) { return defaultCloudCfg(); }
-}
-
-function saveCloudCfg(cfg) {
-  try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
-}
-
-function isCloudConfigured(cfg) {
-  if (!cfg || cfg.provider === 'none') return false;
-  if (cfg.provider === 'gist') return !!(cfg.gistToken && cfg.gistToken.trim());
-  if (cfg.provider === 'supabase') return !!(cfg.sbUrl && cfg.sbKey && cfg.sbId);
-  return false;
-}
-
-function encodeCloudConfig(cfg) {
-  const clean = {
-    v: 1,
-    provider: cfg.provider,
-    gistToken: cfg.provider === 'gist' ? (cfg.gistToken || '').trim() : '',
-    gistId: cfg.provider === 'gist' ? (cfg.gistId || '').trim() : '',
-    sbUrl: cfg.provider === 'supabase' ? (cfg.sbUrl || '').trim().replace(/\/+$/, '') : '',
-    sbKey: cfg.provider === 'supabase' ? (cfg.sbKey || '').trim() : '',
-    sbId: cfg.provider === 'supabase' ? (cfg.sbId || 'my-korean-sync').trim() : '',
-    autoSync: cfg.autoSync !== false
-  };
-  const bytes = new TextEncoder().encode(JSON.stringify(clean));
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return 'HANTEUM_CFG:' + btoa(bin);
-}
-
-function decodeCloudConfig(str) {
-  const trimmed = String(str || '').trim();
-  if (!trimmed.startsWith('HANTEUM_CFG:')) throw new Error('not_cfg');
-  const b64 = trimmed.slice('HANTEUM_CFG:'.length).replace(/\s+/g, '');
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const parsed = JSON.parse(new TextDecoder().decode(bytes));
-  if (!parsed || parsed.v !== 1 || !['gist', 'supabase'].includes(parsed.provider)) throw new Error('invalid_cfg');
-  return { ...defaultCloudCfg(), ...parsed };
-}
-
 const ownWordKey = w => 'word:' + w.ko + '|' + w.zh;
 // restore: the learner brings back a backup on purpose, so words deleted since then return with it.
 function mergeStates(local, remote, { restore = false } = {}) {
@@ -4882,109 +4734,6 @@ function fmtShortTime(ts) {
   return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 }
 
-function updateCloudStatusUI(shortLabel, detailMsg = '', isErr = false) {
-  const badge = document.getElementById('cloud-status-badge');
-  const detail = document.getElementById('cloud-status-text');
-  if (badge && shortLabel) {
-    badge.textContent = shortLabel;
-    badge.style.color = isErr ? 'var(--error)' : (shortLabel.includes('已同步') ? 'var(--success)' : 'var(--muted-foreground)');
-  }
-  if (detail && detailMsg) {
-    detail.textContent = detailMsg;
-    detail.style.color = isErr ? 'var(--error)' : 'var(--success)';
-    detail.classList.remove('hidden');
-  }
-}
-
-async function pullRemoteState(cfg) {
-  if (cfg.provider === 'gist') {
-    if (!cfg.gistId) return null;
-    const resp = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId.trim())}`, {
-      headers: {
-        'Authorization': `Bearer ${cfg.gistToken.trim()}`,
-        'Accept': 'application/vnd.github+json'
-      }
-    });
-    if (resp.status === 404) return null;
-    if (!resp.ok) throw new Error(`GitHub API ${resp.status}`);
-    const data = await resp.json();
-    const file=data?.files?.['hanteum_sync.json'];
-    if (!file)return null;
-    // GitHub inlines only the first part of larger Gists. Fetch the exact
-    // version without forwarding the token to a raw-content origin.
-    if(file.truncated){
-      const raw=new URL(file.raw_url);
-      const parts=raw.pathname.split('/');
-      if(raw.origin!=='https://gist.githubusercontent.com'||parts[2]!==cfg.gistId.trim()||parts[3]!=='raw'||parts.at(-1)!=='hanteum_sync.json')
-        throw new Error('云端大文件地址无效，已保留本机进度。');
-      const full=await fetch(raw.href,{credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
-      if(!full.ok)throw new Error('读取完整云端记录失败，请联网重试。');
-      return await full.json();
-    }
-    if(!file.content)throw new Error('云端记录为空，未覆盖进度。');
-    return JSON.parse(file.content);
-  }
-  if (cfg.provider === 'supabase') {
-    const base = cfg.sbUrl.trim().replace(/\/+$/, '');
-    const resp = await fetch(`${base}/rest/v1/hanteum_sync?id=eq.${encodeURIComponent(cfg.sbId.trim())}&select=payload`, {
-      headers: {
-        'apikey': cfg.sbKey.trim(),
-        'Authorization': `Bearer ${cfg.sbKey.trim()}`
-      }
-    });
-    if (!resp.ok) throw new Error(`Supabase API ${resp.status}`);
-    const rows = await resp.json();
-    return Array.isArray(rows) && rows[0]?.payload ? rows[0].payload : null;
-  }
-  return null;
-}
-
-async function pushRemoteState(cfg, st) {
-  const payloadStr = JSON.stringify(st);
-  if (cfg.provider === 'gist') {
-    const headers = {
-      'Authorization': `Bearer ${cfg.gistToken.trim()}`,
-      'Accept': 'application/vnd.github+json',
-      'Content-Type': 'application/json'
-    };
-    const body = JSON.stringify({
-      description: '한틈韩语 三端学习进度同步 (Win/iPhone/iPad)',
-      public: false,
-      files: { 'hanteum_sync.json': { content: payloadStr } }
-    });
-    if (!cfg.gistId || !cfg.gistId.trim()) {
-      const resp = await fetch('https://api.github.com/gists', { method: 'POST', headers, body });
-      if (!resp.ok) throw new Error(`创建 Gist 失败 (${resp.status})`);
-      const created = await resp.json();
-      if (created && created.id) {
-        cfg.gistId = created.id;
-        saveCloudCfg({ ...loadCloudCfg(), gistId: created.id });
-        const idInput = document.getElementById('cloud-gist-id');
-        if (idInput) idInput.value = created.id;
-      }
-    } else {
-      const resp = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId.trim())}`, { method: 'PATCH', headers, body });
-      if (!resp.ok) throw new Error(`更新 Gist 失败 (${resp.status})`);
-    }
-    return;
-  }
-  if (cfg.provider === 'supabase') {
-    const base = cfg.sbUrl.trim().replace(/\/+$/, '');
-    const resp = await fetch(`${base}/rest/v1/hanteum_sync`, {
-      method: 'POST',
-      headers: {
-        'apikey': cfg.sbKey.trim(),
-        'Authorization': `Bearer ${cfg.sbKey.trim()}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'resolution=merge-duplicates'
-      },
-      body: JSON.stringify({ id: cfg.sbId.trim(), payload: st, updated_at: Date.now() })
-    });
-    if (!resp.ok) throw new Error(`Supabase 写入失败 (${resp.status})`);
-  }
-}
-
-let cloudSyncPending = false;
 let resets = 0;
 let studySessionTouched = false;
 
@@ -5025,83 +4774,10 @@ function stateSyncDigest(st) {
   });
 }
 
-async function syncWithCloud({ silent = false, source = 'manual' } = {}) {
-  if (lockedRecord) return false;
-  const cfg = loadCloudCfg();
-  if (!isCloudConfigured(cfg)) {
-    updateCloudStatusUI('云同步', '', false);
-    return false;
-  }
-  if (cloudSyncBusy) {
-    if (source === 'push' || source === 'manual') cloudSyncPending = true;
-    return false;
-  }
-  cloudSyncBusy = true;
-  cloudSyncPending = false;
-  updateCloudStatusUI('同步中...', silent ? '' : '正在连接云端并智能合并三端记录...', false);
-
-  try {
-    const begun = resets, remote = await pullRemoteState(cfg);
-    // The learner emptied this device while the old copy was on its way.
-    if (resets !== begun) return false;
-    let remoteDigest = '';
-    if (remote) {
-      remoteDigest = stateSyncDigest(remote);
-      const beforeDigest = stateSyncDigest(state);
-      const merged = mergeStates(state, remote);
-      const afterDigest = stateSyncDigest(merged);
-      if (beforeDigest !== afterDigest) {
-        state = merged;
-        savedSettings = null;
-        saveState(true);
-        updateHeaderStats();
-        if (studyQueue.length === 0) {
-          buildStudyQueue(false);
-        } else if (source === 'boot' && !studySessionTouched && studyIndex === 0 && !cardRevealed && !cardHintLevel && !cardConjExpanded) {
-          buildStudyQueue(false);
-        } else if (source !== 'push') {
-          buildStudyQueue(false, { preserveCurrent: true });
-        }
-        if (activeTab === 'grammar') renderGrammarList();
-        if (activeTab === 'reading') renderReadingTab();
-        if (activeTab === 'vocab') renderVocabList(false);
-        if (activeTab === 'books') BookUI.refresh();
-      }
-    }
-    // Sync may have been turned off or pointed elsewhere while the download was running.
-    if (loadCloudCfg().provider !== cfg.provider) {
-      updateCloudStatusUI('云同步', '', false);
-      return false;
-    }
-    const needPush = !remote || (cfg.provider === 'gist' && !cfg.gistId) || source === 'push' || stateSyncDigest(state) !== remoteDigest;
-    if (needPush) {
-      await pushRemoteState(cfg, state);
-    }
-    const lastSyncAt = Date.now();
-    saveCloudCfg({ ...loadCloudCfg(), lastSyncAt });
-    const tStr = fmtShortTime(lastSyncAt);
-    updateCloudStatusUI(`已同步 ${tStr}`, `☁️ 三端双向合并成功（${tStr}）！已同步 ${Object.keys(state.progress || {}).length} 词、${Object.keys(state.readingDone || {}).length} 篇阅读。`, false);
-    if (!silent) showTinyNotice(`云同步成功 (${tStr})`);
-    return true;
-  } catch (err) {
-    const msg = err && err.message ? err.message : '网络不可用';
-    updateCloudStatusUI('离线待同步', `云同步失败（${msg}），学习进度已安全保存在本地，联网后会自动重试。`, true);
-    if (!silent) showTinyNotice(`云同步失败：${msg}（本地已保存）`);
-    return false;
-  } finally {
-    cloudSyncBusy = false;
-    if (cloudSyncPending) {
-      cloudSyncPending = false;
-      scheduleCloudPush();
-    }
-  }
-}
-
-function scheduleCloudPush() {
-  const cfg = loadCloudCfg();
-  if (!isCloudConfigured(cfg) || cfg.autoSync === false) return;
-  clearTimeout(cloudSyncTimer);
-  cloudSyncTimer = setTimeout(() => { syncWithCloud({ silent: true, source: 'push' }); }, 3500);
+/** The record after a fresh start: words of one's own, settings and papers stay. */
+function emptied(st) {
+  return { ...st, daily: {}, courseChecks: {}, bookStudy: Books.empty(), progress: {}, grammarDone: {}, grammarMistakes: {},
+    readingDone: {}, readingMistakes: {}, syncMeta: { ...defaultSyncMeta(), settingsAt: st.syncMeta?.settingsAt || 0 }, stats: defaultState().stats };
 }
 
 function allWords() {
@@ -7414,78 +7090,6 @@ function parseBatchText(raw) {
   return parsed;
 }
 
-function encodeSyncCode(st) {
-  const payload = {
-    v: 2,
-    dy: st.daily || {},
-    ck: st.courseChecks || {},
-    bs: st.bookStudy || Books.empty(),
-    p: st.progress || {},
-    gd: st.grammarDone || {},
-    gm: st.grammarMistakes || {},
-    rd: st.readingDone || {},
-    rm: st.readingMistakes || {},
-    cw: st.customWords || [],
-    sm: st.syncMeta || defaultSyncMeta(),
-    s: st.settings || {},
-    st: st.stats || {}
-  };
-  const json = JSON.stringify(payload);
-  const bytes = new TextEncoder().encode(json);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return 'HANTEUM2:' + btoa(bin);
-}
-
-function decodeSyncCode(code) {
-  const trimmed = String(code || '').trim();
-  if (!trimmed) throw new Error('empty');
-  let parsed;
-  if (trimmed.startsWith('HANTEUM2:')) {
-    const b64 = trimmed.slice('HANTEUM2:'.length).replace(/\s+/g, '');
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const json = new TextDecoder().decode(bytes);
-    parsed = JSON.parse(json);
-    if (parsed && parsed.v === 2) {
-      return {
-        ...defaultState(),
-        daily: parsed.dy || {},
-        courseChecks: Curriculum.mergeChecks(parsed.ck),
-        bookStudy: Books.merge(parsed.bs),
-        progress: parsed.p || {},
-        grammarDone: parsed.gd || {},
-        grammarMistakes: parsed.gm || {},
-        readingDone: parsed.rd || {},
-        readingMistakes: parsed.rm || {},
-        customWords: Array.isArray(parsed.cw) ? parsed.cw : [],
-        syncMeta: { ...defaultSyncMeta(), ...(parsed.sm || {}) },
-        settings: { ...defaultState().settings, ...(parsed.s || {}) },
-        stats: { ...defaultState().stats, ...(parsed.st || {}) }
-      };
-    }
-  } else {
-    parsed = JSON.parse(trimmed);
-    if (parsed && typeof parsed === 'object') {
-      return {
-        ...defaultState(),
-        ...parsed,
-        progress: parsed.progress || {},
-        grammarDone: parsed.grammarDone || {},
-        grammarMistakes: parsed.grammarMistakes || {},
-        readingDone: parsed.readingDone || {},
-        readingMistakes: parsed.readingMistakes || {},
-        customWords: Array.isArray(parsed.customWords) ? parsed.customWords : [],
-        syncMeta: { ...defaultSyncMeta(), ...(parsed.syncMeta || {}) },
-        settings: { ...defaultState().settings, ...(parsed.settings || {}) },
-        stats: { ...defaultState().stats, ...(parsed.stats || {}) }
-      };
-    }
-  }
-  throw new Error('invalid');
-}
-
 function updateHeaderStats() {
   rolloverDailyStatsIfNeeded(state);
 
@@ -7749,45 +7353,6 @@ function initEvents() {
 
   // Settings & Cloud Sync modal
   const setModal = document.getElementById('modal-settings');
-  const syncCloudFieldsVisibility = () => {
-    const prov = document.getElementById('cloud-provider')?.value || 'none';
-    document.getElementById('cloud-gist-fields')?.classList.toggle('hidden', prov !== 'gist');
-    document.getElementById('cloud-supabase-fields')?.classList.toggle('hidden', prov !== 'supabase');
-    document.getElementById('cloud-actions-wrap')?.classList.toggle('hidden', prov === 'none');
-  };
-  const populateCloudForm = () => {
-    const cfg = loadCloudCfg();
-    const provEl = document.getElementById('cloud-provider');
-    if (!provEl) return;
-    provEl.value = cfg.provider || 'none';
-    document.getElementById('cloud-gist-token').value = cfg.gistToken || '';
-    document.getElementById('cloud-gist-id').value = cfg.gistId || '';
-    document.getElementById('cloud-sb-url').value = cfg.sbUrl || '';
-    document.getElementById('cloud-sb-key').value = cfg.sbKey || '';
-    document.getElementById('cloud-sb-id').value = cfg.sbId || 'my-korean-sync';
-    document.getElementById('cloud-auto-sync').checked = cfg.autoSync !== false;
-    syncCloudFieldsVisibility();
-    if (isCloudConfigured(cfg)) {
-      const tStr = cfg.lastSyncAt ? `已同步 ${fmtShortTime(cfg.lastSyncAt)}` : '已配置';
-      updateCloudStatusUI(tStr);
-    } else {
-      updateCloudStatusUI('未配置');
-    }
-  };
-  const readCloudForm = () => {
-    const prev = loadCloudCfg();
-    return {
-      ...prev,
-      provider: document.getElementById('cloud-provider')?.value || 'none',
-      gistToken: (document.getElementById('cloud-gist-token')?.value || '').trim(),
-      gistId: (document.getElementById('cloud-gist-id')?.value || '').trim(),
-      sbUrl: (document.getElementById('cloud-sb-url')?.value || '').trim().replace(/\/+$/, ''),
-      sbKey: (document.getElementById('cloud-sb-key')?.value || '').trim(),
-      sbId: (document.getElementById('cloud-sb-id')?.value || 'my-korean-sync').trim(),
-      autoSync: !!document.getElementById('cloud-auto-sync')?.checked
-    };
-  };
-
   const fillSettings = () => {
     PlanUI.settings();
     document.getElementById('setting-track').value=state.settings.wordTrack||'path';
@@ -7798,14 +7363,10 @@ function initEvents() {
     document.getElementById('setting-tts-rate').value = String(Number(state.settings.ttsRate) || 1);
     document.getElementById('setting-show-ja-ex').checked = state.settings.showJaEx !== false;
   };
-  StudyTransfer.init(fillSettings);
   const openSet = () => {
     AudioPacks.refresh();
     document.dispatchEvent(new Event('hanteum:settings'));
     fillSettings();
-    populateCloudForm();
-    const syncBox = document.getElementById('sync-code-box');
-    if (syncBox) syncBox.value = '';
     document.getElementById('settings-toast').classList.add('hidden');
     setModal.classList.remove('hidden'); setModal.classList.add('flex');
     setModal.firstElementChild.scrollTop=0;
@@ -7816,53 +7377,6 @@ function initEvents() {
   document.getElementById('btn-close-settings').addEventListener('click', closeSet);
   setModal.addEventListener('click', e => { if (onBackdrop(e, setModal)) closeSet(); });
 
-
-  document.getElementById('cloud-provider')?.addEventListener('change', () => {
-    syncCloudFieldsVisibility();
-    const cfg = readCloudForm();
-    saveCloudCfg(cfg);
-    if (cfg.provider === 'none') updateCloudStatusUI('云同步', '已关闭云同步，当前仅在本地保存。', false);
-  });
-
-  document.getElementById('cloud-auto-sync')?.addEventListener('change', () => {
-    saveCloudCfg(readCloudForm());
-  });
-
-  document.getElementById('btn-cloud-sync-now')?.addEventListener('click', async () => {
-    const cfg = readCloudForm();
-    if (!isCloudConfigured(cfg)) {
-      updateCloudStatusUI('配置不完整', cfg.provider === 'gist' ? '请先填写 GitHub Token（仅需勾选 gist 权限）。' : '请完整填写 Supabase URL、anon key 和同步标识名。', true);
-      return;
-    }
-    saveCloudCfg(cfg);
-    await syncWithCloud({ silent: false });
-  });
-
-  document.getElementById('btn-cloud-copy-cfg')?.addEventListener('click', () => {
-    const cfg = readCloudForm();
-    if (!isCloudConfigured(cfg)) {
-      updateCloudStatusUI('配置不完整', '请先填好并保存云同步参数后再复制三端配置码。', true);
-      return;
-    }
-    if (cfg.provider === 'gist' && !cfg.gistId) {
-      updateCloudStatusUI('请先同步建表', '请先点一次「保存并立即同步」自动生成 Gist ID，再复制三端配置码（否则多台设备会建出不同的 Gist）。', true);
-      return;
-    }
-    saveCloudCfg(cfg);
-    const code = encodeCloudConfig(cfg);
-    const box = document.getElementById('sync-code-box');
-    box.value = code;
-    box.focus();
-    box.select();
-    const toast = document.getElementById('settings-toast');
-    const doneMsg = '三端配置码 (HANTEUM_CFG:) 已生成！仅发给自己手机/iPad，粘贴点「粘贴导入 / 合并」即可免填密钥一键同步。';
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(() => { toast.textContent = doneMsg; toast.classList.remove('hidden'); })
-        .catch(() => { toast.textContent = doneMsg; toast.classList.remove('hidden'); });
-    } else {
-      toast.textContent = doneMsg; toast.classList.remove('hidden');
-    }
-  });
 
   document.getElementById('setting-daily-new').addEventListener('change', (e) => {
     state.settings.dailyNew = Number(e.target.value); Daily.noteWords(true); saveState(); buildStudyQueue(false); updateHeaderStats();
@@ -7884,77 +7398,8 @@ function initEvents() {
     state.settings.showJaEx = e.target.checked; saveState(); renderFlashcard(); if (activeTab === 'grammar') renderGrammarList();
   });
 
-  document.getElementById('btn-copy-sync')?.addEventListener('click', () => {
-    const code = encodeSyncCode(state);
-    const box = document.getElementById('sync-code-box');
-    box.value = code;
-    box.focus();
-    box.select();
-    const toast = document.getElementById('settings-toast');
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(() => {
-        toast.textContent = '离线同步码已生成并复制到剪贴板！在另一台设备粘贴点「粘贴导入 / 合并」即可。';
-        toast.classList.remove('hidden');
-      }).catch(() => {
-        toast.textContent = '离线同步码已生成在上方文本框，请长按/Ctrl+C 全选复制。';
-        toast.classList.remove('hidden');
-      });
-    } else {
-      toast.textContent = '离线同步码已生成在上方文本框，请长按/Ctrl+C 全选复制。';
-      toast.classList.remove('hidden');
-    }
-  });
-
-  document.getElementById('btn-apply-sync')?.addEventListener('click', async () => {
-    const box = document.getElementById('sync-code-box');
-    const toast = document.getElementById('settings-toast');
-    const raw = (box.value || '').trim();
-    if (raw.startsWith('HANTEUM_CFG:')) {
-      try {
-        const cfg = decodeCloudConfig(raw);
-        saveCloudCfg(cfg);
-        populateCloudForm();
-        box.value = '';
-        toast.textContent = '已导入三端云同步配置！正在自动拉取并合并云端学习记录...';
-        toast.classList.remove('hidden');
-        await syncWithCloud({ silent: false });
-      } catch (err) {
-        toast.textContent = '三端配置码格式无效，请确认完整复制（以 HANTEUM_CFG: 开头）。';
-        toast.classList.remove('hidden');
-      }
-      return;
-    }
-    try {
-      const incoming = decodeSyncCode(raw);
-      state = mergeStates(state, incoming);
-      savedSettings = null;
-      saveState();
-      updateHeaderStats();
-      applyAudioUI();
-      
-      buildStudyQueue(false);
-      renderVocabList(true);
-      if (activeTab === 'grammar') renderGrammarList();
-      if (activeTab === 'reading') renderReadingTab();
-      if (activeTab === 'drill') nextDrillQuestion();
-      if (activeTab === 'books') BookUI.refresh();
-      fillSettings();
-      const progCount = Object.keys(state.progress || {}).length;
-      const gErr = grammarMistakeCount();
-      const rDone = Object.keys(state.readingDone || {}).length;
-      const rErr = readingMistakeCount();
-      const cCount = (state.customWords || []).length;
-      toast.textContent = `智能合并同步成功！当前共 ${progCount} 词记录、${rDone} 篇阅读（错题 ${rErr}）、${gErr} 条语法错题、${cCount} 个自建词。`;
-      toast.classList.remove('hidden');
-      box.value = '';
-    } catch (err) {
-      toast.textContent = '同步码格式无效，请确认已完整复制（HANTEUM2: 或 HANTEUM_CFG: 开头）。';
-      toast.classList.remove('hidden');
-    }
-  });
-
   document.getElementById('btn-export-json').addEventListener('click', () => {
-    const jsonText = JSON.stringify(lockedRecord || state, null, 2);
+    const jsonText = JSON.stringify(Sync.backup(), null, 2);
     const filename = `hanteum-korean-backup-${todayStr()}.json`;
     if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.hanteumShare) {
       window.webkit.messageHandlers.hanteumShare.postMessage({ filename, content: jsonText });
@@ -7970,7 +7415,7 @@ function initEvents() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
     const t = document.getElementById('settings-toast');
-    t.textContent = '已导出 JSON 备份文件。'; t.classList.remove('hidden');
+    t.textContent = '已导出备份文件。'; t.classList.remove('hidden');
   });
   document.getElementById('input-import-json').addEventListener('change', (e) => {
     const file = e.target.files?.[0];
@@ -7994,6 +7439,7 @@ function initEvents() {
             stats: { ...defaultState().stats, ...(data.stats || {}) }
           }, { restore: true });
           savedSettings = null;
+          Sync.restore(data);
           saveState();
           updateHeaderStats(); applyAudioUI();  buildStudyQueue(false); renderVocabList(true);
           if (activeTab === 'grammar') renderGrammarList();
@@ -8003,7 +7449,7 @@ function initEvents() {
           const t = document.getElementById('settings-toast');
           t.textContent = '备份恢复并合并成功！'; t.classList.remove('hidden');
         }
-      } catch (err) { showTinyNotice('JSON 文件格式无效'); }
+      } catch (err) { showTinyNotice('这不是한틈的备份文件'); }
       finally { e.target.value = ''; }
     };
     reader.readAsText(file);
@@ -8020,35 +7466,18 @@ function initEvents() {
     }
     resetArmed = false; btn.textContent = '清空进度';
     resets++;
-    state.daily = {}; state.courseChecks = {}; state.bookStudy = Books.empty(); state.progress = {}; state.grammarDone = {}; state.grammarMistakes = {};
-    state.readingDone = {}; state.readingMistakes = {};
-    state.syncMeta = defaultSyncMeta();
+    state = emptied(state); savedSettings = null;
     readingSessionAns = {}; readingStudyRevealed = {};
-    state.stats = defaultState().stats;
     saveState(true); updateHeaderStats(); buildStudyQueue(false); renderVocabList(false);
     if (activeTab === 'grammar') renderGrammarList();
     if (activeTab === 'reading') renderReadingTab();
     if (activeTab === 'books') BookUI.refresh();
-    // The cloud copy is left alone. Merging it again would undo the reset, so that waits for the learner.
-    const cfg = loadCloudCfg(), cloud = isCloudConfigured(cfg);
-    if (cloud) {
-      clearTimeout(cloudSyncTimer);
-      saveCloudCfg({ ...cfg, autoSync: false });
-      populateCloudForm();
-      updateCloudStatusUI('自动同步已暂停', '云端仍保留清空前的记录，再次同步会把它们合并回来。'
-        + (cfg.provider === 'gist' ? '想从零开始，请先在 GitHub 删除那份 Gist，清空这里的 Gist ID，点「保存并立即同步」，再打开自动静默同步。' : '想从零开始，请先删除云端那份记录，再打开自动静默同步。'));
-    }
-    showTinyNotice(cloud ? '已清空本机记录，自动同步已暂停，云端仍保留旧记录' : '已清空词卡、语法、阅读和课程自评。听写、模考及自建词包已保留');
+    showTinyNotice(Sync.emptiedHere() ? '已清空，其他设备也会一起清空。听写、模考和自建词保留' : '已清空词卡、语法、阅读和课程自评。听写、模考和自建词保留');
   });
 
-  window.addEventListener('online', () => {
-    if (loadCloudCfg().autoSync !== false) syncWithCloud({ silent: true, source: 'visibility' });
-  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       DailyUI.checkDate();
-      const cfg = loadCloudCfg();
-      if (isCloudConfigured(cfg) && cfg.autoSync !== false) syncWithCloud({ silent: true, source: 'visibility' });
     }
   });
 
@@ -8119,7 +7548,7 @@ PlanUI.init();
 AudioPacks.init();
 if(BookUI.hashTarget())switchTab('books',BookUI.hashTarget());
 else if(AiUI.hashTarget())switchTab('ai',AiUI.hashTarget());
-else switchTab(location.hash === '#speaking' ? 'speaking' : location.hash==='#course'?'course':(!location.hash&&StudyTransfer.first())?'study':'home');
+else switchTab(location.hash === '#speaking' ? 'speaking' : location.hash==='#course'?'course':(!location.hash&&Nav.first())?'study':'home');
 window.addEventListener('hashchange', () => {
   if(BookUI.hashTarget())switchTab('books',BookUI.hashTarget());
   if (AiUI.hashTarget()) AiUI.open(AiUI.hashTarget());
@@ -8127,24 +7556,7 @@ window.addEventListener('hashchange', () => {
   if (location.hash === '#course' && activeTab !== 'course') switchTab('course');
 });
 buildStudyQueue(false);
-(function initCloudBootSync() {
-  const cfg = loadCloudCfg();
-  if (isCloudConfigured(cfg)) {
-    updateCloudStatusUI(cfg.lastSyncAt ? `已同步 ${fmtShortTime(cfg.lastSyncAt)}` : '已配置');
-    if (cfg.autoSync !== false) syncWithCloud({ silent: true, source: 'boot' });
-  }
-})();
-
-(function initMobileRuntime() {
-  const badge = document.getElementById('storage-env-badge');
-  const isNativeIos = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.hanteumStorage);
-  const isStandalonePwa = (window.navigator && window.navigator.standalone === true) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-  if (badge) {
-    if (isNativeIos) badge.textContent = 'iPhone 原生本地文件 + 自动保存';
-    else if (isStandalonePwa) badge.textContent = '主屏幕 App · 本地自动保存';
-    else badge.textContent = '浏览器 · 本地自动保存';
-  }
-})();
+Sync.init();
 </script>
 <script src="./offline.js"></script>
 </body>

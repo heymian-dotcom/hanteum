@@ -910,11 +910,11 @@ window.AiUI=(()=>{
     };
   }
   /** The Google login, on its page and in the window over a word card. `done` runs once the AI is open. */
-  function gate(el,life,done){
+  function gate(el,life,done,ready=()=>AI.on()){
     let over=false;
     const draw=()=>{
       if(over||!el.isConnected)return;
-      if(AI.on()){over=true;return done();}
+      if(ready()){over=true;return done();}
       const state=G.state(),bad=G.failure();
       if(state==='opening'){el.innerHTML='<p class="ai-wait" role="status">正在登录</p>';return;}
       // Logged in, but no key yet: that takes the whole page.
@@ -999,8 +999,7 @@ window.AiUI=(()=>{
       <section><h3>讲解</h3><div class="ai-bar">${langField()}${levelField()}</div></section>
       <section id="ai-old"></section>
       <section><h3>Google 账户</h3><p>已登录　<b id="ai-who">${esc(G.email())}</b></p>
-        <p class="ac-muted">在另一台设备打开한틈，登录同一个 Google 账户，密钥就在。不用再贴。</p>
-        ${AI.sharesSync()||AI.canShareSync()?`<label class="ai-check"><input type="checkbox" id="ai-sync" ${AI.sharesSync()?'checked':''}> 云同步的设置也存进账户，新设备登录后自动接上学习进度</label>`:''}
+        <p class="ac-muted">在另一台设备打开한틈，登录同一个 Google 账户，密钥和学习进度都在。</p>
         <button type="button" class="ac-btn" id="ai-out">退出登录</button></section>
       <section><h3>用量</h3><p>今天 <b>${usd(s.today)}</b> · 本月 <b>${usd(s.month)}</b></p>${s.claudeEver?`<p>其中 Claude 本月 <b>${usd(s.claudeMonth)}</b>，这台设备累计 <b>${usd(s.claudeEver)}</b></p>`:''}
         <label class="ai-field">每天最多用<select id="ai-limit">${AI.LIMITS.map(n=>`<option value="${n}" ${n===s.dayLimit?'selected':''}>US$${n}</option>`).join('')}</select></label>
@@ -1010,7 +1009,7 @@ window.AiUI=(()=>{
         <textarea id="ai-about" rows="3" maxlength="1500" aria-label="关于我" placeholder="例如：会日语，想用日语对比来学。目标明年考过 6 级。">${esc(about)}</textarea><button type="button" class="ac-btn" id="ai-about-save">保存</button></section>
       <section><h3>安全</h3><p>只有你的 Google 账户读得到这些密钥。请为它开启两步验证。退出登录后，这台设备不会留下密钥。</p>
         <button type="button" class="ac-btn ai-danger" id="ai-wipe">从 Google 账户删除全部密钥</button>
-        <details><summary>要知道的事</summary><ul class="ai-points"><li>AI 记录存在这台设备，不会同步，也不在 JSON 备份里。</li><li>内容会送到回答的那一家，OpenAI 或 Anthropic。请先核对服务商的资料保留条款与个人项目设置。</li><li>遗失设备：先到 Google 账户把那台设备退出登录，再到 OpenAI 和 Anthropic 换一条密钥，在这里更换一次，其他设备会自动跟上。</li>
+        <details><summary>要知道的事</summary><ul class="ai-points"><li>AI 记录存在这台设备，不会同步，也不在备份里。</li><li>内容会送到回答的那一家，OpenAI 或 Anthropic。请先核对服务商的资料保留条款与个人项目设置。</li><li>遗失设备：先到 Google 账户把那台设备退出登录，再到 OpenAI 和 Anthropic 换一条密钥，在这里更换一次，其他设备会自动跟上。</li>
           <li>同一个网址下的其他学习网站，和这里共用浏览器的存储空间。登录期间，它们如果被人改动，有可能读到密钥。所以请在两家都设每月上限。</li></ul></details></section>`;
     const q=x=>el.querySelector(x);
     bindPrefs(el);
@@ -1026,8 +1025,6 @@ window.AiUI=(()=>{
       off();b.disabled=false;
     };
     q('#ai-out').onclick=()=>G.signOut();
-    const sync=q('#ai-sync');
-    if(sync)sync.onchange=async()=>{sync.disabled=true;try{await AI.shareSync(sync.checked);toast('已保存。');}catch(e){sync.checked=!sync.checked;toast(AI.say(e));}sync.disabled=false;};
     oldKeys(q('#ai-old'),page,accountPage);
     twice(q('#ai-wipe'),'确定删除全部密钥',()=>G.wipe().then(()=>toast('已删除。'),e=>toast(AI.say(e))));
     const keyBox=teacher=>sheet(AI.NAMES[teacher]+' 密钥',(x,life,d)=>keyForm(x,()=>{
@@ -1079,8 +1076,8 @@ window.AiUI=(()=>{
   function settings(){
     const el=$('ai-settings');
     if(!el)return;
-    const state=!AI.possible?'':AI.on()?'已登录':G.state()==='opening'?'正在登录':AI.known()?'请重新登录':'未登录';
-    el.innerHTML=`<div><strong>AI 老师</strong><p>${AI.possible?`${AI.on()?(AI.pair()?'OpenAI ＋ Claude':AI.NAMES[AI.main()])+' · '+state:'用 Google 账户登录 · '+state}`:'请用 Safari、Chrome 或 Edge 直接打开正式网址。'}</p></div>${AI.possible?`<button type="button" class="ac-btn" id="ai-enter">${AI.on()?'打开':'登录'}</button>`:''}`;
+    const state=!AI.possible?'':AI.on()?'已登录':G.state()==='opening'?'正在登录':G.state()==='open'?'还没有加入密钥':G.id()?'密钥暂时读不到':AI.known()?'请重新登录':'未登录';
+    el.innerHTML=`<div><strong>AI 老师</strong><p>${AI.possible?`${AI.on()?(AI.pair()?'OpenAI ＋ Claude':AI.NAMES[AI.main()])+' · '+state:(G.id()?'OpenAI / Claude':'用 Google 账户登录')+' · '+state}`:'请用 Safari、Chrome 或 Edge 直接打开正式网址。'}</p></div>${AI.possible?`<button type="button" class="ac-btn" id="ai-enter">${AI.on()?'打开':G.state()==='open'?'加入':G.id()?'查看':'登录'}</button>`:''}`;
     const b=$('ai-enter');
     if(b)b.onclick=()=>{$('btn-close-settings').click();open({page:'ask'});};
   }
@@ -1112,5 +1109,5 @@ window.AiUI=(()=>{
     else if(activeTab==='grammar'||activeTab==='reading')DailyUI.refresh();
     else if(activeTab==='study')renderFlashcard();
   }
-  return {open,leave,returnPoint,hashTarget,today,rescue,why,wordLink,debrief,essay,scan,speech,md,tappable};
+  return {open,leave,returnPoint,hashTarget,gate,today,rescue,why,wordLink,debrief,essay,scan,speech,md,tappable};
 })();

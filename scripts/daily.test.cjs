@@ -151,7 +151,7 @@ test('daily quotas retain work, follow stage changes, preserve partial reading a
   assert.equal(today.reading[0].id,first.reading[1].id);
   assert.deepEqual(today.reading[0].answers,[0,null]);
   const merged=await p.evaluate(()=>{
-    const remote=decodeSyncCode(encodeSyncCode(state));
+    const remote={...defaultState(),...JSON.parse(Sync.text()).state};
     const data=remote.daily[todayStr()];
     data.reading[0].answers=[null,3];
     data.reading[0].at=Date.now()+10;

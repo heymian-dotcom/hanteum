@@ -41,3 +41,13 @@ test('only ciphertext of the right shape is taken, and only from a Google login'
   assert.equal((await post(root+':commit',{writes:[{update:{name:`projects/${PROJECT}/databases/hanteum-db/documents/other/x`,fields:{}}}]},me.idToken)).status,403,'there is no other place');
   const mail=await other();assert.equal((await write(mail.localId,mail.idToken)).status,403,'a login by e-mail is not enough');
 });
+test('the study record is open to its own account alone, and only in the right shape',async()=>{
+  const me=await google('learner'),stranger=await google('other'),name=uid=>`projects/${PROJECT}/databases/hanteum-db/documents/progress/${uid}`;
+  const put=(at,token,change={},stamp=true)=>{const fields={uid:{stringValue:at},v:{integerValue:'1'},data:{bytesValue:'H4sIAAAA'},...change};for(const k of Object.keys(fields))if(!fields[k])delete fields[k];
+    return post(root+':commit',{writes:[{update:{name:name(at),fields},...(stamp&&{updateTransforms:[{fieldPath:'updatedAt',setToServerValue:'REQUEST_TIME'}]})}]},token);};
+  const read=(uid,token)=>post(`${root}/progress/${uid}`,null,token,'GET');
+  assert.equal((await put(me.localId,me.idToken)).status,200);assert.equal((await read(me.localId,me.idToken)).status,200);assert.equal((await put(me.localId,me.idToken,{data:{bytesValue:Buffer.alloc(900000,7).toString('base64')}})).status,200,'a large record fits');
+  for(const t of [stranger.idToken,undefined])assert.equal((await read(me.localId,t)).status,403);assert.equal((await put(me.localId,stranger.idToken)).status,403);assert.equal((await post(`${root}/progress`,null,me.idToken,'GET')).status,403);
+  for(const change of [{data:{stringValue:'text'}},{data:{bytesValue:''}},{data:{bytesValue:Buffer.alloc(1000001,7).toString('base64')}},{v:{integerValue:'2'}},{uid:{stringValue:'x'}},{more:{stringValue:'x'}},{data:null}])assert.equal((await put(me.localId,me.idToken,change)).status,403,JSON.stringify(change).slice(0,60));
+  assert.equal((await put(me.localId,me.idToken,{},false)).status,403);assert.equal((await post(`${root}/progress/${me.localId}`,null,stranger.idToken,'DELETE')).status,403);assert.equal((await post(`${root}/progress/${me.localId}`,null,me.idToken,'DELETE')).status,200);
+});

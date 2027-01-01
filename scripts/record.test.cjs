@@ -46,9 +46,8 @@ test('a record that cannot be loaded is never saved over, synced or lost from th
   assert.equal(await stored(p),before);
   assert.match(await p.locator('#cr-save-warning').innerText(),/原记录仍完整保存在本机/);
   assert.equal(await p.evaluate(()=>{
-    saveCloudCfg({...defaultCloudCfg(),provider:'gist',gistToken:'x',gistId:'x'});
-    window.fetch=()=>{throw new Error('must not sync')};
-    return syncWithCloud({silent:true});
+    AiAccount.id=()=>'u';AiAccount.progress=()=>{throw new Error('must not sync')};
+    return Sync.run();
   }),false);
   const backup=await p.evaluate(async()=>{
     // The content security policy lets no script read a blob: address, so the file itself is taken.

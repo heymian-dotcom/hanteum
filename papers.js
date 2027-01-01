@@ -18,6 +18,7 @@ window.PastPapers = (() => {
   function keep(values){
     if(values)drafts[selected]=values;else delete drafts[selected];
     try{localStorage.setItem(store+'_draft',JSON.stringify(drafts))}catch{}
+    window.Sync?.soon();
   }
   const part=['Listening','Reading','Writing'];
   const link=(url,t)=>`<a class="ac-link" target="_blank" rel="noopener noreferrer" href="${url}">${t} ↗</a>`;
@@ -70,15 +71,9 @@ window.PastPapers = (() => {
   }));
   const transfer={
     pack:()=>({saved:sheets(saved),drafts:sheets(drafts)}),
-    plan(other,stage){
-      const checked=sheets(other?.saved),pending=sheets(other?.drafts);
-      for(const id of Object.keys(saved))delete pending[id];
-      if(Object.keys(checked).length){
-        const merged={...checked,...saved};stage(store,merged,()=>{saved=merged;});
-      }
-      if(Object.keys(pending).length){
-        const merged={...pending,...drafts};stage(store+'_draft',merged,()=>{drafts=merged;});
-      }
+    put(data){
+      saved=sheets(data?.saved);drafts=sheets(data?.drafts);
+      try{localStorage.setItem(store,JSON.stringify(saved));localStorage.setItem(store+'_draft',JSON.stringify(drafts));}catch{}
     }
   };
   return {render,attach,transfer};
