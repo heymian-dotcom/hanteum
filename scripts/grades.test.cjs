@@ -75,23 +75,13 @@ test('full study history, storage quota fallback, Gist truncation and recovery',
     saveState(true);
     const local=localStorage.getItem(STORAGE_KEY);
     Storage.prototype.setItem=setter;
-    const original=window.fetch,called=[];
-    try{
-      window.fetch=async(url,opts)=>{
-        if(url.startsWith('https://api.github.com/gists/'))return new Response(JSON.stringify({
-          files:{'hanteum_sync.json':{content:p.slice(0,1400),truncated:true,raw_url:'https://gist.githubusercontent.com/test/abc123/raw/def/hanteum_sync.json'}}
-        }));
-        called.push([url,opts.credentials,!!opts.headers?.Authorization]);
-        return new Response(p);
-      };
-      const rem=await pullRemoteState({provider:'gist',gistId:'abc123',gistToken:'fake-for-local-test'});
-      const merged=mergeStates(state,rem);
-      return [Object.keys(merged.progress).length,merged.courseChecks,now,called,JSON.parse(local).progressFormat,local.length,p.length,document.getElementById('cr-save-warning').hidden];
-    }finally{window.fetch=original}
+    const packed=await Sync.pack(Sync.text()),far=await Sync.unpack(packed);
+    const merged=mergeStates(state,far.state);
+    return [Object.keys(merged.progress).length,merged.courseChecks,now,packed.length,JSON.parse(local).progressFormat,local.length,p.length,document.getElementById('cr-save-warning').hidden];
   });
   assert.equal(data[0],18189);
   assert.deepEqual(data[1],{l1_0:data[2],w6_4:-data[2],fn51:data[2],ph40:data[2]});
-  assert.deepEqual(data[3],[['https://gist.githubusercontent.com/test/abc123/raw/def/hanteum_sync.json','omit',false]]);
+  assert.ok(data[3]<700000,'every word of the library fits into one document');
   assert.equal(data[4],'tuples1');
   assert(data[5]<data[6]&&data[6]>1500000);
   assert(data[7]);

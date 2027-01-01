@@ -91,11 +91,16 @@ window.Nav=(()=>{
       if(b.closest('nav'))window.scrollTo(0,0);
     });
     $('panel-practice').addEventListener('click',Academy.click);
+    const box=$('phone-first');
+    document.addEventListener('hanteum:settings',()=>{box.checked=first();});
+    box.onchange=()=>{try{localStorage.setItem(FIRST,box.checked?'1':'0');}catch{box.checked=first();}};
     $('nav-back').onclick=back;$('brand-mark').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
     addEventListener('scroll',shade,{passive:true});
     // Safari enlarges the page on two quick taps or two fingers. The page always fits the
     // screen, and nav.css already forbids it. This is for the versions that ask first.
     for(const n of ['gesturestart','gesturechange'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
   }
-  return {init,enter,within,practice,library,back,ROOTS,PAGES};
+  // Whether this device opens on the word cards.
+  const FIRST='hanteum_study_first',first=()=>{try{return localStorage.getItem(FIRST)==='1';}catch{return false;}};
+  return {init,enter,within,practice,library,back,first,ROOTS,PAGES};
 })();

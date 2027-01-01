@@ -145,7 +145,7 @@ for(const engine of engines)test(engine.name()+' optional review saves, syncs an
   await shot('draft');
   assert.deepEqual(await progress(),afterReading);
   const sync=await p.evaluate(()=>{
-    const remote=decodeSyncCode(encodeSyncCode(state));
+    const remote={...defaultState(),...JSON.parse(Sync.text()).state};
     const other=remote.daily[todayStr()].extra.reading[0];
     other.answers=[null,2];other.at=Date.now()+12;
     const day=mergeStates(state,remote).daily[todayStr()];

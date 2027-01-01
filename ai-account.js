@@ -1,13 +1,14 @@
-// The account of the AI teacher: the owner's Google login. The API keys lie in one document
-// of Cloud Firestore, which only that Google account can read (firebase/firestore.rules).
-// On this device they stand in memory only, so a new device needs the Google login and
+// The owner's Google login. It carries the study record (sync.js) and the API keys of the AI
+// teacher. Both lie in Cloud Firestore, where only that Google account can read them
+// (firebase/firestore.rules).
+// On this device the keys stand in memory only, so a new device needs the Google login and
 // nothing else, and signing out takes them away.
 //
 // The document is encrypted, so that no key lies open in the Firebase console, a backup or
 // a log. The key for that comes from the account's own id. It is not a second lock: whoever
 // gets into the Google account gets the keys.
 //
-// Google's code is loaded only on the login page and on a device that has logged in.
+// Google's code is loaded only where one can log in and on a device that has logged in.
 window.AiAccount=(()=>{
   'use strict';
   const C=window.HANTEUM_FIREBASE,MARK='hanteum_ai_google',STALE=10*60000;
@@ -124,6 +125,22 @@ window.AiAccount=(()=>{
     keys={};failure='';tabs?.postMessage('changed');tell();
   }
 
+  /** The study record in one step: `change` gets what is stored, or null, and returns what shall be stored, or null. */
+  async function progress(change){
+    const uid=user?.uid;
+    if(!uid)throw fault('signin');
+    const at=F.doc(db,'progress',uid);
+    try{
+      await F.runTransaction(db,async t=>{
+        const s=await t.get(at),next=await change(s.exists()?s.data().data.toUint8Array():null);
+        if(next)t.set(at,{uid,v:1,data:F.Bytes.fromUint8Array(next),updatedAt:F.serverTimestamp()});
+      });
+    }catch(e){
+      // Two devices at the same moment: the next round settles it.
+      throw /^(?:firestore\/)?(?:aborted|failed-precondition)$/.test(e?.code||'')?fault('google_down'):said(e);
+    }
+  }
+
   // ---------- Coming back ----------
   // A key changed on another device or in another tab is noticed here.
   const tabs=window.BroadcastChannel?new BroadcastChannel('hanteum-ai-account'):null;
@@ -137,7 +154,7 @@ window.AiAccount=(()=>{
   // Never inside a frame: another site could lay its own page over the login.
   if(marked()&&window.top===window.self){opening=true;start().catch(()=>{});}
 
-  return {start,signIn,signOut,change,wipe,retry:()=>starting&&user?load():start(),
+  return {start,signIn,signOut,change,wipe,progress,retry:()=>starting&&user?load():start(),
     /** new: never logged in here. opening: on the way. locked: the login or the line is missing. */
     state:()=>keys?'open':opening?'opening':marked()?'locked':'new',
     ready:()=>!!auth,keys:()=>keys||{},id:()=>user?.uid||'',email:()=>user?.email||'',failure:()=>failure,

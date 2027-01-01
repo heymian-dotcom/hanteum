@@ -220,3 +220,13 @@ main.max-w-5xl{max-width:1120px}
 #card-hint-box b{color:var(--foreground);font-size:16px}
 .wd-actions .ac-link{min-height:44px;font-size:14px}
 #pl-settings>*{border:0!important;background:none!important;padding:0!important;margin:0!important;box-shadow:none!important}
+
+/* The Google account at the top of the settings */
+#sync-box>*+*{margin-top:7px}
+#sync-box p{font-size:14px;color:var(--muted-foreground)}
+#sync-box p.sy-bad{color:var(--error)}
+#sync-box .ac-btn{min-height:44px;font-size:15px}
+.sy-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sy-head b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+.sy-head .ac-link{flex:none;min-height:40px}
+.st-group>.ph-gate{background:none;border-radius:0;padding-inline:0}

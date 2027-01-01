@@ -39,7 +39,7 @@ test('the page fits the screen and cannot be enlarged',{timeout:60000},async t=>
     await p.setViewportSize({width,height:664});
     for(const page of await p.evaluate(()=>[...Object.keys(Nav.ROOTS),...Object.keys(Nav.PAGES)])){await p.evaluate(x=>switchTab(x),page);await look(page+' '+width);}
     for(const page of ['story','sentence','text','quiz','voice','coach','account','history']){await p.evaluate(x=>AiUI.open(x),page);await p.waitForTimeout(60);await look('ai '+page+' '+width);}
-    await p.tap('#btn-settings');await p.evaluate(()=>document.querySelectorAll('#modal-settings details').forEach(d=>{d.open=true;}));await p.selectOption('#cloud-provider','gist');await look('settings '+width);await p.tap('#btn-close-settings');
+    await p.tap('#btn-settings');await p.evaluate(()=>document.querySelectorAll('#modal-settings details').forEach(d=>{d.open=true;}));await look('settings '+width);await p.tap('#btn-close-settings');
   }
   // Two quick taps in the real browser leave the size as it is.
   await p.evaluate(()=>switchTab('study'));for(let i=0;i<2;i++)await cdp.send('Input.synthesizeTapGesture',{x:180,y:300,tapCount:2,gestureSourceType:'touch'});assert.equal(await p.evaluate(()=>visualViewport.scale),1);

@@ -10,6 +10,7 @@ window.Exam = (() => {
   try {const saved=JSON.parse(localStorage.getItem(store));if(saved?.practice&&Array.isArray(saved.history))db=saved}catch{}
   function save(){
     try {localStorage.setItem(store,JSON.stringify(db))}catch{showTinyNotice('本机无法保存答题记录，请检查浏览器存储空间。')}
+    window.Sync?.soon();
   }
   function paper(kind){
     if(kind==='listening')return listeningBank;
@@ -89,7 +90,7 @@ window.Exam = (() => {
         <a class="ac-link" href="https://www.niied.go.kr/web/niied/contents/niied_topik" target="_blank" rel="noopener noreferrer">NIIED 标准 ↗</a></p>
         <p>${instructions}</p>
         <div class="ex-subjects">${[['listening','听力 · 60 分钟','50 题，每题 2 分。可连续播放，1–20 限听一次，21–50 限听两次。'],['writing','写作 · 50 分钟','51–52 补句，53 图表说明，54 议论文。按分项标准自评。'],['reading','阅读 · 70 分钟','50 题，每题 2 分。先做短题，给后段的长文推断和插句留足时间。']].map(([key,title,desc])=>`<div class="ex-card"><h3>${title}</h3><p>${desc}</p>${btn(key==='writing'?'writing':'start:'+key, key==='writing'?(ws.activeExam?'继续写作':'进入写作页'):active?.kind===key?'继续答题':'开始模考',key===target,!!active&&key!=='writing'&&active.kind!==key)}</div>`).join('')}</div>
-        <p class="ac-muted">分科独立计时。听力、写作、阅读各 100 分。模拟卷与听力练习仅保存在当前浏览器。</p>
+        <p class="ac-muted">分科独立计时。听力、写作、阅读各 100 分。登录 Google 后，成绩会同步到其他设备。</p>
         <div class="ac-flex">${btn('download','离线保存听力音频')}<span id="ex-download" class="ac-muted" role="status"></span></div>
       </article>
       ${db.history.length?`<article class="ac-sheet ex-box"><h3>最近 20 次听读模考</h3>${db.history.map((r,i)=>`<button class="ac-subject" data-ex="review:${i}">${labels[r.kind]}<span>${new Date(r.atTime).toLocaleString('zh-CN')}${r.timeout?' · 到时交卷':''}</span><b>${score(r)}/100</b>${icon('next')}</button>`).join('')}</article>`:''}
@@ -355,12 +356,10 @@ window.Exam = (() => {
   }
   const transfer={
     pack:()=>portable(db),
-    plan(other,stage,recent){
-      const x=portable(other);
-      if(!x.history.length&&!Object.keys(x.practice).length)return;
-      const history=recent(db.history,x.history,20,r=>r.kind+'-'+r.atTime,r=>r.atTime);
-      const merged={...db,practice:{...x.practice,...db.practice},history};
-      stage(store,merged,()=>{db=merged;});
+    put(data){
+      const x=portable(data),known=new Map(db.history.map(r=>[r.kind+'-'+r.atTime,r]));
+      db.practice=x.practice;db.history=x.history.map(r=>known.get(r.kind+'-'+r.atTime)||r);
+      try{localStorage.setItem(store,JSON.stringify(db));}catch{}
     }
   };
   return {returnPoint,active,open,listen,leave,summary,record,paper,passed,solved,misses,download,transfer};

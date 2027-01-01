@@ -17,6 +17,7 @@ window.Speaking = (() => {
   function save(){
     try {localStorage.setItem(key,JSON.stringify(progress))}
     catch {showTinyNotice('无法保存练习进度，本次仍可正常跟读。')}
+    window.Sync?.soon();
   }
   const summary=()=>({
     label:scenes.find(group=>group.items.includes(all[progress.index])).scene+' · '+all[progress.index].ko,
@@ -406,12 +407,9 @@ window.Speaking = (() => {
   }
   const transfer={
     pack:()=>portable(progress),
-    plan(other,stage){
-      const data=portable(other);
-      if(!Object.keys(data.attempts).length)return;
-      if(Object.keys(progress.attempts).length)data.index=progress.index;
-      for(const [i,n] of Object.entries(progress.attempts))data.attempts[i]=Math.max(n,data.attempts[i]||0);
-      stage(key,data,()=>{progress=data;});
+    put(data){
+      progress={...progress,attempts:portable(data).attempts};
+      try{localStorage.setItem(key,JSON.stringify(progress));}catch{}
     }
   };
   return {open,leave,link,summary,transfer};

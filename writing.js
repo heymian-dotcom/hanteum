@@ -154,9 +154,10 @@
     }
     const note = root?.querySelector('#wr-save');
     if (note) note.textContent = saveNote();
+    window.Sync?.soon();
   }
   function saveNote() {
-    return saved ? '仅自动保存至此浏览器，不参与云同步' : '未能保存，请复制作答后再离开';
+    return saved ? '自动保存，登录 Google 后会同步' : '未能保存，请复制作答后再离开';
   }
   function rubric(q) {
     if (q < 53) return ['㉠','㉡'].map(mark=>[mark,5,'意思符合语境，接续、敬语和拼写恰当']);
@@ -607,16 +608,12 @@
   }
   const transfer={
     pack:()=>portable(book),
-    plan(other,stage,recent){
-      const x=portable(other);
-      if(!x.history.length&&!Object.keys(x.drafts).length)return;
-      const drafts=structuredClone(book.drafts);
-      for(const [set,part] of Object.entries(x.drafts)){
-        drafts[set]??={};
-        for(const [q,a] of Object.entries(part))if(!present(drafts[set][q]))drafts[set][q]=a;
-      }
-      const history=recent(book.history,x.history,60,r=>r.set+'-'+r.at,r=>r.at);
-      stage(key,{...book,drafts,history},()=>{book.drafts=drafts;book.history=history;});
+    /** Takes over what was settled. What only this device knows of a paper stays with it. */
+    put(data){
+      const x=portable(data),known=new Map(book.history.map(r=>[r.set+'-'+r.at,r]));
+      book.drafts=x.drafts;
+      book.history=x.history.map(r=>{const old=known.get(r.set+'-'+r.at);return old?Object.assign(old,r):r;});
+      try{localStorage.setItem(key,JSON.stringify(book));}catch{}
     }
   };
   window.Writing={open,leave(){visible=false;},summary,record,transfer};

@@ -123,19 +123,6 @@ google_popup:'登录窗口被浏览器拦住了。请再按一次，或在浏览
   }
   const forget=teacher=>G.change(keys=>{delete keys[teacher==='claude'?'claude':'openai'];});
 
-  // ---------- The settings of the cloud sync ----------
-  // Only if the owner wants it: then a new device has the study progress after the login.
-  const syncHere=()=>{const c=loadCloudCfg();return isCloudConfigured(c)&&(c.provider!=='gist'||c.gistId)?encodeCloudConfig(c):'';};
-  const shareSync=on=>G.change(k=>{const x=on&&syncHere();if(x)k.sync=x;else delete k.sync;});
-  const sharesSync=()=>!!G.keys().sync;
-  let took='';
-  async function takeSync(){
-    const sync=G.keys().sync;
-    if(!sync||took===G.id()||isCloudConfigured(loadCloudCfg()))return;
-    took=G.id();
-    try{saveCloudCfg(decodeCloudConfig(sync));showTinyNotice(await syncWithCloud({silent:true})?'学习进度已接上云同步。':'云同步没有接上，请到设置里看看。');}catch{}
-  }
-
   // ---------- The accounts from before ----------
   /** The AI records of the phone account join those of this device. They were never encrypted. */
   async function moveRecords(){
@@ -340,7 +327,7 @@ google_popup:'登录窗口被浏览器拦住了。请再按一次，或在浏览
   const voice=async start=>{if(!has('gpt'))throw fault(isOn()?'need_openai':'signin');return client().converse({...start,about:await about()});};
 
   if(possible)addEventListener('load',()=>{navigator.storage?.persist?.().catch(()=>{});});
-  G.watch(()=>{emit();lookUp();takeSync();});
-  return {possible,account:G,old:O,bring,clearOld,shareSync,sharesSync,canShareSync:()=>!!syncHere(),textModel:()=>client().textModel(),aloud,on:isOn,has,pair,main,other,choice,choose,NAMES,known,connect,connectClaude,forget,
+  G.watch(()=>{emit();lookUp();});
+  return {possible,account:G,old:O,bring,clearOld,textModel:()=>client().textModel(),aloud,on:isOn,has,pair,main,other,choice,choose,NAMES,known,connect,connectClaude,forget,
     job,hear,voice,records,spend,LIMITS,stayAwake,visible,online,pause,id:name9,say,fault,MODELS,onChange(f){listeners.add(f);return ()=>listeners.delete(f);}};
 })();

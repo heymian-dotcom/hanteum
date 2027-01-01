@@ -79,41 +79,19 @@ test('merging keeps deletions, own homographs, chosen settings and the streak',a
   assert.equal(r.twin,0);
 });
 
-test('turning sync off during a sync holds, and a reset does not come back from the cloud',async t=>{
+test('the first choice after opening counts as the latest, and a reset during a sync does not come back',async t=>{
   const p=await setup(t);
-  await p.evaluate(()=>{
-    window.calls=[];let store=JSON.stringify(state);const real=fetch;
-    window.fetch=async(url,opt={})=>{
-      if(!String(url).startsWith('https://api.github.com/'))return real(url,opt);
-      calls.push(opt.method||'GET');await new Promise(r=>setTimeout(r,60));
-      if(opt.method==='PATCH'){store=JSON.parse(opt.body).files['hanteum_sync.json'].content;return new Response('{}')}
-      return new Response(JSON.stringify({files:{'hanteum_sync.json':{content:store}}}));
-    };
-    saveCloudCfg({...defaultCloudCfg(),provider:'gist',gistToken:'t',gistId:'g'});
+  await p.evaluate(async()=>{
+    window.cloud=await Sync.pack(Sync.text());AiAccount.id=()=>'u1';
+    AiAccount.progress=async change=>{const was=cloud;await new Promise(r=>setTimeout(r,60));const next=await change(was);if(next)cloud=next;};
+    await Sync.run();
   });
-  const off=await p.evaluate(async()=>{
-    recordRating(BUILTIN_VOCAB[0].id,3);clearTimeout(cloudSyncTimer);
-    const run=syncWithCloud({silent:true});
-    saveCloudCfg({...loadCloudCfg(),provider:'none'});
-    await run;return [loadCloudCfg().provider,calls.join()];
-  });
-  assert.deepEqual(off,['none','GET'],'nothing is uploaded after switching off');
-  // The first choice after opening the app counts as the latest one.
-  const chosen=await p.evaluate(async()=>{
-    saveCloudCfg({...loadCloudCfg(),provider:'gist'});
-    state.settings.dailyNew=20;savedSettings=null;saveState(true);state.syncMeta.settingsAt=0;await syncWithCloud({silent:true});
-    persistLocalState(JSON.stringify(state));return state.settings.dailyNew;
-  });
-  assert.equal(chosen,20);
-  await p.evaluate(async()=>{const s=document.getElementById('setting-daily-new');s.value='10';s.dispatchEvent(new Event('change'));clearTimeout(cloudSyncTimer);await syncWithCloud({silent:true})});
-  assert.equal(await p.evaluate(()=>state.settings.dailyNew),10);
-  // Reset while a download is on its way.
+  const far=()=>p.evaluate(async()=>(await Sync.unpack(cloud)).state);
+  await p.evaluate(async()=>{recordRating(BUILTIN_VOCAB[0].id,3);state.settings.dailyNew=20;savedSettings=null;saveState(true);state.syncMeta.settingsAt=0;await Sync.run();});
+  assert.equal((await far()).settings.dailyNew,20);
+  await p.evaluate(async()=>{const s=document.getElementById('setting-daily-new');s.value='10';s.dispatchEvent(new Event('change'));await Sync.run();});
+  assert.deepEqual([await p.evaluate(()=>state.settings.dailyNew),(await far()).settings.dailyNew],[10,10]);
   await p.tap('#btn-settings');
-  await p.evaluate(()=>{window.running=syncWithCloud({silent:true})});
-  await p.evaluate(async()=>{const b=document.getElementById('btn-reset-progress');b.click();b.click();await running});
-  const reset=await p.evaluate(async()=>{
-    document.dispatchEvent(new Event('visibilitychange'));await new Promise(r=>setTimeout(r,300));
-    return [Object.keys(state.progress).length,loadCloudCfg().autoSync,document.getElementById('cloud-status-text').textContent.includes('云端仍保留')];
-  });
-  assert.deepEqual(reset,[0,false,true]);
+  await p.evaluate(async()=>{const running=Sync.run(),b=document.getElementById('btn-reset-progress');b.click();b.click();await running;await Sync.run();});
+  assert.deepEqual([await p.evaluate(()=>Object.keys(state.progress).length),Object.keys((await far()).progress).length],[0,0]);
 });

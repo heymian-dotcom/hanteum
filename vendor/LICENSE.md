@@ -27,7 +27,7 @@ Made with esbuild 0.28.2 from these lines:
 
     export { initializeApp } from 'firebase/app';
     export { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut, onAuthStateChanged, connectAuthEmulator } from 'firebase/auth';
-    export { getFirestore, doc, getDoc, setDoc, deleteDoc, serverTimestamp, connectFirestoreEmulator } from 'firebase/firestore/lite';
+    export { getFirestore, doc, getDoc, setDoc, deleteDoc, serverTimestamp, runTransaction, Bytes, connectFirestoreEmulator } from 'firebase/firestore/lite';
 
     esbuild entry.mjs --bundle --format=iife --global-name=FirebaseSDK --platform=browser --target=safari16.4 --minify --legal-comments=inline --outfile=firebase.js
 
